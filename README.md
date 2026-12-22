@@ -1,9 +1,13 @@
 # VN Patch Radar
 
-Find patches for the visual novels installed on a Steam Deck or Ayn Thor.
+Find patches for the visual novels installed on a Steam Deck, Ayn Thor or PC.
 
-The app is at an early stage: it only shows a placeholder screen. See the
-[epic](https://github.com/martin-t-t/vn-patch-radar/issues/1) for the plan.
+The app finds your installed games in Steam or GameNative, looks up the visual novels on [VNDB](https://vndb.org), and
+shows the translations, restoration patches and fixes that exist for them, with links. It does not download or install
+patches.
+
+See [how to install it](docs/install.md). It has not been tested on a Steam Deck or Ayn Thor yet; the
+[epic](https://github.com/martin-t-t/vn-patch-radar/issues/1) has the plan.
 
 ## Modules
 
@@ -12,7 +16,7 @@ The app is at an early stage: it only shows a placeholder screen. See the
 | `core` | Models, VNDB lookups for visual novels and patches, and the `GameDetector` and `PatchSource` interfaces |
 | `ui` | Shared Compose screens: library, patches and settings |
 | `androidApp` | Android app, for the Ayn Thor |
-| `desktopApp` | Desktop app, for the Steam Deck |
+| `desktopApp` | Desktop app, for the Steam Deck and PC |
 
 ## Requirements
 
@@ -32,6 +36,11 @@ Desktop:
 
 The app folder only runs on the operating system it was built on, so build on Linux for the Steam Deck.
 
+```sh
+packaging/linux/build-appimage.sh          # AppImage in build/packages, on Linux
+./gradlew :desktopApp:packageMsi           # installer in desktopApp/build/compose/binaries/main/msi, on Windows
+```
+
 Android, with a device connected over USB debugging:
 
 ```sh
@@ -46,4 +55,4 @@ Android, with a device connected over USB debugging:
 ./gradlew :core:jvmTest :ui:jvmTest :desktopApp:test :androidApp:testDebugUnitTest
 ```
 
-CI runs these and both builds on every pull request.
+CI runs these and both builds on every pull request. To release a version, see [releasing](docs/releasing.md).

@@ -1,0 +1,60 @@
+# Install VN Patch Radar
+
+Download the file for your device from the [releases](https://github.com/martin-t-t/vn-patch-radar/releases).
+
+| Device | File |
+|---|---|
+| Steam Deck, Linux PC | `vn-patch-radar-<version>-x86_64.AppImage` |
+| Ayn Thor, other Android 8+ devices | `vn-patch-radar-<version>-android.apk` |
+| Windows PC | `vn-patch-radar-<version>-windows.msi` |
+
+## Steam Deck
+
+1. Hold the power button and choose **Switch to Desktop**.
+2. Download the AppImage, and move it to a folder where it can stay, such as `Applications` in your home folder.
+3. Right-click the file, choose **Properties**, then **Permissions**, and allow it to be executed.
+4. Double-click it to check that it starts.
+5. In Steam, choose **Games**, then **Add a Non-Steam Game to My Library**. Choose **Browse** and select the AppImage.
+6. Return to Gaming Mode. The app is in your library under **Non-Steam**.
+
+The app uses the D-pad, A and B. If they do nothing, open the controller settings of the app in Steam and choose a
+template that sends keyboard keys: arrows for the D-pad, Enter for A and Escape for B.
+
+**Update:** replace the file with the new one. Give it the same name, so that Steam still finds it.
+
+**Remove:** delete the file, and the folder `~/.local/share/vn-patch-radar` with your settings and matches.
+
+## Ayn Thor
+
+1. Download the APK on the Thor and open it.
+2. Android asks to allow installing apps from this source. Allow it, then go back and install.
+3. Start the app. It explains how to connect GameNative.
+
+**Update:** install the new APK over the old one. Your settings and matches are kept.
+
+If Android refuses because of a conflict with an existing package, you have a test build (`-debug.apk`). Uninstall that
+one first. This removes its settings and matches.
+
+## Windows
+
+1. Open the MSI file.
+2. Windows may show **Windows protected your PC**, because the installer has no paid certificate. Choose **More info**,
+   then **Run anyway**. To check the file first, see below.
+3. The app is in the Start menu. It is installed for your account only, without administrator rights.
+
+**Update:** open the new MSI file. Your settings and matches are kept.
+
+**Remove:** uninstall it in the Windows settings. Your settings and matches stay in `%LOCALAPPDATA%\vn-patch-radar`, which
+you can then delete.
+
+## Check a download
+
+Each release has a `SHA256SUMS.txt`. Compare its line for your file with the result of:
+
+```sh
+sha256sum <file>     # Linux
+```
+
+```powershell
+Get-FileHash <file>  # Windows
+```

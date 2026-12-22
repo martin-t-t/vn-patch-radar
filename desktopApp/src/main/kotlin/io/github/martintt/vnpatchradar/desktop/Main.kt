@@ -1,5 +1,8 @@
 package io.github.martintt.vnpatchradar.desktop
 
+import androidx.compose.ui.graphics.painter.BitmapPainter
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Window
@@ -28,6 +31,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import okio.Path.Companion.toOkioPath
+import org.jetbrains.skia.Image
 import java.awt.Dimension
 import java.nio.file.Path
 import java.util.Locale
@@ -47,16 +51,23 @@ fun main() {
     // Steam sets this on the Deck, where it maps the controller to keys.
     val isSteamDeck = System.getenv("SteamDeck") == "1"
 
+    val icon = readIcon()
     application {
         Window(
             onCloseRequest = ::exitApplication,
             state = rememberWindowState(size = STEAM_DECK_SIZE),
             title = APP_NAME,
+            icon = icon,
         ) {
             window.minimumSize = MINIMUM_SIZE
             App(model, keysAreController = isSteamDeck)
         }
     }
+}
+
+private fun readIcon(): Painter {
+    val bytes = checkNotNull(SteamGameDetector::class.java.getResourceAsStream("/icon.png")).use { it.readBytes() }
+    return BitmapPainter(Image.makeFromEncoded(bytes).toComposeImageBitmap())
 }
 
 private fun createModel(folder: Path): AppModel {

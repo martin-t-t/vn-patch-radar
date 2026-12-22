@@ -4,6 +4,11 @@ plugins {
     alias(libs.plugins.compose.compiler)
 }
 
+val appVersion = providers.gradleProperty("app.version").get()
+
+/** Set by the release workflow, see docs/releasing.md. */
+val signingKeyFile = providers.environmentVariable("ANDROID_KEYSTORE_FILE").orNull
+
 android {
     namespace = "io.github.martintt.vnpatchradar.android"
     compileSdk { version = release(37) { minorApiLevel = 1 } }
@@ -12,8 +17,25 @@ android {
         applicationId = "io.github.martintt.vnpatchradar"
         minSdk = 26
         targetSdk = 37
-        versionCode = 1
-        versionName = "0.1.0"
+        // 1.2.3 becomes 10203. Android only installs a version over one with a lower code.
+        versionCode = appVersion.split(".").fold(0) { code, part -> code * 100 + part.toInt() }
+        versionName = appVersion
+    }
+
+    signingConfigs {
+        if (signingKeyFile != null) {
+            create("release") {
+                storeFile = file(signingKeyFile)
+                storePassword = providers.environmentVariable("ANDROID_KEYSTORE_PASSWORD").get()
+                keyAlias = providers.environmentVariable("ANDROID_KEY_ALIAS").get()
+                keyPassword = providers.environmentVariable("ANDROID_KEYSTORE_PASSWORD").get()
+            }
+        }
+    }
+
+    buildTypes {
+        // Without a key, the APK is left unsigned and cannot be installed.
+        release { signingConfig = signingConfigs.findByName("release") }
     }
 
     compileOptions {

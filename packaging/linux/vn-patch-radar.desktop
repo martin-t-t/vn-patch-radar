@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=VN Patch Radar
+Comment=Finds patches for your visual novels
+Exec=vn-patch-radar
+Icon=vn-patch-radar
+Categories=Utility;
+Terminal=false
+StartupWMClass=io-github-martintt-vnpatchradar-desktop-MainKt

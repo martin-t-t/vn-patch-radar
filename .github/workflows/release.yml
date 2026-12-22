@@ -1,0 +1,158 @@
+name: Packages
+
+# A version tag creates a draft release. Pull requests that touch the packaging only build and test the packages.
+on:
+  push:
+    tags: ["v*"]
+  pull_request:
+    paths:
+      - .github/workflows/release.yml
+      - packaging/**
+      - gradle.properties
+      - gradle/**
+      - "*/build.gradle.kts"
+      - desktopApp/src/main/**
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: packages-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  linux:
+    name: AppImage
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check that the tag matches the version
+        if: github.ref_type == 'tag'
+        run: test "$GITHUB_REF_NAME" = "v$(sed -n 's/^app\.version=//p' gradle.properties)"
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v6
+      - run: packaging/linux/build-appimage.sh
+      - uses: actions/upload-artifact@v7
+        with:
+          name: package-linux
+          path: build/packages/*.AppImage
+          if-no-files-found: error
+
+  linux-test:
+    name: AppImage on Arch Linux
+    needs: linux
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # SteamOS is based on Arch. These are libraries that its desktop has too.
+    container: archlinux:latest
+    steps:
+      - run: >
+          pacman -Syu --noconfirm --needed
+          libx11 libxext libxi libxrender libxtst mesa fontconfig ttf-dejavu
+          xorg-server-xvfb xorg-xwininfo imagemagick
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: package-linux
+      - run: chmod +x ./*.AppImage && packaging/linux/test-appimage.sh ./*.AppImage
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: screenshot-linux
+          path: screenshot.png
+
+  windows:
+    name: Windows installer
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v6
+      - name: Build an older version to update from
+        run: |
+          ./gradlew.bat :desktopApp:packageMsi "-Papp.version=0.0.1"
+          Move-Item desktopApp/build/compose/binaries/main/msi/*.msi old.msi
+      - name: Build
+        run: |
+          ./gradlew.bat :desktopApp:packageMsi
+          New-Item -ItemType Directory build/packages -Force | Out-Null
+          $version = (Select-String '^app\.version=(.+)$' gradle.properties).Matches[0].Groups[1].Value
+          Copy-Item desktopApp/build/compose/binaries/main/msi/*.msi "build/packages/vn-patch-radar-$version-windows.msi"
+      - name: Install, update and uninstall
+        run: packaging/windows/test-installer.ps1 -Old (Resolve-Path old.msi) -New (Resolve-Path build/packages/*.msi)
+      - uses: actions/upload-artifact@v7
+        with:
+          name: package-windows
+          path: build/packages/*.msi
+          if-no-files-found: error
+
+  android:
+    name: APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v6
+      - name: Build without the signing key
+        if: github.ref_type != 'tag'
+        run: ./gradlew :androidApp:assembleRelease
+      - name: Build and sign
+        if: github.ref_type == 'tag'
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEYSTORE_FILE: ${{ runner.temp }}/release.jks
+        run: |
+          if [ -z "$KEYSTORE" ] || [ -z "$ANDROID_KEYSTORE_PASSWORD" ] || [ -z "$ANDROID_KEY_ALIAS" ]; then
+            echo "::error::The signing secrets are missing. See docs/releasing.md."
+            exit 1
+          fi
+          trap 'rm -f "$ANDROID_KEYSTORE_FILE"' EXIT
+          printf %s "$KEYSTORE" | base64 --decode > "$ANDROID_KEYSTORE_FILE"
+          ./gradlew --no-configuration-cache --no-daemon :androidApp:assembleRelease
+          "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" verify --print-certs androidApp/build/outputs/apk/release/androidApp-release.apk
+          mkdir -p build/packages
+          version=$(sed -n 's/^app\.version=//p' gradle.properties)
+          cp androidApp/build/outputs/apk/release/androidApp-release.apk "build/packages/vn-patch-radar-$version-android.apk"
+      - uses: actions/upload-artifact@v7
+        if: github.ref_type == 'tag'
+        with:
+          name: package-android
+          path: build/packages/*.apk
+          if-no-files-found: error
+
+  release:
+    name: Draft release
+    if: github.ref_type == 'tag'
+    needs: [linux, linux-test, windows, android]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: package-*
+          merge-multiple: true
+          path: packages
+      - run: |
+          cd packages
+          sha256sum -- * > SHA256SUMS.txt
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft --verify-tag \
+            --title "VN Patch Radar ${GITHUB_REF_NAME#v}" --generate-notes -- *
+        env:
+          GH_TOKEN: ${{ github.token }}
