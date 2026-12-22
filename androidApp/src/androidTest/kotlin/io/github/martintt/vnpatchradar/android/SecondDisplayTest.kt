@@ -54,6 +54,8 @@ class SecondDisplayTest {
         waitForText("No game selected")
         press(KeyEvent.KEYCODE_DPAD_DOWN)
         waitForText("Patch for Alpha")
+        // The text is known before it is drawn.
+        Thread.sleep(1000)
         shell("screencap -p /data/local/tmp/second-display.png")
 
         // A real touch, which Android itself sends to the window.
