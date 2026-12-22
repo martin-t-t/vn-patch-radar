@@ -14,6 +14,7 @@ See [how to install it](docs/install.md). It has not been tested on a Steam Deck
 | Module | Role |
 |---|---|
 | `core` | Models, VNDB lookups for visual novels and patches, and the `GameDetector` and `PatchSource` interfaces |
+| `patcher` | Installs patches into game folders, with backup and undo. Not used by the apps yet |
 | `ui` | Shared Compose screens: library, patches and settings |
 | `androidApp` | Android app, for the Ayn Thor |
 | `desktopApp` | Desktop app, for the Steam Deck and PC |

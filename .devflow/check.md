@@ -11,7 +11,7 @@ These are the commands CI runs on every pull request. On Windows, use `gradlew.b
       "enabled": true
     },
     "tests": {
-      "command": "./gradlew :core:jvmTest :ui:jvmTest :desktopApp:test :androidApp:testDebugUnitTest",
+      "command": "./gradlew :core:jvmTest :patcher:test :ui:jvmTest :desktopApp:test :androidApp:testDebugUnitTest",
       "description": "Unit and Compose UI tests",
       "enabled": true
     },
