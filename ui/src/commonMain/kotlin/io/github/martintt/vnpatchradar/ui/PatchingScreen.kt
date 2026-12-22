@@ -37,7 +37,7 @@ import androidx.compose.ui.unit.dp
 /** How many files are listed before the user asks for all of them. */
 private const val FEW_FILES = 6
 
-private val PROGRAMS = listOf(".exe", ".dll", ".bat", ".cmd", ".msi")
+private val PROGRAMS = listOf(".exe", ".dll", ".bat", ".cmd", ".ps1", ".msi")
 
 /** Leads through installing or undoing one patch. */
 @Composable
@@ -45,11 +45,33 @@ internal fun PatchingScreen(
     patching: Patching,
     model: PatchingModel,
     onBack: () -> Unit,
+    openLink: (String) -> Unit,
     focusOnShow: Boolean,
 ) = when (val step = patching.step) {
     is PatchingStep.ChoosingFile -> {
         // Each folder starts at its top.
         key(step.listing) { ChooseFile(patching, step, model, onBack, focusOnShow) }
+    }
+
+    is PatchingStep.ChoosingDownload -> {
+        ChooseDownload(patching, step, model, onBack, openLink, focusOnShow)
+    }
+
+    is PatchingStep.Downloading -> {
+        val size = step.size?.takeIf { it > 0 }
+        Page("Downloading", patching, focusOnShow, listOf(PageButton("Cancel", onBack))) {
+            item(key = "progress") {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Progress(size?.let { step.received.toFloat() / it })
+                    val received = sizeText(step.received)
+                    Text(
+                        "${step.name}, ${if (size == null) received else "$received of ${sizeText(size)}"}.",
+                        style = Type.body,
+                        color = Palette.text,
+                    )
+                }
+            }
+        }
     }
 
     PatchingStep.Checking -> {
@@ -75,12 +97,7 @@ internal fun PatchingScreen(
         Page("Installing", patching, focusOnShow, listOf(cancel)) {
             item(key = "progress") {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    LinearProgressIndicator(
-                        progress = { step.progress },
-                        color = Palette.accent,
-                        trackColor = Palette.raised,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
+                    Progress(step.progress)
                     Text(text, style = Type.body, color = Palette.text)
                 }
             }
@@ -103,6 +120,20 @@ internal fun PatchingScreen(
         }
     }
 }
+
+/** @param value from 0 to 1, or null when it is not known. */
+@Composable
+private fun Progress(value: Float?) =
+    if (value == null) {
+        LinearProgressIndicator(Modifier.fillMaxWidth(), color = Palette.accent, trackColor = Palette.raised)
+    } else {
+        LinearProgressIndicator(
+            progress = { value },
+            color = Palette.accent,
+            trackColor = Palette.raised,
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
 
 private class PageButton(
     val text: String,
@@ -195,6 +226,36 @@ private fun ChooseFile(
 }
 
 @Composable
+private fun ChooseDownload(
+    patching: Patching,
+    step: PatchingStep.ChoosingDownload,
+    model: PatchingModel,
+    onBack: () -> Unit,
+    openLink: (String) -> Unit,
+    focusOnShow: Boolean,
+) {
+    val problem = step.problem
+    val title =
+        when {
+            problem != null -> "This could not be downloaded"
+            step.files == null -> "Looking for the file"
+            else -> "Which file do you want?"
+        }
+    val buttons =
+        listOfNotNull(
+            PageButton("Back", onBack),
+            PageButton("Try again", model::findFiles).takeIf { problem != null },
+            PageButton("Open patch page", { openLink(step.link) }).takeIf { problem != null || step.files != null },
+        )
+    Page(title, patching, focusOnShow, buttons) {
+        problem?.let { item(key = "problem") { Notice(messageFor(it)) } }
+        items(step.files.orEmpty(), key = { it.url }) { file ->
+            ChoiceRow(file.name, file.size?.let(::sizeText)) { model.download(file) }
+        }
+    }
+}
+
+@Composable
 private fun Preview(
     patching: Patching,
     step: PatchingStep.Previewing,
@@ -246,7 +307,10 @@ private fun Preview(
         if (preview == null) return@Page
         if ((preview.added + preview.replaced).any { file -> PROGRAMS.any { file.endsWith(it, ignoreCase = true) } }) {
             item(key = "programs") {
-                Notice("This patch contains programs. Only install it if you trust where it comes from.")
+                Notice(
+                    "This patch contains programs, so only install it if you trust where it comes from. It may " +
+                        "not work until you start one of them, so read its instructions too.",
+                )
             }
         }
         if (preview.skipped > 0) {

@@ -16,6 +16,7 @@ import coil3.annotation.ExperimentalCoilApi
 import coil3.disk.DiskCache
 import coil3.network.ktor3.KtorNetworkFetcherFactory
 import io.github.martintt.vnpatchradar.core.db.PatchRadarDatabase
+import io.github.martintt.vnpatchradar.core.download.DownloadClient
 import io.github.martintt.vnpatchradar.core.identify.VisualNovelIdentifier
 import io.github.martintt.vnpatchradar.core.match.DatabaseMatchStore
 import io.github.martintt.vnpatchradar.core.settings.DatabaseSettingsStore
@@ -93,7 +94,7 @@ private fun createModel(folder: Path): AppModel {
         patchSource = VndbPatchSource(vndb, database, dispatcher = Dispatchers.IO),
         settingsStore = DatabaseSettingsStore(database, vndbLanguage(locale.language, locale.country)),
         scope = CoroutineScope(SupervisorJob() + Dispatchers.Main),
-        patchingService = DesktopPatching(PatchInstaller(folder.resolve("installs"))),
+        patchingService = DesktopPatching(PatchInstaller(folder.resolve("installs")), DownloadClient(Java.create())),
     )
 }
 

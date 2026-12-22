@@ -1,6 +1,9 @@
 package io.github.martintt.vnpatchradar.ui
 
 import io.github.martintt.vnpatchradar.core.Patch
+import io.github.martintt.vnpatchradar.core.download.DownloadSource
+import io.github.martintt.vnpatchradar.core.download.DownloadableFile
+import io.github.martintt.vnpatchradar.core.download.downloadSourceOf
 import kotlinx.coroutines.flow.Flow
 
 /** Installs patches on this device. Every function can throw a [PatchingException]. */
@@ -19,6 +22,19 @@ interface PatchingService {
 
     /** Waits for files that may be patches and are downloaded from now on. Does not look into them. */
     fun newDownloads(): Flow<FileEntry>
+
+    /** @return the files behind a link from [downloadSourceOf] that can be installed. */
+    suspend fun findFiles(source: DownloadSource): List<DownloadableFile>
+
+    /**
+     * Saves the file in the folder with downloads. Nothing is left of it when this fails or is cancelled.
+     *
+     * @param onProgress gets the number of bytes so far, and of all when that is known.
+     */
+    suspend fun download(
+        file: DownloadableFile,
+        onProgress: (Long, Long?) -> Unit,
+    ): FileEntry
 
     suspend fun suggest(
         file: String,
@@ -147,6 +163,10 @@ enum class PatchingProblem {
     NOT_PUT_BACK,
     FOLDER_UNREADABLE,
     FILES,
+    NOTHING_TO_DOWNLOAD,
+    NOT_CONNECTED,
+    SITE_BUSY,
+    SITE_REFUSED,
 }
 
 internal fun messageFor(problem: PatchingException): String {
@@ -229,6 +249,22 @@ internal fun messageFor(problem: PatchingException): String {
         PatchingProblem.FILES -> {
             "A file could not be read or changed. Close the game, then try again."
         }
+
+        PatchingProblem.NOTHING_TO_DOWNLOAD -> {
+            "There is no ZIP or 7Z file that this app can find. Look for the file on the page of the patch."
+        }
+
+        PatchingProblem.NOT_CONNECTED -> {
+            "The download stopped. Check your connection, then try again."
+        }
+
+        PatchingProblem.SITE_BUSY -> {
+            "The site does not allow more downloads right now. Try again in an hour, or open the page of the patch."
+        }
+
+        PatchingProblem.SITE_REFUSED -> {
+            "The site did not give the file. It may be gone, or only work in a browser. Open the page of the patch."
+        }
     }
 }
 
@@ -257,6 +293,20 @@ sealed interface PatchingStep {
     data class ChoosingFile(
         val listing: FolderListing? = null,
         val problem: PatchingException? = null,
+    ) : PatchingStep
+
+    /** @property files null while they are looked up. */
+    data class ChoosingDownload(
+        val link: String,
+        val files: List<DownloadableFile>? = null,
+        val problem: PatchingException? = null,
+    ) : PatchingStep
+
+    /** @property size null when the site does not tell it. */
+    data class Downloading(
+        val name: String,
+        val received: Long = 0,
+        val size: Long? = null,
     ) : PatchingStep
 
     data object Checking : PatchingStep
@@ -297,6 +347,9 @@ sealed interface PatchingStep {
         val message: String,
     ) : PatchingStep
 }
+
+/** The first link of the patch that this app can download from. */
+internal val Patch.downloadLink get() = links.firstOrNull { downloadSourceOf(it.url) != null }?.url
 
 /** While this is so, the user cannot leave. */
 internal val PatchingStep.isBusy get() = this is PatchingStep.Installing || this == PatchingStep.Undoing

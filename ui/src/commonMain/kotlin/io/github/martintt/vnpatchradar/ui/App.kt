@@ -191,6 +191,10 @@ fun App(
                                 model.patching
                                     ?.takeIf { game.game.folder != null }
                                     ?.let { patching -> { patch -> patching.chooseFile(game, patch) } },
+                            download =
+                                model.patching
+                                    ?.takeIf { game.game.folder != null }
+                                    ?.let { patching -> { patch -> patching.download(game, patch) } },
                             undo = { model.patching?.askUndo(game, it) },
                             openPatchLink = { patch, url ->
                                 if (game.game.folder != null) model.patching?.expectDownload(game, patch)
@@ -252,7 +256,20 @@ fun App(
                     val patchingModel = model.patching
                     when {
                         patching != null && patchingModel != null -> {
-                            PatchingScreen(patching, patchingModel, { back() }, focusOnShow = mode.showsFocus)
+                            PatchingScreen(
+                                patching,
+                                patchingModel,
+                                onBack = { back() },
+                                openLink = { url ->
+                                    // Only the page of the patch is opened from there.
+                                    patching.game.patches
+                                        ?.find { it.id == patchingModel.patchId }
+                                        ?.let { patchingModel.expectDownload(patching.game, it) }
+                                    links.open(url)
+                                    back()
+                                },
+                                focusOnShow = mode.showsFocus,
+                            )
                         }
 
                         matching != null -> {

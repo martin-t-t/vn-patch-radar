@@ -202,10 +202,83 @@ class PatchingModelTest {
         }
 
     @Test
+    fun downloadsAndThenShowsThePreview() =
+        test { model, patching ->
+            val saved = CompletableDeferred<Unit>()
+            service.whileDownloading = {
+                it(500_000, 2_000_000)
+                saved.await()
+            }
+            patching.expectDownload(game(model), online)
+            testScheduler.runCurrent()
+            patching.download(game(model), online)
+            testScheduler.runCurrent()
+            assertEquals(PatchingStep.Downloading("french.zip", 500_000, 2_000_000), model.step)
+            // Otherwise its own file would be offered again.
+            assertNull(model.state.value.download)
+            // A slip on the controller does not lose the download.
+            model.show(Section.SETTINGS)
+            assertIs<PatchingStep.Downloading>(model.step)
+
+            saved.complete(Unit)
+            testScheduler.runCurrent()
+            assertEquals("/home/Downloads/french.zip", assertIs<PatchingStep.Previewing>(model.step).file)
+            patching.install()
+            testScheduler.runCurrent()
+            assertEquals("r10", service.installs.single().patchId)
+        }
+
+    @Test
+    fun aDownloadCanBeCancelled() =
+        test { model, patching ->
+            var cleaned = false
+            service.whileDownloading = {
+                try {
+                    awaitCancellation()
+                } finally {
+                    cleaned = true
+                }
+            }
+            patching.download(game(model), online)
+            testScheduler.runCurrent()
+            model.back()
+            testScheduler.runCurrent()
+            assertTrue(cleaned)
+            assertNull(model.state.value.patching)
+
+            cleaned = false
+            patching.download(game(model), online)
+            testScheduler.runCurrent()
+            patching.finish()
+            assertTrue(cleaned)
+        }
+
+    @Test
+    fun aFailedDownloadCanBeTriedAgain() =
+        test { model, patching ->
+            service.downloadProblem = PatchingProblem.NOT_CONNECTED
+            patching.download(game(model), online)
+            testScheduler.runCurrent()
+            assertEquals(
+                PatchingProblem.NOT_CONNECTED,
+                assertIs<PatchingStep.ChoosingDownload>(model.step).problem?.problem,
+            )
+            service.downloadProblem = null
+            service.onlineFiles = emptyList()
+            patching.findFiles()
+            testScheduler.runCurrent()
+            assertEquals(
+                PatchingProblem.NOTHING_TO_DOWNLOAD,
+                assertIs<PatchingStep.ChoosingDownload>(model.step).problem?.problem,
+            )
+        }
+
+    @Test
     fun writesSizes() {
         assertEquals(listOf("1 KB", "12 MB", "1.5 GB"), listOf(10L, 12_345_678L, 1_550_000_000L).map(::sizeText))
     }
 
+    private val online = patch("r10", link = "https://github.com/me/patch")
     private val french = FileEntry("french.zip", "/home/Downloads/french.zip", false, 12_345_678)
 
     private val AppModel.step get() = state.value.patching?.step

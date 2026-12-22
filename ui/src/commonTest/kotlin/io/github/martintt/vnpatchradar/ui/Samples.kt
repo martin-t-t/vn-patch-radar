@@ -13,6 +13,8 @@ import io.github.martintt.vnpatchradar.core.PatchType
 import io.github.martintt.vnpatchradar.core.Store
 import io.github.martintt.vnpatchradar.core.TypeBasis
 import io.github.martintt.vnpatchradar.core.VisualNovel
+import io.github.martintt.vnpatchradar.core.download.DownloadSource
+import io.github.martintt.vnpatchradar.core.download.DownloadableFile
 import io.github.martintt.vnpatchradar.core.identify.Identification
 import io.github.martintt.vnpatchradar.core.identify.IdentificationResult
 import io.github.martintt.vnpatchradar.core.identify.StoreRelease
@@ -33,6 +35,7 @@ internal fun patch(
     machineTranslated: Boolean = false,
     released: String? = "2020-01-02",
     title: String = "Patch $id",
+    link: String = "https://example.org/$id",
 ) = Patch(
     id = id,
     title = title,
@@ -47,7 +50,7 @@ internal fun patch(
     adult = adult,
     platforms = setOf("win"),
     notes = "Notes of $id",
-    links = listOf(PatchLink("Official website", "https://example.org/$id"), PatchLink("VNDB", "https://vndb.org/$id")),
+    links = listOf(PatchLink("Official website", link), PatchLink("VNDB", "https://vndb.org/$id")),
     source = "VNDB",
 )
 
@@ -164,6 +167,9 @@ internal class FakePatching : PatchingService {
     var isCertain = true
     var files = listOf("Data/script.xp3") to listOf("fr/font.ttf")
     var previewProblem: PatchingProblem? = null
+    var onlineFiles = listOf(DownloadableFile("french.zip", "https://example.org/french.zip", 2_000_000))
+    var downloadProblem: PatchingProblem? = null
+    var whileDownloading: suspend ((Long, Long?) -> Unit) -> Unit = {}
     val downloads = MutableSharedFlow<FileEntry>(extraBufferCapacity = 5)
     var watches = 0
 
@@ -190,6 +196,19 @@ internal class FakePatching : PatchingService {
         } else {
             FolderListing(folder, null, emptyList())
         }
+    }
+
+    override suspend fun findFiles(source: DownloadSource): List<DownloadableFile> {
+        downloadProblem?.let { throw PatchingException(it) }
+        return onlineFiles
+    }
+
+    override suspend fun download(
+        file: DownloadableFile,
+        onProgress: (Long, Long?) -> Unit,
+    ): FileEntry {
+        whileDownloading(onProgress)
+        return FileEntry(file.name, "/home/Downloads/${file.name}", false, file.size ?: 0)
     }
 
     override fun newDownloads() = downloads.onStart { watches++ }

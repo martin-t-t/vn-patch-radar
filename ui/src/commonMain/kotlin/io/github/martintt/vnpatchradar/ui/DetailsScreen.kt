@@ -45,6 +45,7 @@ import kotlin.time.Clock
  * @property openLink opens a page in the browser.
  * @property openPatchLink does the same for a page of a patch.
  * @property install starts installing a patch, or one that is not listed. Null where that is not possible.
+ * @property download downloads a patch that has a [downloadLink], and then starts installing it.
  * @property changeMatch and [removeMatch] are for games that the user matched.
  */
 internal class DetailsActions(
@@ -54,6 +55,7 @@ internal class DetailsActions(
     val changeMatch: (InstalledGame) -> Unit,
     val removeMatch: (InstalledGame) -> Unit,
     val install: ((Patch?) -> Unit)? = null,
+    val download: ((Patch) -> Unit)? = null,
     val undo: (InstalledPatchInfo) -> Unit = {},
     val openPatchLink: (Patch, String) -> Unit = { _, url -> openLink(url) },
     val checkDownload: () -> Unit = {},
@@ -326,7 +328,12 @@ private fun PatchCard(
             color = Palette.accent,
         )
     }
-    actions.install?.let { ActionButton("Install from a file", { it(patch) }) }
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        actions.download?.takeIf { patch.downloadLink != null }?.let {
+            ActionButton("Download and install", { it(patch) }, color = Palette.accent)
+        }
+        actions.install?.let { ActionButton("Install from a file", { it(patch) }) }
+    }
 }
 
 /** The date in the form that VNDB uses, such as 2026-01-31. */

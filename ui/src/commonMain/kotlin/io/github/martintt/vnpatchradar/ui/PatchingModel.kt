@@ -1,6 +1,8 @@
 package io.github.martintt.vnpatchradar.ui
 
 import io.github.martintt.vnpatchradar.core.Patch
+import io.github.martintt.vnpatchradar.core.download.DownloadableFile
+import io.github.martintt.vnpatchradar.core.download.downloadSourceOf
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -21,7 +23,10 @@ class PatchingModel internal constructor(
 ) {
     private var work: Job? = null
     private var watch: Job? = null
-    private var patchId = ""
+
+    /** The patch that [Patching] is about, or empty for one that is not in the list. */
+    internal var patchId = ""
+        private set
 
     /** To be called once when the app starts, before anything is installed. */
     fun start() {
@@ -108,15 +113,72 @@ class PatchingModel internal constructor(
         val download = state.value.download ?: return
         val file = download.file ?: return
         val folder = download.game.game.folder ?: return
-        patchId = download.patch.id
-        state.update { it.copy(patching = Patching(download.game, download.patch.title, PatchingStep.Checking)) }
-        run(onProblem = { PatchingStep.ChoosingFile(problem = it) }) {
-            try {
-                preview(PatchingStep.Previewing(file.path, service.suggest(file.path, folder)), folder)
-            } catch (e: PatchingException) {
-                PatchingStep.ChoosingFile(service.browse(null), e)
+        begin(download.game, download.patch, PatchingStep.Checking)
+        run(onProblem = { PatchingStep.ChoosingFile(problem = it) }) { checkOrBrowse(file, folder) }
+    }
+
+    /** Downloads the patch from its [Patch.downloadLink]. Asks which file when there are several. */
+    fun download(
+        game: LibraryGame,
+        patch: Patch,
+    ) {
+        val link = patch.downloadLink ?: return
+        // It would find the file that this app saves.
+        watch?.cancel()
+        state.update { it.copy(download = null) }
+        begin(game, patch, PatchingStep.ChoosingDownload(link))
+        findFiles()
+    }
+
+    /** Also to try again. */
+    fun findFiles() {
+        val link = (step as? PatchingStep.ChoosingDownload)?.link ?: return
+        val source = downloadSourceOf(link) ?: return
+        val looking = PatchingStep.ChoosingDownload(link)
+        show(looking)
+        run(onProblem = { looking.copy(problem = it) }) {
+            val files = service.findFiles(source)
+            when (files.size) {
+                0 -> throw PatchingException(PatchingProblem.NOTHING_TO_DOWNLOAD)
+                1 -> fetch(files.single())
+                else -> looking.copy(files = files)
             }
         }
+    }
+
+    fun download(file: DownloadableFile) {
+        val choosing = step as? PatchingStep.ChoosingDownload ?: return
+        run(onProblem = { choosing.copy(problem = it) }) { fetch(file) }
+    }
+
+    private suspend fun fetch(file: DownloadableFile): PatchingStep {
+        val folder = gameFolder ?: throw PatchingException(PatchingProblem.GAME_MISSING)
+        show(PatchingStep.Downloading(file.name, size = file.size))
+        val saved =
+            service.download(file) { received, size ->
+                updateStep { if (it is PatchingStep.Downloading) it.copy(received = received, size = size) else it }
+            }
+        show(PatchingStep.Checking)
+        return checkOrBrowse(saved, folder)
+    }
+
+    private suspend fun checkOrBrowse(
+        file: FileEntry,
+        folder: String,
+    ): PatchingStep =
+        try {
+            preview(PatchingStep.Previewing(file.path, service.suggest(file.path, folder)), folder)
+        } catch (e: PatchingException) {
+            PatchingStep.ChoosingFile(service.browse(null), e)
+        }
+
+    private fun begin(
+        game: LibraryGame,
+        patch: Patch,
+        step: PatchingStep,
+    ) {
+        patchId = patch.id
+        state.update { it.copy(patching = Patching(game, patch.title, step)) }
     }
 
     /** It was another file. The right one may still come. */
@@ -217,22 +279,28 @@ class PatchingModel internal constructor(
         when {
             now == null || now.isBusy -> Unit
             now is PatchingStep.ChoosingPlace -> show(now.from)
-            else -> close()
+            else -> leave()
         }
     }
 
-    /** Returns false when files are being changed. */
+    /** Returns false when files are being changed or downloaded. */
     internal fun close(): Boolean {
-        if (step?.isBusy == true) return false
-        work?.cancel()
-        state.update { it.copy(patching = null) }
+        val now = step
+        if (now?.isBusy == true || now is PatchingStep.Downloading) return false
+        leave()
         return true
     }
 
-    /** Stops an install, or waits for an undo, so that the app can be closed. */
+    private fun leave() {
+        work?.cancel()
+        state.update { it.copy(patching = null) }
+    }
+
+    /** Stops an install or download, or waits for an undo, so that the app can be closed. */
     suspend fun finish() {
         cancelInstall()
-        if (step?.isBusy == true) work?.join()
+        if (step?.isBusy != true) work?.cancel()
+        work?.join()
     }
 
     private val step get() = state.value.patching?.step

@@ -36,6 +36,7 @@ import io.github.martintt.vnpatchradar.core.DetectionProblem
 import io.github.martintt.vnpatchradar.core.DetectionResult
 import io.github.martintt.vnpatchradar.core.InstalledGame
 import io.github.martintt.vnpatchradar.core.Store
+import io.github.martintt.vnpatchradar.core.download.DownloadableFile
 import io.github.martintt.vnpatchradar.core.vndb.VndbException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -561,6 +562,38 @@ class AppTest {
                 press(Key.Enter)
                 onNodeWithText("Install this patch?").assertIsDisplayed()
                 assertEquals(0, patching.installs.size)
+            }
+        }
+
+    @Test
+    fun downloadsAndInstallsWithKeysOnly() =
+        listOf(WIDE, SMALL).forEach { size ->
+            world.opened.clear()
+            world.patches = mapOf("Beta" to listOf(patch("r10", link = "https://github.com/me/patch"), patch("r11")))
+            patchingApp(size) { patching ->
+                patching.onlineFiles =
+                    listOf("a.zip", "b.zip").map { DownloadableFile(it, "https://example.org/$it", 5) }
+                focusTile("Beta")
+                press(Key.Enter)
+                // The other patch has no link to a file.
+                assertEquals(1, onAllNodesWithText("Download and install").fetchSemanticsNodes().size)
+                pressUntilFocused(Key.DirectionDown, "Download and install")
+                press(Key.Enter)
+                onNodeWithText("Which file do you want?").assertIsDisplayed()
+                pressUntilFocused(Key.DirectionDown, "b.zip")
+                press(Key.Enter)
+                onNodeWithText("Install this patch?").assertIsDisplayed()
+                assertEquals(0, patching.installs.size)
+                press(Key.Escape)
+
+                patching.downloadProblem = PatchingProblem.SITE_REFUSED
+                pressUntilFocused(Key.DirectionDown, "Download and install")
+                press(Key.Enter)
+                onNodeWithText("The site did not give the file.", substring = true).assertIsDisplayed()
+                pressUntilFocused(Key.DirectionRight, "Open patch page")
+                press(Key.Enter)
+                assertEquals(listOf("https://github.com/me/patch"), world.opened)
+                onNodeWithText("Download the file in your browser.", substring = true).assertExists()
             }
         }
 

@@ -3,6 +3,10 @@ package io.github.martintt.vnpatchradar.desktop
 import com.sun.jna.platform.win32.KnownFolders
 import com.sun.jna.platform.win32.Shell32Util
 import com.sun.jna.platform.win32.Win32Exception
+import io.github.martintt.vnpatchradar.core.download.DownloadClient
+import io.github.martintt.vnpatchradar.core.download.DownloadException
+import io.github.martintt.vnpatchradar.core.download.DownloadSource
+import io.github.martintt.vnpatchradar.core.download.DownloadableFile
 import io.github.martintt.vnpatchradar.patcher.ArchiveFormat
 import io.github.martintt.vnpatchradar.patcher.InstallPlan
 import io.github.martintt.vnpatchradar.patcher.Layout
@@ -34,6 +38,7 @@ import kotlin.io.path.readLines
 /** Lets the screens use the [PatchInstaller], and look for files on this computer. */
 internal class DesktopPatching(
     private val installer: PatchInstaller,
+    private val client: DownloadClient,
     private val downloads: () -> Path = ::downloadFolder,
     private val places: () -> List<Path> = ::storagePlaces,
 ) : PatchingService {
@@ -86,6 +91,13 @@ internal class DesktopPatching(
             .toString()
 
     override fun newDownloads() = newDownloads(downloads, EXTENSIONS, ::toEntry)
+
+    override suspend fun findFiles(source: DownloadSource) = translating { client.findFiles(source) }
+
+    override suspend fun download(
+        file: DownloadableFile,
+        onProgress: (Long, Long?) -> Unit,
+    ) = translating { toEntry(saveDownload(client, file, downloads(), onProgress)) }
 
     override suspend fun suggest(
         file: String,
@@ -140,6 +152,7 @@ internal class DesktopPatching(
             throw when {
                 e.isIncomplete -> PatchingException(PatchingProblem.NOT_PUT_BACK, e.message, e)
                 e is PatchException -> toProblem(e)
+                e is DownloadException -> toProblem(e)
                 e is CancellationException -> e
                 else -> PatchingException(PatchingProblem.FILES, e.message, e)
             }
@@ -150,6 +163,16 @@ internal class DesktopPatching(
         generateSequence(this) {
             it.cause
         }.take(5).any { it.suppressed.isNotEmpty() }
+
+    private fun toProblem(e: DownloadException): PatchingException {
+        val problem =
+            when (e) {
+                is DownloadException.Interrupted -> PatchingProblem.NOT_CONNECTED
+                is DownloadException.Throttled -> PatchingProblem.SITE_BUSY
+                is DownloadException.Refused -> PatchingProblem.SITE_REFUSED
+            }
+        return PatchingException(problem, e.message, e)
+    }
 
     private fun toProblem(e: PatchException): PatchingException {
         val (problem, detail) =

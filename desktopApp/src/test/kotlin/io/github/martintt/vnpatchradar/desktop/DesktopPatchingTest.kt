@@ -1,11 +1,13 @@
 package io.github.martintt.vnpatchradar.desktop
 
+import io.github.martintt.vnpatchradar.core.download.DownloadClient
 import io.github.martintt.vnpatchradar.patcher.PatchInstaller
 import io.github.martintt.vnpatchradar.ui.InstalledPatchInfo
 import io.github.martintt.vnpatchradar.ui.PatchPlace
 import io.github.martintt.vnpatchradar.ui.PatchingException
 import io.github.martintt.vnpatchradar.ui.PatchingProblem
 import io.github.martintt.vnpatchradar.ui.UndoAnswer
+import io.ktor.client.engine.java.Java
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.rules.TemporaryFolder
@@ -33,7 +35,12 @@ class DesktopPatchingTest {
     private val downloads by lazy { (root / "Downloads").createDirectories() }
     private val game by lazy { (root / "game/data").createDirectories().parent }
     private val patching by lazy {
-        DesktopPatching(PatchInstaller(root / "installs"), { downloads }, { listOf(root, downloads, root / "gone") })
+        DesktopPatching(
+            PatchInstaller(root / "installs"),
+            DownloadClient(Java.create()),
+            { downloads },
+            { listOf(root, downloads, root / "gone") },
+        )
     }
 
     @Test
