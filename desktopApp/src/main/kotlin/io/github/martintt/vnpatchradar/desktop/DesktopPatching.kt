@@ -71,10 +71,12 @@ internal class DesktopPatching(
         return FolderListing(
             folder.fileName?.toString() ?: folder.toString(),
             folder.parent?.toString() ?: PLACES,
-            archives.map { FileEntry(it.name, it.path, isFolder = false, it.length(), dateOf(it)) } +
+            archives.map(::toEntry) +
                 folders.sortedBy { it.name.lowercase() }.map { FileEntry(it.name, it.path, isFolder = true) },
         )
     }
+
+    private fun toEntry(file: File) = FileEntry(file.name, file.path, isFolder = false, file.length(), dateOf(file))
 
     private fun dateOf(file: File) =
         Instant
@@ -82,6 +84,8 @@ internal class DesktopPatching(
             .atZone(ZoneId.systemDefault())
             .toLocalDate()
             .toString()
+
+    override fun newDownloads() = newDownloads(downloads, EXTENSIONS, ::toEntry)
 
     override suspend fun suggest(
         file: String,

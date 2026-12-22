@@ -120,9 +120,93 @@ class PatchingModelTest {
         }
 
     @Test
+    fun offersWhatWasDownloadedAfterThePageWasOpened() =
+        test { model, patching ->
+            fun download() = model.state.value.download
+            val beta = game(model)
+            patching.expectDownload(beta, patch("r10"))
+            testScheduler.runCurrent()
+            assertEquals(ExpectedDownload(beta, patch("r10")), download())
+            // Opening the page again goes on waiting.
+            patching.expectDownload(beta, patch("r10"))
+            testScheduler.runCurrent()
+            assertEquals(1, service.watches)
+
+            service.downloads.emit(french.copy(name = "wrong.zip"))
+            testScheduler.runCurrent()
+            patching.dismissDownload()
+            assertNull(download()?.file)
+            service.downloads.emit(french)
+            testScheduler.runCurrent()
+            assertEquals(french, download()?.file)
+            assertNull(model.state.value.patching)
+
+            patching.checkDownload()
+            testScheduler.runCurrent()
+            assertIs<PatchingStep.Previewing>(model.step)
+            assertEquals(emptyList(), service.installs)
+            patching.install()
+            testScheduler.runCurrent()
+            assertEquals("r10", service.installs.single().patchId)
+            assertNull(download())
+            assertEquals(0, service.downloads.subscriptionCount.value)
+        }
+
+    @Test
+    fun stopsWaitingForADownload() =
+        test { model, patching ->
+            patching.expectDownload(game(model), patch("r10"))
+            testScheduler.advanceUntilIdle()
+            assertNull(model.state.value.download)
+
+            // What was found stays.
+            patching.expectDownload(game(model), patch("r10"))
+            testScheduler.runCurrent()
+            service.downloads.emit(french)
+            testScheduler.advanceUntilIdle()
+            assertEquals(
+                french,
+                model.state.value.download
+                    ?.file,
+            )
+            assertEquals(0, service.downloads.subscriptionCount.value)
+            patching.dismissDownload()
+            assertNull(model.state.value.download)
+        }
+
+    @Test
+    fun anotherPageReplacesTheFirst() =
+        test { model, patching ->
+            patching.expectDownload(game(model), patch("r10"))
+            testScheduler.runCurrent()
+            service.downloads.emit(french)
+            testScheduler.runCurrent()
+            patching.expectDownload(game(model), patch("r11"))
+            testScheduler.runCurrent()
+            assertEquals(ExpectedDownload(game(model), patch("r11")), model.state.value.download)
+            assertEquals(1, service.downloads.subscriptionCount.value)
+        }
+
+    @Test
+    fun aDownloadThatDoesNotWorkLeadsToTheFiles() =
+        test { model, patching ->
+            patching.expectDownload(game(model), patch("r10"))
+            testScheduler.runCurrent()
+            service.downloads.emit(french.copy(path = "/home/Downloads/broken.rar"))
+            testScheduler.runCurrent()
+            patching.checkDownload()
+            testScheduler.runCurrent()
+            val step = assertIs<PatchingStep.ChoosingFile>(model.step)
+            assertEquals(PatchingProblem.RAR, step.problem?.problem)
+            assertEquals("Downloads", step.listing?.name)
+        }
+
+    @Test
     fun writesSizes() {
         assertEquals(listOf("1 KB", "12 MB", "1.5 GB"), listOf(10L, 12_345_678L, 1_550_000_000L).map(::sizeText))
     }
+
+    private val french = FileEntry("french.zip", "/home/Downloads/french.zip", false, 12_345_678)
 
     private val AppModel.step get() = state.value.patching?.step
 

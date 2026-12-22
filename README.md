@@ -4,7 +4,8 @@ Find patches for the visual novels installed on a Steam Deck, Ayn Thor or PC.
 
 The app finds your installed games in Steam or GameNative, looks up the visual novels on [VNDB](https://vndb.org), and
 shows the translations, restoration patches and fixes that exist for them, with links. On the Deck and PC it can also
-install a ZIP or 7Z patch that you downloaded, and undo that. It does not download patches yet.
+install a ZIP or 7Z patch that you downloaded, and undo that. It notices the file when you download it from the page of
+the patch, but cannot download patches itself yet.
 
 See [how to install it](docs/install.md). It has not been tested on a Steam Deck or Ayn Thor yet; the
 [epic](https://github.com/martin-t-t/vn-patch-radar/issues/1) has the plan.

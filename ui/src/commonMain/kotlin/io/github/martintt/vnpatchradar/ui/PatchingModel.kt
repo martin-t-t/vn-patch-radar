@@ -7,6 +7,11 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.time.Duration.Companion.hours
+
+/** After this, a new file probably has nothing to do with the page that was opened. */
+private val DOWNLOAD_TIME = 1.hours
 
 /** The part of [AppModel] that installs and undoes patches. */
 class PatchingModel internal constructor(
@@ -15,6 +20,7 @@ class PatchingModel internal constructor(
     private val scope: CoroutineScope,
 ) {
     private var work: Job? = null
+    private var watch: Job? = null
     private var patchId = ""
 
     /** To be called once when the app starts, before anything is installed. */
@@ -64,6 +70,72 @@ class PatchingModel internal constructor(
         }
     }
 
+    /** To be called when the user opens a page from where the [patch] can be downloaded. */
+    fun expectDownload(
+        game: LibraryGame,
+        patch: Patch,
+    ) {
+        val old = state.value.download
+        val isSame = old?.game?.id == game.id && old.patch.id == patch.id
+        // Starting again would miss a file that has just arrived.
+        if (isSame && old.waiting) return
+        watch?.cancel()
+        state.update { it.copy(download = ExpectedDownload(game, patch, old?.file.takeIf { isSame })) }
+        watch =
+            scope.launch {
+                try {
+                    withTimeoutOrNull(DOWNLOAD_TIME) {
+                        service.newDownloads().collect { file ->
+                            state.update { it.copy(download = it.download?.copy(file = file)) }
+                        }
+                    }
+                } catch (_: PatchingException) {
+                    // The user can still choose the file.
+                }
+                state.update {
+                    it.copy(
+                        download =
+                            it.download?.copy(waiting = false)?.takeIf { old ->
+                                old.file != null
+                            },
+                    )
+                }
+            }
+    }
+
+    /** Shows what installing the downloaded file would change. */
+    fun checkDownload() {
+        val download = state.value.download ?: return
+        val file = download.file ?: return
+        val folder = download.game.game.folder ?: return
+        patchId = download.patch.id
+        state.update { it.copy(patching = Patching(download.game, download.patch.title, PatchingStep.Checking)) }
+        run(onProblem = { PatchingStep.ChoosingFile(problem = it) }) {
+            try {
+                preview(PatchingStep.Previewing(file.path, service.suggest(file.path, folder)), folder)
+            } catch (e: PatchingException) {
+                PatchingStep.ChoosingFile(service.browse(null), e)
+            }
+        }
+    }
+
+    /** It was another file. The right one may still come. */
+    fun dismissDownload() =
+        state.update { old ->
+            old.copy(download = old.download?.copy(file = null)?.takeIf { it.waiting })
+        }
+
+    private fun forgetDownload(file: String) {
+        if (state.value.download
+                ?.file
+                ?.path != file
+        ) {
+            return
+        }
+        watch?.cancel()
+        state.update { it.copy(download = null) }
+    }
+
     fun choosePlace(inArchive: Boolean) {
         (step as? PatchingStep.Previewing)?.let { show(PatchingStep.ChoosingPlace(it, inArchive)) }
     }
@@ -101,6 +173,7 @@ class PatchingModel internal constructor(
                         service.install(preview, patching.game.game.key, patchId, patching.title) { progress ->
                             updateStep { if (it is PatchingStep.Installing) it.copy(progress = progress) else it }
                         }
+                        forgetDownload(previewing.file)
                         loadInstalled()
                         PatchingStep.Finished("The patch is installed. Start the game to see if it works.")
                     } catch (_: CancellationException) {

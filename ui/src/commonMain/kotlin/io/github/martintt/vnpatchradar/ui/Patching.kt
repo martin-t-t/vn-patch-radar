@@ -1,5 +1,8 @@
 package io.github.martintt.vnpatchradar.ui
 
+import io.github.martintt.vnpatchradar.core.Patch
+import kotlinx.coroutines.flow.Flow
+
 /** Installs patches on this device. Every function can throw a [PatchingException]. */
 interface PatchingService {
     /**
@@ -13,6 +16,9 @@ interface PatchingService {
 
     /** @param folder a path from an earlier listing, or null for the folder with downloads. */
     suspend fun browse(folder: String?): FolderListing
+
+    /** Waits for files that may be patches and are downloaded from now on. Does not look into them. */
+    fun newDownloads(): Flow<FileEntry>
 
     suspend fun suggest(
         file: String,
@@ -225,6 +231,19 @@ internal fun messageFor(problem: PatchingException): String {
         }
     }
 }
+
+/**
+ * The user opened the page of the [patch], so its file may be downloaded soon.
+ *
+ * @property file the last one that was downloaded since.
+ * @property waiting whether this app still looks for files.
+ */
+data class ExpectedDownload(
+    val game: LibraryGame,
+    val patch: Patch,
+    val file: FileEntry? = null,
+    val waiting: Boolean = true,
+)
 
 /** What the user is doing with a patch of the [game]. */
 data class Patching(

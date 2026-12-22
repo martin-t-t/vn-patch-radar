@@ -192,6 +192,15 @@ fun App(
                                     ?.takeIf { game.game.folder != null }
                                     ?.let { patching -> { patch -> patching.chooseFile(game, patch) } },
                             undo = { model.patching?.askUndo(game, it) },
+                            openPatchLink = { patch, url ->
+                                if (game.game.folder != null) model.patching?.expectDownload(game, patch)
+                                links.open(url)
+                            },
+                            checkDownload = { model.patching?.checkDownload() },
+                            dismissDownload = {
+                                focusDetails = mode.showsFocus
+                                model.patching?.dismissDownload()
+                            },
                         ),
                         focusDetails,
                         onFocused = { focusDetails = false },

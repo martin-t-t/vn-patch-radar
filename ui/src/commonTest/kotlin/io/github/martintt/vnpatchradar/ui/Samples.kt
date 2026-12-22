@@ -22,6 +22,8 @@ import io.github.martintt.vnpatchradar.core.settings.Settings
 import io.github.martintt.vnpatchradar.core.settings.SettingsStore
 import io.github.martintt.vnpatchradar.core.vndb.VisualNovelSearchResult
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.onStart
 
 internal fun patch(
     id: String,
@@ -162,6 +164,8 @@ internal class FakePatching : PatchingService {
     var isCertain = true
     var files = listOf("Data/script.xp3") to listOf("fr/font.ttf")
     var previewProblem: PatchingProblem? = null
+    val downloads = MutableSharedFlow<FileEntry>(extraBufferCapacity = 5)
+    var watches = 0
 
     /** What happens during the install, and the undo. */
     var whileInstalling: suspend ((Float) -> Unit) -> Unit = {}
@@ -187,6 +191,8 @@ internal class FakePatching : PatchingService {
             FolderListing(folder, null, emptyList())
         }
     }
+
+    override fun newDownloads() = downloads.onStart { watches++ }
 
     override suspend fun suggest(
         file: String,

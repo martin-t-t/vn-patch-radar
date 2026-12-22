@@ -538,6 +538,33 @@ class AppTest {
         }
 
     @Test
+    fun aNewDownloadIsOffered() =
+        listOf(WIDE, SMALL).forEach { size ->
+            patchingApp(size) { patching ->
+                focusTile("Beta")
+                press(Key.Enter)
+                pressUntilFocused(Key.DirectionDown, "Open patch page")
+                press(Key.Enter)
+                onNodeWithText("Download the file in your browser.", substring = true).assertExists()
+
+                patching.downloads.tryEmit(FileEntry("french.zip", "/home/Downloads/french.zip", false, 12_345_678))
+                waitForIdle()
+                onNodeWithText("french.zip, 12 MB").assertIsDisplayed()
+                onNodeWithText("Yes, check it").assertIsFocused()
+                press(Key.DirectionRight)
+                press(Key.Enter)
+                onNodeWithText("New download").assertDoesNotExist()
+                onNodeWithText(if (size == WIDE) "Game on VNDB" else "Back to library").assertIsFocused()
+
+                patching.downloads.tryEmit(FileEntry("french.zip", "/home/Downloads/french.zip", false, 12_345_678))
+                waitForIdle()
+                press(Key.Enter)
+                onNodeWithText("Install this patch?").assertIsDisplayed()
+                assertEquals(0, patching.installs.size)
+            }
+        }
+
+    @Test
     fun problemsAreExplained() =
         patchingApp(WIDE) { patching ->
             tile("Beta").performClick()

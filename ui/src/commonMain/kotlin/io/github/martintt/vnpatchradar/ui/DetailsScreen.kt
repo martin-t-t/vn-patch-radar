@@ -1,6 +1,7 @@
 package io.github.martintt.vnpatchradar.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -41,6 +43,7 @@ import kotlin.time.Clock
 
 /**
  * @property openLink opens a page in the browser.
+ * @property openPatchLink does the same for a page of a patch.
  * @property install starts installing a patch, or one that is not listed. Null where that is not possible.
  * @property changeMatch and [removeMatch] are for games that the user matched.
  */
@@ -52,6 +55,9 @@ internal class DetailsActions(
     val removeMatch: (InstalledGame) -> Unit,
     val install: ((Patch?) -> Unit)? = null,
     val undo: (InstalledPatchInfo) -> Unit = {},
+    val openPatchLink: (Patch, String) -> Unit = { _, url -> openLink(url) },
+    val checkDownload: () -> Unit = {},
+    val dismissDownload: () -> Unit = {},
 )
 
 /** @param focusOnShow moves the focus here, after which [onFocused] is called. */
@@ -71,18 +77,34 @@ internal fun DetailsScreen(
             onFocused()
         }
     }
+    val download = state.download?.takeIf { it.game.id == game.id }
+    val downloaded = download?.file
+    val list = rememberLazyListState()
+    val offer = remember { FocusRequester() }
+    val showsFocus = LocalInputMode.current.showsFocus
+    LaunchedEffect(downloaded) {
+        if (downloaded == null) return@LaunchedEffect
+        // The user was further down, at the button that opened the page.
+        list.scrollToItem(0)
+        if (showsFocus) offer.requestFocus()
+    }
     var showOtherLanguages by remember(game.id) { mutableStateOf(false) }
     val settings = state.settings
     val groups = game.patches?.let { groupPatches(it, settings) }
     val installed = state.installed.filter { it.gameKey == game.game.key }
+    val expected = download?.takeIf { it.waiting && it.file == null }?.patch?.id
     val installedIds = installed.map { it.patchId }.toSet()
 
     LazyColumn(
+        state = list,
         contentPadding = PaddingValues(24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
         modifier = Modifier.fillMaxSize(),
     ) {
         item(key = "header") { Header(game, settings, actions, Modifier.focusRequester(first)) }
+        if (download != null && downloaded != null) {
+            item(key = "download") { DownloadCard(download.patch, downloaded, actions, Modifier.focusRequester(offer)) }
+        }
         if (installed.isNotEmpty()) {
             item(key = "installed") { Heading("Installed (${installed.size})", Modifier.padding(top = 6.dp)) }
             items(installed, key = { "installed ${it.id}" }) { InstalledCard(it, actions) }
@@ -107,14 +129,14 @@ internal fun DetailsScreen(
         if (groups.count == 0) item(key = "none") { Notice("VNDB lists no patches to show for this game.") }
 
         val label = settings.languagesLabel().replaceFirstChar { it.uppercase() }
-        patchGroup(label, Palette.language, groups.yourLanguages, installedIds, today, actions)
+        patchGroup(label, Palette.language, groups.yourLanguages, installedIds, expected, today, actions)
         if (groups.yourLanguages.isEmpty() && groups.count > 0 && settings.languages.isNotEmpty()) {
             item(key = "none yours") {
                 Text("No patch in ${settings.languagesLabel()}.", style = Type.body, color = Palette.muted)
             }
         }
-        patchGroup("Restoration / 18+", Palette.restoration, groups.restoration, installedIds, today, actions)
-        patchGroup("Fixes and extras", Palette.other, groups.other, installedIds, today, actions)
+        patchGroup("Restoration / 18+", Palette.restoration, groups.restoration, installedIds, expected, today, actions)
+        patchGroup("Fixes and extras", Palette.other, groups.other, installedIds, expected, today, actions)
         hiddenMessage(groups)?.let { item(key = "hidden") { Notice(it) } }
         if (groups.otherLanguages.isNotEmpty()) {
             item(key = "other languages") {
@@ -126,7 +148,15 @@ internal fun DetailsScreen(
                 )
             }
             if (showOtherLanguages) {
-                patchGroup("Other languages", Palette.muted, groups.otherLanguages, installedIds, today, actions)
+                patchGroup(
+                    "Other languages",
+                    Palette.muted,
+                    groups.otherLanguages,
+                    installedIds,
+                    expected,
+                    today,
+                    actions,
+                )
             }
         }
     }
@@ -202,12 +232,41 @@ private fun LazyListScope.patchGroup(
     color: Color,
     patches: List<Patch>,
     installed: Set<String>,
+    expected: String?,
     today: String,
     actions: DetailsActions,
 ) {
     if (patches.isEmpty()) return
     item(key = title) { Heading("$title (${patches.size})", Modifier.padding(top = 6.dp), color) }
-    items(patches, key = { "${it.source} ${it.id}" }) { PatchCard(it, it.id in installed, today, actions) }
+    items(patches, key = { "${it.source} ${it.id}" }) {
+        PatchCard(it, it.id in installed, isExpected = it.id == expected, today, actions)
+    }
+}
+
+/** Offers the file, but never installs it without the preview. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun DownloadCard(
+    patch: Patch,
+    file: FileEntry,
+    actions: DetailsActions,
+    first: Modifier,
+) = Column(
+    verticalArrangement = Arrangement.spacedBy(8.dp),
+    modifier =
+        Modifier
+            .fillMaxWidth()
+            .background(Palette.raised, CornerShape)
+            .border(1.dp, Palette.accent, CornerShape)
+            .padding(14.dp),
+) {
+    Heading("New download")
+    Text("${file.name}, ${sizeText(file.size)}", style = Type.strong, color = Palette.text)
+    Text("Is this the file of “${patch.title}”?", style = Type.body, color = Palette.muted)
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        ActionButton("Yes, check it", actions.checkDownload, first, Palette.accent)
+        ActionButton("No", actions.dismissDownload)
+    }
 }
 
 @Composable
@@ -234,6 +293,7 @@ private fun InstalledCard(
 private fun PatchCard(
     patch: Patch,
     isInstalled: Boolean,
+    isExpected: Boolean,
     today: String,
     actions: DetailsActions,
 ) = Column(
@@ -258,7 +318,14 @@ private fun PatchCard(
     Text(patch.title, style = Type.strong, color = Palette.text)
     Text(listOf(dateText(patch), typeText(patch)).joinToString(". ") + ".", style = Type.body, color = Palette.muted)
     patch.notes?.let { Notes(it) }
-    PatchLinks(patch.links.filter { it.url.startsWith("https://") || it.url.startsWith("http://") }, actions)
+    PatchLinks(patch.links.filter { it.url.startsWith("https://") || it.url.startsWith("http://") }, patch, actions)
+    if (isExpected) {
+        Text(
+            "Download the file in your browser. This app will then offer to install it.",
+            style = Type.body,
+            color = Palette.accent,
+        )
+    }
     actions.install?.let { ActionButton("Install from a file", { it(patch) }) }
 }
 
@@ -304,6 +371,7 @@ private fun Notes(notes: String) {
 @Composable
 private fun PatchLinks(
     links: List<PatchLink>,
+    patch: Patch,
     actions: DetailsActions,
 ) = FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
     // The source's own page always comes last.
@@ -312,10 +380,10 @@ private fun PatchLinks(
         val name = if (index == 0) "Open patch page" else link.label
         ActionButton(
             if (link.archived) "$name (archived)" else name,
-            { actions.openLink(link.url) },
+            { actions.openPatchLink(patch, link.url) },
             color = if (index == 0) Palette.accent else Palette.text,
         )
     }
-    links.lastOrNull()?.let { link -> ActionButton(link.label, { actions.openLink(link.url) }) }
+    links.lastOrNull()?.let { link -> ActionButton(link.label, { actions.openPatchLink(patch, link.url) }) }
     links.firstOrNull()?.let { link -> ActionButton("QR code", { actions.showQr(link.url) }) }
 }

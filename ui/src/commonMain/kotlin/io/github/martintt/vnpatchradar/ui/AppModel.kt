@@ -69,6 +69,7 @@ data class Matching(
  * @property hidden games that are not visual novels, according to the user.
  * @property matching set while the user looks for the visual novel that a game is.
  * @property patching set while the user installs or undoes a patch.
+ * @property download set after the page of a patch was opened.
  * @property installed the patches that this app installed, for all games.
  * @property installedUnknown true when that list could not be read.
  * @property notRecovered titles of patches whose interrupted install or undo could not be cleaned up.
@@ -90,6 +91,7 @@ data class AppState(
     val detailsOpen: Boolean = false,
     val matching: Matching? = null,
     val patching: Patching? = null,
+    val download: ExpectedDownload? = null,
     val installed: List<InstalledPatchInfo> = emptyList(),
     val installedUnknown: Boolean = false,
     val notRecovered: List<String> = emptyList(),
