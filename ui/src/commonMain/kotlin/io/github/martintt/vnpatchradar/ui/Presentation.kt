@@ -139,6 +139,10 @@ internal fun problemMessages(state: AppState): List<String> {
     return listOfNotNull(
         "Steam was not found on this device. Install it and start it once, then scan again."
             .takeIf { DetectionProblem.LauncherNotFound in state.detectionProblems },
+        "This app can no longer read the folder you chose. Choose it again."
+            .takeIf { DetectionProblem.FolderAccessLost in state.detectionProblems },
+        "The folder has no list from GameNative yet. Check that Frontend Sync uses this same folder, and that a game is installed."
+            .takeIf { DetectionProblem.FolderEmpty in state.detectionProblems },
         lookup,
     ) +
         state.detectionProblems.filterIsInstance<DetectionProblem.LibraryNotFound>().map {
@@ -147,7 +151,7 @@ internal fun problemMessages(state: AppState): List<String> {
         listOfNotNull(
             unreadable.firstOrNull()?.let {
                 val others = if (unreadable.size > 1) " and ${unreadable.size - 1} more" else ""
-                "Some games may be missing, because Steam's file ${it.path}$others could not be read."
+                "Some games may be missing, because the file ${it.path}$others could not be read."
             },
         )
 }

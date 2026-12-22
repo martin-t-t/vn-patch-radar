@@ -25,6 +25,7 @@ android {
 dependencies {
     implementation(projects.ui)
     implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.core)
     implementation(libs.coil.compose)
     implementation(libs.coil.network.ktor)
     implementation(libs.kotlinx.coroutines.core)

@@ -21,6 +21,15 @@ sealed interface DetectionProblem {
         val path: String,
     ) : DetectionProblem
 
+    /** The user has to share a folder with this app first. */
+    data object FolderNotChosen : DetectionProblem
+
+    /** The shared folder was deleted, or the permission to read it was taken back. */
+    data object FolderAccessLost : DetectionProblem
+
+    /** The shared folder has no list of games. */
+    data object FolderEmpty : DetectionProblem
+
     /** The file or folder is damaged or may not be read. */
     data class Unreadable(
         val path: String,

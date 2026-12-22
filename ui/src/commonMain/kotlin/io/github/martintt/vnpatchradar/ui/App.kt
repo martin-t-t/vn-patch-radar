@@ -57,11 +57,13 @@ private val WIDE = 1100.dp
  * Root of the shared interface.
  *
  * @param keysAreController true on devices such as the Steam Deck, where a controller is mapped to keys.
+ * @param gameNative how to connect GameNative, on devices where games come from there.
  */
 @Composable
 fun App(
     model: AppModel,
     keysAreController: Boolean = false,
+    gameNative: GameNativeSetup? = null,
 ) = AppTheme {
     val state by model.state.collectAsState()
     var mode by remember {
@@ -173,7 +175,11 @@ fun App(
                 val content = @Composable {
                     when (state.section) {
                         Section.LIBRARY -> {
-                            if (!wide && state.detailsOpen && selected != null) details(selected) else library()
+                            when {
+                                gameNative != null && needsSetup(state) -> SetupScreen(state, gameNative, model::scan)
+                                !wide && state.detailsOpen && selected != null -> details(selected)
+                                else -> library()
+                            }
                         }
 
                         Section.UNIDENTIFIED -> {
@@ -181,7 +187,7 @@ fun App(
                         }
 
                         Section.SETTINGS -> {
-                            SettingsScreen(state.settings, model::changeSettings, ::openLink)
+                            SettingsScreen(state.settings, model::changeSettings, ::openLink, gameNative)
                         }
                     }
                 }
@@ -203,7 +209,7 @@ fun App(
                     }
                 }
             }
-            hintsFor(state).ifEmpty { null }?.let { HintBar(it) }
+            hintsFor(state, isSetup = gameNative != null && needsSetup(state)).ifEmpty { null }?.let { HintBar(it) }
         }
         qr?.let { (url, message) -> QrDialog(url, message) { qr = null } }
     }

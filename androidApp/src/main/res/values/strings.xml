@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">VN Patch Radar</string>
+    <string name="no_folder_picker">This device has no app to choose a folder with.</string>
 </resources>

@@ -31,6 +31,7 @@ internal fun SettingsScreen(
     settings: Settings,
     onChange: ((Settings) -> Settings) -> Unit,
     openLink: (String) -> Unit,
+    gameNative: GameNativeSetup?,
 ) = Column(
     verticalArrangement = Arrangement.spacedBy(12.dp),
     modifier =
@@ -61,6 +62,12 @@ internal fun SettingsScreen(
                 onChange { it.copy(languages = if (on) it.languages + code else it.languages - code) }
             }
         }
+    }
+
+    gameNative?.let {
+        Heading("Where games come from", Modifier.padding(top = 14.dp))
+        Text("The folder that you chose in GameNative under Frontend Sync.", style = Type.body, color = Palette.muted)
+        ActionButton("Choose another folder", it.chooseFolder)
     }
 
     Heading("About", Modifier.padding(top = 14.dp))

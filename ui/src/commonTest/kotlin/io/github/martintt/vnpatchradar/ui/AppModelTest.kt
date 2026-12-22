@@ -2,8 +2,12 @@ package io.github.martintt.vnpatchradar.ui
 
 import io.github.martintt.vnpatchradar.core.DetectionProblem
 import io.github.martintt.vnpatchradar.core.DetectionResult
+import io.github.martintt.vnpatchradar.core.InstalledGame
+import io.github.martintt.vnpatchradar.core.Store
+import io.github.martintt.vnpatchradar.core.VisualNovel
 import io.github.martintt.vnpatchradar.core.identify.Identification
 import io.github.martintt.vnpatchradar.core.identify.IdentificationResult
+import io.github.martintt.vnpatchradar.core.identify.StoreRelease
 import io.github.martintt.vnpatchradar.core.settings.Settings
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -77,6 +81,44 @@ class AppModelTest {
             model.scan()
             testScheduler.advanceUntilIdle()
             assertNull(model.state.value.lookupProblem)
+        }
+
+    @Test
+    fun restartsWhenTheFolderChanges() =
+        runTest {
+            val model = world.model(this)
+            model.scan()
+            world.detected = DetectionResult(world.games.take(1))
+            model.scan(restart = true)
+            testScheduler.advanceUntilIdle()
+
+            assertEquals(false, model.state.value.scanning)
+            assertEquals(
+                listOf("Alpha"),
+                model.state.value.library
+                    .map { it.title },
+            )
+        }
+
+    @Test
+    fun avoidsNamesWithReplacedCharacters() =
+        runTest {
+            world.detected = DetectionResult(listOf(InstalledGame(Store.STEAM, "9", "Fate_stay night")))
+            world.identify = { games ->
+                val novel = VisualNovel("v11", "Fate/stay night")
+                val release = StoreRelease("r1", "Fate/stay night", setOf("en"), false, listOf(novel))
+                IdentificationResult(games.map { Identification.Identified(it, listOf(release)) }, problem = null)
+            }
+            val model = world.model(this)
+            model.scan()
+            testScheduler.advanceUntilIdle()
+
+            assertEquals(
+                "Fate/stay night",
+                model.state.value.library
+                    .single()
+                    .title,
+            )
         }
 
     @Test

@@ -245,9 +245,47 @@ class AppTest {
             assertEquals(listOf("https://vndb.org/d17#4"), world.opened)
         }
 
+    @Test
+    fun setupLeadsToTheFolderPicker() {
+        world.detected = DetectionResult(emptyList(), listOf(DetectionProblem.FolderNotChosen))
+        app(SMALL, gameNative = setup) {
+            onNodeWithText("Connect GameNative").assertIsDisplayed()
+            pressUntilFocused(Key.DirectionDown, "Choose the folder")
+            press(Key.Enter)
+            press(Key.DirectionLeft)
+            press(Key.Enter)
+            assertEquals(listOf("picker", "GameNative"), world.opened)
+        }
+    }
+
+    @Test
+    fun setupExplainsLostAccessAndEmptyFolder() =
+        mapOf(
+            DetectionProblem.FolderAccessLost to "can no longer read",
+            DetectionProblem.FolderEmpty to "no list from GameNative yet",
+        ).forEach { (problem, text) ->
+            world.detected = DetectionResult(emptyList(), listOf(problem))
+            app(SMALL, gameNative = setup) {
+                onNodeWithText(text, substring = true).assertIsDisplayed()
+                onNodeWithText("Choose the folder").performScrollTo().assertIsDisplayed()
+            }
+        }
+
+    @Test
+    fun folderCanBeChangedLater() =
+        app(SMALL, gameNative = setup) {
+            onNodeWithText("Connect GameNative").assertDoesNotExist()
+            onNodeWithText("Settings").performClick()
+            onNodeWithText("Choose another folder").performScrollTo().performClick()
+            assertEquals(listOf("picker"), world.opened)
+        }
+
+    private val setup = GameNativeSetup({ world.opened += "picker" }, { world.opened += "GameNative" })
+
     private fun app(
         size: Size,
         keysAreController: Boolean = false,
+        gameNative: GameNativeSetup? = null,
         openUri: (String) -> Unit = { world.opened += it },
         test: ComposeUiTest.() -> Unit,
     ) = runSkikoComposeUiTest(size) {
@@ -258,7 +296,7 @@ class AppTest {
                 override fun openUri(uri: String) = openUri(uri)
             }
         setContent {
-            CompositionLocalProvider(LocalUriHandler provides uriHandler) { App(model, keysAreController) }
+            CompositionLocalProvider(LocalUriHandler provides uriHandler) { App(model, keysAreController, gameNative) }
         }
         test()
     }

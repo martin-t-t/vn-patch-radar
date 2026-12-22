@@ -15,6 +15,7 @@ import io.github.martintt.vnpatchradar.core.settings.SettingsStore
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -36,8 +37,12 @@ data class LibraryGame(
 ) {
     val id get() = "${game.store}/${game.storeId}/${visualNovel.vndbId}"
 
-    /** The name used by the store, unless the game is a bundle. */
-    val title get() = if (releases.any { it.visualNovels.size > 1 }) visualNovel.title else game.title
+    /** The name used by the store, unless the game is a bundle or GameNative replaced characters in its name. */
+    val title: String
+        get() {
+            val isBundle = releases.any { it.visualNovels.size > 1 }
+            return if (isBundle || '_' in game.title) visualNovel.title else game.title
+        }
 }
 
 /**
@@ -72,12 +77,19 @@ class AppModel(
 
     private var scan: Job? = null
 
-    /** Looks for games and patches. Does nothing while it is already looking. */
-    fun scan() {
-        if (scan?.isActive == true) return
+    /**
+     * Looks for games and patches. While it is already looking, this does nothing, unless [restart]
+     * is set because the place to look in has changed.
+     */
+    fun scan(restart: Boolean = false) {
+        val running = scan?.takeIf { it.isActive }
+        if (running != null && !restart) return
         mutableState.update { it.copy(scanning = true) }
         scan =
             scope.launch {
+                // Its end says that nothing is scanning, so this has to be set again.
+                running?.cancelAndJoin()
+                mutableState.update { it.copy(scanning = true) }
                 try {
                     findGamesAndPatches()
                 } catch (e: CancellationException) {

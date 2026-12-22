@@ -110,12 +110,15 @@ internal data class Hint(
 )
 
 @Composable
-internal fun hintsFor(state: AppState): List<Hint> {
+internal fun hintsFor(
+    state: AppState,
+    isSetup: Boolean,
+): List<Hint> {
     val confirm =
         when {
             state.detailsOpen -> "Open"
             state.section == Section.SETTINGS -> "Change"
-            state.section == Section.LIBRARY -> "View patches"
+            state.section == Section.LIBRARY -> if (isSetup) "Select" else "View patches"
             else -> null
         }
     val back = if (state.detailsOpen || state.section != Section.LIBRARY) "Back" else null

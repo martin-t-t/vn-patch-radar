@@ -3,6 +3,12 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
 
+    <!-- To open GameNative from the setup screen. -->
+    <queries>
+        <package android:name="app.gamenative" />
+        <package android:name="app.gamenative.gold" />
+    </queries>
+
     <application
         android:name=".PatchRadarApplication"
         android:allowBackup="false"

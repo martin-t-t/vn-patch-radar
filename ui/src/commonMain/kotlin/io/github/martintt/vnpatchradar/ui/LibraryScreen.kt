@@ -46,6 +46,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.martintt.vnpatchradar.core.InstalledGame
+import io.github.martintt.vnpatchradar.core.Store
 
 /** How the library is searched and sorted. Kept while other screens are shown. */
 @Stable
@@ -264,7 +265,12 @@ internal fun UnidentifiedScreen(state: AppState) {
         gameList(
             "Not known to VNDB",
             "Most of these are simply not visual novels. If one is, VNDB has no link to its store page yet.",
-            state.unidentified,
+            state.unidentified.filter { it.store == Store.STEAM },
+        )
+        gameList(
+            "From other stores",
+            "Only games from Steam can be looked up for now.",
+            state.unidentified.filter { it.store != Store.STEAM },
         )
     }
 }
