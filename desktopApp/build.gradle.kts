@@ -16,8 +16,11 @@ java {
 }
 
 dependencies {
+    implementation(projects.core)
     implementation(projects.ui)
     implementation(compose.desktop.currentOs)
+    implementation(libs.jna.platform)
+    implementation(libs.kotlinx.coroutines.core)
     testImplementation(libs.kotlin.test.junit)
 }
 
