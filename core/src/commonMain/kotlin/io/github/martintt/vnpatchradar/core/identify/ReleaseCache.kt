@@ -1,0 +1,80 @@
+package io.github.martintt.vnpatchradar.core.identify
+
+import io.github.martintt.vnpatchradar.core.Store
+import io.github.martintt.vnpatchradar.core.VisualNovel
+import io.github.martintt.vnpatchradar.core.db.PatchRadarDatabase
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.Json
+import kotlin.time.Instant
+
+internal data class CachedReleases(
+    val releases: List<StoreRelease>,
+    val fetchedAt: Instant,
+)
+
+/** Remembers what VNDB answered for each store ID, including that it has no match. */
+internal class ReleaseCache(
+    database: PatchRadarDatabase,
+) {
+    private val queries = database.storeLookupQueries
+
+    fun load(store: Store): Map<String, CachedReleases> =
+        queries
+            .selectByStore(store.name)
+            .executeAsList()
+            .mapNotNull { row ->
+                decode(row.releases)?.let {
+                    row.storeId to CachedReleases(it, Instant.fromEpochMilliseconds(row.fetchedAt))
+                }
+            }.toMap()
+
+    fun save(
+        store: Store,
+        releases: Map<String, List<StoreRelease>>,
+        fetchedAt: Instant,
+    ) = queries.transaction {
+        releases.forEach { (storeId, found) ->
+            queries.upsert(
+                store = store.name,
+                storeId = storeId,
+                releases = Json.encodeToString(found.map(::ReleaseRow)),
+                fetchedAt = fetchedAt.toEpochMilliseconds(),
+            )
+        }
+    }
+
+    /** Null for a row this version cannot read, which is then fetched again. */
+    private fun decode(json: String): List<StoreRelease>? =
+        try {
+            Json.decodeFromString<List<ReleaseRow>>(json).map { it.toRelease() }
+        } catch (_: SerializationException) {
+            null
+        }
+}
+
+@Serializable
+private data class ReleaseRow(
+    val id: String,
+    val title: String,
+    val languages: Set<String>,
+    val adult: Boolean,
+    val visualNovels: List<VisualNovelRow>,
+) {
+    constructor(release: StoreRelease) : this(
+        id = release.vndbId,
+        title = release.title,
+        languages = release.languages,
+        adult = release.adult,
+        visualNovels = release.visualNovels.map { VisualNovelRow(it.vndbId, it.title) },
+    )
+
+    fun toRelease() =
+        StoreRelease(id, title, languages, adult, visualNovels.map { VisualNovel(vndbId = it.id, title = it.title) })
+}
+
+@Serializable
+private data class VisualNovelRow(
+    val id: String,
+    val title: String,
+)

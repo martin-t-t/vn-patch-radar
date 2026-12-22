@@ -1,0 +1,66 @@
+package io.github.martintt.vnpatchradar.core.identify
+
+import io.github.martintt.vnpatchradar.core.InstalledGame
+import io.github.martintt.vnpatchradar.core.Store
+import io.github.martintt.vnpatchradar.core.db.PatchRadarDatabase
+import io.github.martintt.vnpatchradar.core.vndb.VndbClient
+import io.github.martintt.vnpatchradar.core.vndb.VndbException
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlin.time.Clock
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.days
+
+/** Finds out which installed games are visual novels. Only Steam games can be looked up so far. */
+class VisualNovelIdentifier(
+    private val vndb: VndbClient,
+    database: PatchRadarDatabase,
+    private val clock: Clock = Clock.System,
+    private val dispatcher: CoroutineDispatcher = Dispatchers.Default,
+) {
+    private val cache = ReleaseCache(database)
+
+    suspend fun identify(games: List<InstalledGame>): IdentificationResult =
+        withContext(dispatcher) {
+            val known = cache.load(Store.STEAM).toMutableMap()
+            val now = clock.now()
+            val due =
+                games
+                    .mapNotNull { it.steamId }
+                    .distinct()
+                    // An age below zero means the device clock was changed.
+                    .filter { id -> known[id]?.let { now - it.fetchedAt !in Duration.ZERO..<MAX_AGE } ?: true }
+
+            var problem: VndbException? = null
+            try {
+                due.chunked(VndbClient.MAX_IDS_PER_REQUEST).forEach { ids ->
+                    val found = vndb.findReleasesBySteamId(ids)
+                    cache.save(Store.STEAM, found, now)
+                    found.forEach { (id, releases) -> known[id] = CachedReleases(releases, now) }
+                }
+            } catch (e: VndbException) {
+                problem = e
+            }
+
+            IdentificationResult(games.map { it.identifyFrom(known) }, problem)
+        }
+
+    private fun InstalledGame.identifyFrom(known: Map<String, CachedReleases>): Identification {
+        val id = steamId ?: return Identification.Unidentified(this)
+        val releases = known[id]?.releases ?: return Identification.NotChecked(this)
+        return if (releases.isEmpty()) {
+            Identification.Unidentified(this)
+        } else {
+            Identification.Identified(this, releases)
+        }
+    }
+
+    private val InstalledGame.steamId: String?
+        get() = storeId?.takeIf { store == Store.STEAM && STEAM_ID.matches(it) }
+
+    private companion object {
+        val MAX_AGE = 7.days
+        val STEAM_ID = Regex("[1-9][0-9]{0,9}")
+    }
+}

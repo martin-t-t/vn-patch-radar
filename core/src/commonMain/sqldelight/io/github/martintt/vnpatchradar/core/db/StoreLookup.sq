@@ -1,0 +1,18 @@
+CREATE TABLE storeLookup (
+    store TEXT NOT NULL,
+    storeId TEXT NOT NULL,
+    -- JSON list of releases; empty when VNDB has no match.
+    releases TEXT NOT NULL,
+    -- Milliseconds since the Unix epoch.
+    fetchedAt INTEGER NOT NULL,
+    PRIMARY KEY (store, storeId)
+);
+
+selectByStore:
+SELECT storeId, releases, fetchedAt
+FROM storeLookup
+WHERE store = ?;
+
+upsert:
+INSERT OR REPLACE INTO storeLookup(store, storeId, releases, fetchedAt)
+VALUES (?, ?, ?, ?);

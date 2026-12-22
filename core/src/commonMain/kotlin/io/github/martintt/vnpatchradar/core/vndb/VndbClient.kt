@@ -1,0 +1,144 @@
+package io.github.martintt.vnpatchradar.core.vndb
+
+import io.github.martintt.vnpatchradar.core.VisualNovel
+import io.github.martintt.vnpatchradar.core.identify.StoreRelease
+import io.ktor.client.HttpClient
+import io.ktor.client.call.body
+import io.ktor.client.engine.HttpClientEngine
+import io.ktor.client.plugins.HttpTimeout
+import io.ktor.client.plugins.UserAgent
+import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
+import io.ktor.client.request.post
+import io.ktor.client.request.setBody
+import io.ktor.client.statement.HttpResponse
+import io.ktor.http.ContentType
+import io.ktor.http.HttpStatusCode
+import io.ktor.http.contentType
+import io.ktor.http.isSuccess
+import io.ktor.serialization.ContentConvertException
+import io.ktor.serialization.kotlinx.json.json
+import kotlinx.coroutines.delay
+import kotlinx.io.IOException
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.add
+import kotlinx.serialization.json.addJsonArray
+import kotlinx.serialization.json.buildJsonArray
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeSource
+
+/** Reads the public [VNDB API](https://api.vndb.org/kana). Use one instance, so that its request limit holds. */
+class VndbClient(
+    engine: HttpClientEngine,
+    timeSource: TimeSource = TimeSource.Monotonic,
+) {
+    // VNDB allows 200 requests per 5 minutes. Stay below, as other apps may share the address.
+    private val limiter = RequestLimiter(maxRequests = 150, window = 5.minutes, timeSource)
+
+    private val http =
+        HttpClient(engine) {
+            install(ContentNegotiation) { json(Json { ignoreUnknownKeys = true }) }
+            install(HttpTimeout) { requestTimeoutMillis = 30.seconds.inWholeMilliseconds }
+            install(UserAgent) { agent = "vn-patch-radar" }
+        }
+
+    /**
+     * Returns the releases sold under each of [steamIds], at most [MAX_IDS_PER_REQUEST] of them.
+     * Every ID is a key of the result; its list is empty when VNDB has no match. Patches are left out.
+     *
+     * @throws VndbException when VNDB does not give a usable answer.
+     */
+    suspend fun findReleasesBySteamId(steamIds: List<String>): Map<String, List<StoreRelease>> {
+        require(steamIds.size in 1..MAX_IDS_PER_REQUEST) { "Expected 1 to $MAX_IDS_PER_REQUEST IDs" }
+        val filters =
+            buildJsonArray {
+                add("or")
+                steamIds.forEach { id ->
+                    addJsonArray {
+                        add("extlink")
+                        add("=")
+                        addJsonArray {
+                            add("steam")
+                            add(id)
+                        }
+                    }
+                }
+            }
+        val releases = queryAllReleases(filters, RELEASE_FIELDS).filterNot { it.patch }
+        return steamIds.associateWith { id ->
+            releases
+                .filter { release -> release.extlinks.any { it.name == "steam" && it.id == id } }
+                .map { it.toStoreRelease() }
+        }
+    }
+
+    private suspend fun queryAllReleases(
+        filters: JsonArray,
+        fields: String,
+    ): List<ReleaseDto> =
+        buildList {
+            var page = 1
+            do {
+                val answer = post("release", QueryDto(filters, fields, page = page++))
+                addAll(answer.results)
+            } while (answer.more)
+        }
+
+    private suspend fun post(
+        path: String,
+        query: QueryDto,
+    ): ReleasePageDto {
+        repeat(MAX_ATTEMPTS) { attempt ->
+            if (attempt > 0) delay(RETRY_DELAY * attempt)
+            limiter.awaitTurn()
+            val response = send(path, query)
+            if (response.status != HttpStatusCode.TooManyRequests) return read(response)
+        }
+        throw VndbException.Throttled()
+    }
+
+    private suspend fun send(
+        path: String,
+        query: QueryDto,
+    ): HttpResponse =
+        try {
+            http.post("$BASE_URL/$path") {
+                contentType(ContentType.Application.Json)
+                setBody(query)
+            }
+        } catch (e: IOException) {
+            throw VndbException.Unreachable(e)
+        }
+
+    private suspend fun read(response: HttpResponse): ReleasePageDto {
+        if (!response.status.isSuccess()) {
+            throw VndbException.BadResponse("VNDB answered with status ${response.status.value}")
+        }
+        return try {
+            response.body()
+        } catch (e: ContentConvertException) {
+            throw VndbException.BadResponse("VNDB sent an answer that cannot be read", e)
+        } catch (e: IOException) {
+            throw VndbException.Unreachable(e)
+        }
+    }
+
+    private fun ReleaseDto.toStoreRelease() =
+        StoreRelease(
+            vndbId = id,
+            title = title,
+            languages = languages.mapTo(mutableSetOf()) { it.lang },
+            adult = hasEro,
+            visualNovels = vns.map { VisualNovel(it.id, it.title) },
+        )
+
+    companion object {
+        const val MAX_IDS_PER_REQUEST = 50
+
+        private const val BASE_URL = "https://api.vndb.org/kana"
+        private const val RELEASE_FIELDS = "title,patch,has_ero,languages.lang,vns{id,title},extlinks{name,id}"
+        private const val MAX_ATTEMPTS = 3
+        private val RETRY_DELAY = 15.seconds
+    }
+}
