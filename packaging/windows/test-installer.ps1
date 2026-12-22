@@ -58,6 +58,10 @@ if (-not (Test-Path $data) -or -not (Test-Path (Join-Path (Split-Path $data) 'ma
 "Installed $oldVersion, updated to $($entries[0].DisplayVersion), uninstalled. The data was kept."
 
 # The account of a CI machine is an administrator, so install once more as a user who is not.
+# Windows Server, which CI uses, lets only administrators install MSI files. Use the default of Windows 10 and 11.
+$policy = 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\Installer'
+New-Item $policy -Force | Out-Null
+Set-ItemProperty $policy -Name DisableMSI -Value 0 -Type DWord
 $user = 'vn-test'
 $password = ConvertTo-SecureString "Aa1!$([guid]::NewGuid())" -AsPlainText -Force
 New-LocalUser $user -Password $password | Out-Null
