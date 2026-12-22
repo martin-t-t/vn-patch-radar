@@ -18,4 +18,7 @@ data class InstalledGame(
     val store: Store,
     val storeId: String?,
     val title: String,
-)
+) {
+    /** Tells games apart, also after a rescan. Without an ID, only the title can do that. */
+    val key: String get() = if (storeId != null) "$store/id/$storeId" else "$store/title/$title"
+}

@@ -15,6 +15,22 @@ sealed interface Identification {
         val visualNovels: List<VisualNovel> get() = releases.flatMap { it.visualNovels }.distinctBy { it.vndbId }
     }
 
+    /**
+     * The user said which visual novel the game is.
+     *
+     * @property releases empty unless VNDB knows the game too, so the edition is usually unknown.
+     */
+    data class Matched(
+        override val game: InstalledGame,
+        val visualNovel: VisualNovel,
+        val releases: List<StoreRelease>,
+    ) : Identification
+
+    /** The user said that the game is not a visual novel. */
+    data class Hidden(
+        override val game: InstalledGame,
+    ) : Identification
+
     /** VNDB has no such game, or the game has no ID to look up. Usually not a visual novel. */
     data class Unidentified(
         override val game: InstalledGame,

@@ -1,5 +1,7 @@
 package io.github.martintt.vnpatchradar.core.vndb
 
+import io.github.martintt.vnpatchradar.core.Cover
+import io.github.martintt.vnpatchradar.core.VisualNovel
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.MockRequestHandleScope
 import io.ktor.client.engine.mock.respond
@@ -126,6 +128,39 @@ class VndbClientTest {
             assertFailsWith<VndbException.BadResponse> {
                 client { json("not json") }.findReleasesBySteamId(listOf("10"))
             }
+        }
+
+    @Test
+    fun searchesByTitle() =
+        runTest {
+            val answer =
+                page(
+                    """{"id":"v1","title":"One","alttitle":"\u4e00","released":"2004-01-30",
+                        "image":{"url":"https://example.org/1.jpg","sexual":1.2}}""",
+                    """{"id":"v2","title":"Two","alttitle":null,"released":"TBA","image":null}""",
+                )
+            val found = client { json(answer) }.searchVisualNovels(" one ")
+
+            assertEquals(
+                listOf(
+                    VisualNovelSearchResult(
+                        VisualNovel("v1", "One", Cover("https://example.org/1.jpg", safe = false)),
+                        "\u4e00",
+                        "2004",
+                    ),
+                    VisualNovelSearchResult(VisualNovel("v2", "Two"), null, null),
+                ),
+                found,
+            )
+            assertContains(requests.single(), """["search","=","one"]""")
+            assertContains(requests.single(), """"sort":"searchrank"""")
+        }
+
+    @Test
+    fun doesNotSearchForNothing() =
+        runTest {
+            assertEquals(emptyList(), client { json(page()) }.searchVisualNovels("  "))
+            assertEquals(0, requests.size)
         }
 
     @Test

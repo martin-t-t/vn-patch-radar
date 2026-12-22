@@ -111,6 +111,29 @@ class VndbClient(
         return visualNovelIds.associateWith { id -> patches.filter { patch -> patch.vns.any { it.id == id } } }
     }
 
+    /**
+     * Returns the visual novels whose title fits [text], best match first.
+     *
+     * @throws VndbException when VNDB does not give a usable answer.
+     */
+    suspend fun searchVisualNovels(text: String): List<VisualNovelSearchResult> {
+        if (text.isBlank()) return emptyList()
+        val filters =
+            buildJsonArray {
+                add("search")
+                add("=")
+                add(text.trim())
+            }
+        val query = QueryDto(filters, SEARCH_FIELDS, page = 1, results = MAX_SEARCH_RESULTS, sort = "searchrank")
+        return read<SearchResultDto>(post("vn", query)).results.map {
+            VisualNovelSearchResult(
+                visualNovel = VisualNovel(it.id, it.title, it.image?.toCover()),
+                originalTitle = it.originalTitle,
+                year = it.released?.take(4)?.takeIf { year -> year.all(Char::isDigit) },
+            )
+        }
+    }
+
     private suspend inline fun <reified T> queryAllReleases(
         filters: JsonArray,
         fields: String,
@@ -181,6 +204,8 @@ class VndbClient(
         private const val BASE_URL = "https://api.vndb.org/kana"
         private const val RELEASE_FIELDS =
             "title,patch,has_ero,languages.lang,vns{id,title,image{url,sexual}},extlinks{name,id}"
+        private const val SEARCH_FIELDS = "title,alttitle,released,image{url,sexual}"
+        private const val MAX_SEARCH_RESULTS = 20
         private const val PATCH_FIELDS =
             "title,released,official,has_ero,platforms,languages{lang,mtl}," +
                 "vns{id,rtype,olang,aliases,titles{title,latin}},extlinks{label,url},notes"

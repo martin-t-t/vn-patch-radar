@@ -11,6 +11,7 @@ internal data class QueryDto(
     val fields: String,
     val page: Int,
     @EncodeDefault val results: Int = 100,
+    val sort: String? = null,
 )
 
 @Serializable
@@ -40,6 +41,15 @@ internal data class VisualNovelDto(
     val id: String,
     val title: String,
     val image: ImageDto? = null,
+)
+
+@Serializable
+internal data class SearchResultDto(
+    val id: String,
+    val title: String,
+    @SerialName("alttitle") val originalTitle: String?,
+    val released: String?,
+    val image: ImageDto?,
 )
 
 /** @property sexual average of the votes, from 0 (safe) to 2 (explicit). */

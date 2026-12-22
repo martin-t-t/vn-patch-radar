@@ -1,0 +1,5 @@
+CREATE TABLE gameMatch (
+    gameKey TEXT NOT NULL PRIMARY KEY,
+    -- JSON visual novel; null when the game is not one.
+    visualNovel TEXT
+);

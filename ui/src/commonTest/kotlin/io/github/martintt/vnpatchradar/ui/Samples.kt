@@ -16,8 +16,11 @@ import io.github.martintt.vnpatchradar.core.VisualNovel
 import io.github.martintt.vnpatchradar.core.identify.Identification
 import io.github.martintt.vnpatchradar.core.identify.IdentificationResult
 import io.github.martintt.vnpatchradar.core.identify.StoreRelease
+import io.github.martintt.vnpatchradar.core.match.ManualMatch
+import io.github.martintt.vnpatchradar.core.match.MatchStore
 import io.github.martintt.vnpatchradar.core.settings.Settings
 import io.github.martintt.vnpatchradar.core.settings.SettingsStore
+import io.github.martintt.vnpatchradar.core.vndb.VisualNovelSearchResult
 import kotlinx.coroutines.CoroutineScope
 
 internal fun patch(
@@ -56,22 +59,15 @@ internal class FakeWorld {
             InstalledGame(Store.STEAM, "${i + 1}", name)
         }
     var detected = DetectionResult(games)
+    val matches = mutableMapOf<String, ManualMatch>()
     var identify: (List<InstalledGame>) -> IdentificationResult = { found ->
-        IdentificationResult(
-            found.map { game ->
-                if (game.title == "Racing") {
-                    Identification.Unidentified(game)
-                } else {
-                    val novel = VisualNovel("v${game.storeId}", game.title)
-                    Identification.Identified(
-                        game,
-                        listOf(
-                            StoreRelease("r${game.storeId}", "${game.title} Steam", setOf("en"), false, listOf(novel)),
-                        ),
-                    )
-                }
-            },
-            problem = null,
+        IdentificationResult(found.map(::identifyByName), problem = null)
+    }
+    val searches = mutableListOf<String>()
+    var search: (String) -> List<VisualNovelSearchResult> = {
+        listOf(
+            VisualNovelSearchResult(VisualNovel("v90", "Racing Hearts"), "\u604b", "2011"),
+            VisualNovelSearchResult(VisualNovel("v91", "Racing Hearts 2"), null, null),
         )
     }
     var patches =
@@ -84,15 +80,58 @@ internal class FakeWorld {
                     patch("r13", PatchType.OTHER, setOf("en")),
                 ),
             "Alpha" to listOf(patch("r20", languages = setOf("de"))),
+            "Racing Hearts" to listOf(patch("r30")),
         )
     var patchProblem: Exception? = null
     var saved: Settings? = null
     val opened = mutableListOf<String>()
 
+    private fun identifyByName(game: InstalledGame): Identification {
+        val novel = VisualNovel("v${game.storeId ?: 80}", game.title)
+        return when (val match = matches[game.key]) {
+            is ManualMatch.Linked -> {
+                Identification.Matched(game, match.visualNovel, emptyList())
+            }
+
+            ManualMatch.NotVisualNovel -> {
+                Identification.Hidden(game)
+            }
+
+            null -> {
+                if (game.title == "Racing" || game.store != Store.STEAM) {
+                    Identification.Unidentified(game)
+                } else {
+                    val release =
+                        StoreRelease("r${game.storeId}", "${game.title} Steam", setOf("en"), false, listOf(novel))
+                    Identification.Identified(game, listOf(release))
+                }
+            }
+        }
+    }
+
     fun model(scope: CoroutineScope) =
         AppModel(
             detector = { detected },
             identify = { identify(it) },
+            searchVisualNovels = { text ->
+                searches += text
+                search(text)
+            },
+            matchStore =
+                object : MatchStore {
+                    override fun load() = matches
+
+                    override fun save(
+                        game: InstalledGame,
+                        match: ManualMatch,
+                    ) {
+                        matches[game.key] = match
+                    }
+
+                    override fun remove(game: InstalledGame) {
+                        matches -= game.key
+                    }
+                },
             patchSource =
                 object : PatchSource {
                     override val name = "Fake"

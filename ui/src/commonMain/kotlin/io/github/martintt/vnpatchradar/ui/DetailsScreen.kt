@@ -1,7 +1,6 @@
 package io.github.martintt.vnpatchradar.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -31,6 +30,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.martintt.vnpatchradar.core.Completeness
 import io.github.martintt.vnpatchradar.core.EditionMatch
+import io.github.martintt.vnpatchradar.core.InstalledGame
 import io.github.martintt.vnpatchradar.core.Patch
 import io.github.martintt.vnpatchradar.core.PatchLink
 import io.github.martintt.vnpatchradar.core.PatchType
@@ -38,11 +38,16 @@ import io.github.martintt.vnpatchradar.core.Store
 import io.github.martintt.vnpatchradar.core.TypeBasis
 import io.github.martintt.vnpatchradar.core.settings.Settings
 
-/** @property openLink opens a page in the browser. */
+/**
+ * @property openLink opens a page in the browser.
+ * @property changeMatch and [removeMatch] are for games that the user matched.
+ */
 internal class DetailsActions(
     val openLink: (String) -> Unit,
     val showQr: (String) -> Unit,
     val back: (() -> Unit)?,
+    val changeMatch: (InstalledGame) -> Unit,
+    val removeMatch: (InstalledGame) -> Unit,
 )
 
 /** @param focusOnShow moves the focus here, after which [onFocused] is called. */
@@ -83,6 +88,11 @@ internal fun DetailsScreen(
                 )
             }
             return@LazyColumn
+        }
+        if (game.matchedByHand && game.releases.isEmpty() && groups.count > 0) {
+            item(key = "uncertain") {
+                Notice("It is not known which edition you have, so check that a patch fits before you use it.")
+            }
         }
         if (groups.count == 0) item(key = "none") { Notice("VNDB lists no patches to show for this game.") }
 
@@ -135,6 +145,9 @@ private fun Header(
         CoverImage(game.title, game.visualNovel.cover, settings.showAdult, Modifier.size(76.dp, 108.dp))
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Heading(game.title)
+            if (game.matchedByHand) {
+                Text("Matched by you to ${game.visualNovel.title}", style = Type.body, color = Palette.muted)
+            }
             val languages =
                 game.releases
                     .flatMap { it.languages }
@@ -157,16 +170,20 @@ private fun Header(
             { actions.openLink("https://vndb.org/${game.visualNovel.vndbId}") },
             if (actions.back == null) first else Modifier,
         )
+        if (game.matchedByHand) {
+            ActionButton("Change match", { actions.changeMatch(game.game) })
+            ActionButton("Remove match", { actions.removeMatch(game.game) })
+        }
     }
 }
 
-private fun storeName(store: Store) =
+internal fun storeName(store: Store) =
     when (store) {
         Store.STEAM -> "Steam"
         Store.GOG -> "GOG"
         Store.EPIC -> "Epic Games"
         Store.AMAZON -> "Amazon"
-        Store.OTHER -> "Other source"
+        Store.OTHER -> "Not from a store"
     }
 
 private fun LazyListScope.patchGroup(
@@ -261,7 +278,3 @@ private fun PatchLinks(
     links.lastOrNull()?.let { link -> ActionButton(link.label, { actions.openLink(link.url) }) }
     links.firstOrNull()?.let { link -> ActionButton("QR code", { actions.showQr(link.url) }) }
 }
-
-/** A row that only takes the focus, so that a list can be scrolled without a mouse. */
-internal fun Modifier.listRow(): Modifier =
-    focusRing().focusable().background(Palette.surface, CornerShape).padding(horizontal = 16.dp, vertical = 11.dp)

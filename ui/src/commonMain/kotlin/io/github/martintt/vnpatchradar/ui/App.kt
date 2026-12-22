@@ -70,6 +70,7 @@ fun App(
         mutableStateOf(if (keysAreController) InputMode.CONTROLLER_AS_KEYS else InputMode.POINTER)
     }
     val view = remember { LibraryView() }
+    val unidentified = remember { UnidentifiedView() }
     var focusDetails by remember { mutableStateOf(false) }
     var qr by remember { mutableStateOf<Pair<String, String?>?>(null) }
     val root = remember { FocusRequester() }
@@ -93,17 +94,35 @@ fun App(
     }
 
     fun back(): Boolean {
-        val leavesDetails = state.detailsOpen
-        return model.back().also { if (it && leavesDetails) view.focusSelected = mode.showsFocus }
+        val before = state
+        val wentBack = model.back()
+        when {
+            !wentBack || !mode.showsFocus -> Unit
+            before.matching != null && before.detailsOpen -> focusDetails = true
+            before.matching != null -> unidentified.toFocus = unidentified.opened
+            before.detailsOpen -> view.focusSelected = true
+        }
+        return wentBack
     }
 
     /** The first arrow press has nowhere to start from, so it goes to the games, or else to the first button. */
     fun moveFocus(direction: FocusDirection): Boolean {
         if (!nothingChosen) return focusManager.moveFocus(direction)
-        if (state.section != Section.LIBRARY || state.detailsOpen || items.isEmpty()) {
-            return focusManager.moveFocus(FocusDirection.Next)
+        val onList = !state.detailsOpen && state.matching == null
+        val firstUnidentified = firstUnidentified(state)
+        when {
+            onList && state.section == Section.LIBRARY && items.isNotEmpty() -> {
+                view.focusSelected = true
+            }
+
+            onList && state.section == Section.UNIDENTIFIED && firstUnidentified != null -> {
+                unidentified.toFocus = firstUnidentified
+            }
+
+            else -> {
+                return focusManager.moveFocus(FocusDirection.Next)
+            }
         }
-        view.focusSelected = true
         return true
     }
 
@@ -167,11 +186,38 @@ fun App(
                         game,
                         state,
                         today,
-                        DetailsActions(::openLink, { qr = it to null }, if (wide) null else ({ back() })),
+                        DetailsActions(
+                            ::openLink,
+                            showQr = { qr = it to null },
+                            back = if (wide) null else ({ back() }),
+                            changeMatch = { model.startMatching(it) },
+                            removeMatch = {
+                                view.focusSelected = mode.showsFocus
+                                model.forget(it)
+                            },
+                        ),
                         focusDetails,
                         onFocused = { focusDetails = false },
                     )
                 }
+                val matchActions =
+                    MatchActions(
+                        back = { back() },
+                        search = model::search,
+                        link = {
+                            focusDetails = mode.showsFocus
+                            model.link(it)
+                        },
+                        hide =
+                            {
+                                unidentified.toFocus = unidentified.following.takeIf { mode.showsFocus }
+                                model.hide()
+                            }.takeIf { state.section == Section.UNIDENTIFIED },
+                        unhide = {
+                            unidentified.toFocus = unidentified.following.takeIf { mode.showsFocus }
+                            state.matching?.let { model.forget(it.game) }
+                        },
+                    )
                 val content = @Composable {
                     when (state.section) {
                         Section.LIBRARY -> {
@@ -183,7 +229,7 @@ fun App(
                         }
 
                         Section.UNIDENTIFIED -> {
-                            UnidentifiedScreen(state)
+                            UnidentifiedScreen(state, unidentified, model::startMatching)
                         }
 
                         Section.SETTINGS -> {
@@ -192,11 +238,16 @@ fun App(
                     }
                 }
 
+                val matchOr = @Composable { other: @Composable () -> Unit ->
+                    state.matching?.let { MatchScreen(it, state, matchActions, focusOnShow = mode.showsFocus) }
+                        ?: other()
+                }
+
                 if (wide) {
                     Row {
                         Sidebar(state, model::show)
-                        Box(Modifier.weight(1f)) { content() }
-                        if (state.section == Section.LIBRARY && selected != null) {
+                        Box(Modifier.weight(1f)) { matchOr(content) }
+                        if (state.section == Section.LIBRARY && selected != null && state.matching == null) {
                             Box(
                                 Modifier.width(430.dp).fillMaxHeight().background(Palette.surface),
                             ) { details(selected) }
@@ -205,7 +256,7 @@ fun App(
                 } else {
                     Column {
                         TopBar(state, model::show)
-                        content()
+                        matchOr(content)
                     }
                 }
             }

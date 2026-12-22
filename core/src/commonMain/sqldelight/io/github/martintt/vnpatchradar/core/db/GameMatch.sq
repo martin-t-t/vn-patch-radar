@@ -1,0 +1,18 @@
+-- What the user said about a game. Unlike the lookups, this cannot be fetched again.
+CREATE TABLE gameMatch (
+    gameKey TEXT NOT NULL PRIMARY KEY,
+    -- JSON visual novel; null when the game is not one.
+    visualNovel TEXT
+);
+
+selectAll:
+SELECT gameKey, visualNovel
+FROM gameMatch;
+
+upsert:
+INSERT OR REPLACE INTO gameMatch(gameKey, visualNovel)
+VALUES (?, ?);
+
+delete:
+DELETE FROM gameMatch
+WHERE gameKey = ?;

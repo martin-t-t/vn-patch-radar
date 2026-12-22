@@ -122,6 +122,65 @@ class AppModelTest {
         }
 
     @Test
+    fun aMatchIsOnlyMadeWhenChosen() =
+        runTest {
+            val model = world.model(this)
+            model.scan()
+            testScheduler.advanceUntilIdle()
+            model.startMatching(world.games.last())
+            testScheduler.advanceUntilIdle()
+
+            // Even though a title fits.
+            assertEquals(listOf("Racing"), world.searches)
+            assertEquals(
+                2,
+                model.state.value.matching
+                    ?.results
+                    ?.size,
+            )
+            assertEquals(emptyMap(), world.matches)
+            assertEquals(true, model.back())
+            assertEquals(
+                listOf("Racing"),
+                model.state.value.unidentified
+                    .map { it.title },
+            )
+
+            model.startMatching(world.games.last())
+            model.link(VisualNovel("v90", "Racing Hearts"))
+            // At once, before the scan has done anything.
+            assertEquals("STEAM/id/4/v90", model.state.value.selectedId)
+            assertEquals(emptyList(), model.state.value.unidentified)
+            testScheduler.advanceUntilIdle()
+            val matched =
+                model.state.value.library
+                    .single { it.matchedByHand }
+            assertEquals("STEAM/id/4/v90", matched.id)
+            assertEquals(listOf("r30"), matched.patches?.map { it.id })
+        }
+
+    @Test
+    fun aLateAnswerDoesNotReopenTheSearch() =
+        runTest {
+            val model = world.model(this)
+            model.startMatching(world.games.last())
+            model.back()
+            testScheduler.advanceUntilIdle()
+
+            assertEquals(null, model.state.value.matching)
+        }
+
+    @Test
+    fun searchesWithoutReplacedCharacters() =
+        runTest {
+            val model = world.model(this)
+            model.startMatching(InstalledGame(Store.GOG, null, "Fate_stay night"))
+            testScheduler.advanceUntilIdle()
+
+            assertEquals(listOf("Fate stay night"), world.searches)
+        }
+
+    @Test
     fun savesSettings() =
         runTest {
             val model = world.model(this)

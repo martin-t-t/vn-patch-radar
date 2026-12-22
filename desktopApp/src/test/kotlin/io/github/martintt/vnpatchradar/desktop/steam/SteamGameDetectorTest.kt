@@ -12,6 +12,8 @@ import java.nio.file.Path
 import kotlin.io.path.createDirectories
 import kotlin.io.path.createDirectory
 import kotlin.io.path.div
+import kotlin.io.path.readBytes
+import kotlin.io.path.writeBytes
 import kotlin.io.path.writeText
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -102,6 +104,26 @@ class SteamGameDetectorTest {
     }
 
     @Test
+    fun listsNonSteamGamesOfEveryUserOnce() {
+        install(steam, "10", "Game")
+        addShortcuts("1", "Umineko", "Higurashi")
+        addShortcuts("2", "Umineko")
+        // What Steam writes when there are none.
+        addShortcuts("3")
+
+        val shortcuts = listOf("Higurashi", "Umineko").map { InstalledGame(Store.OTHER, null, it) }
+        assertEquals(DetectionResult(listOf(game("10", "Game")) + shortcuts), detect())
+    }
+
+    @Test
+    fun damagedShortcutsDoNotHideOtherGames() {
+        install(steam, "10", "Game")
+        val file = addShortcuts("1", "Umineko").apply { writeBytes(readBytes().copyOf(20)) }
+
+        assertEquals(DetectionResult(listOf(game("10", "Game")), listOf(unreadable(file))), detect())
+    }
+
+    @Test
     fun looksAgainOnEveryCall() {
         val detector = SteamGameDetector({ steam }, Dispatchers.Unconfined)
         assertEquals(0, runBlocking { detector.detectInstalledGames() }.games.size)
@@ -122,6 +144,19 @@ class SteamGameDetectorTest {
                 "\"$index\" { \"path\" \"${path.toString().replace("\\", "\\\\")}\" }"
             }
         (steam / "steamapps/libraryfolders.vdf").writeText("\"libraryfolders\"\n{\n$entries\n}\n")
+    }
+
+    private fun addShortcuts(
+        user: String,
+        vararg titles: String,
+    ): Path {
+        val entries =
+            titles.withIndex().joinToString("") { (index, title) ->
+                "\u0000$index\u0000\u0002appid\u0000abcd\u0001AppName\u0000$title\u0000" +
+                    "\u0001Exe\u0000\"C:/game.exe\"\u0000\u0000tags\u0000\u00010\u0000VN\u0000\b\b"
+            }
+        val folder = (steam / "userdata/$user/config").createDirectories()
+        return (folder / "shortcuts.vdf").apply { writeText("\u0000shortcuts\u0000$entries\b\b") }
     }
 
     private fun install(

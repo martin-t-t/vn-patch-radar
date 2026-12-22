@@ -68,25 +68,26 @@ private data class ReleaseRow(
         languages = release.languages,
         adult = release.adult,
         visualNovels =
-            release.visualNovels.map {
-                VisualNovelRow(
-                    it.vndbId,
-                    it.title,
-                    it.cover?.url,
-                    it.cover?.safe ?: false,
-                )
-            },
+            release.visualNovels.map(::VisualNovelRow),
     )
 
     fun toRelease() = StoreRelease(id, title, languages, adult, visualNovels.map { it.toVisualNovel() })
 }
 
+/** How a visual novel is stored. */
 @Serializable
-private data class VisualNovelRow(
+internal data class VisualNovelRow(
     val id: String,
     val title: String,
     val coverUrl: String?,
     val coverSafe: Boolean,
 ) {
+    constructor(visualNovel: VisualNovel) : this(
+        visualNovel.vndbId,
+        visualNovel.title,
+        visualNovel.cover?.url,
+        visualNovel.cover?.safe ?: false,
+    )
+
     fun toVisualNovel() = VisualNovel(id, title, coverUrl?.let { Cover(it, coverSafe) })
 }

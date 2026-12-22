@@ -4,7 +4,10 @@ import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import io.github.martintt.vnpatchradar.core.Cover
 import io.github.martintt.vnpatchradar.core.InstalledGame
 import io.github.martintt.vnpatchradar.core.Store
+import io.github.martintt.vnpatchradar.core.VisualNovel
 import io.github.martintt.vnpatchradar.core.db.PatchRadarDatabase
+import io.github.martintt.vnpatchradar.core.match.DatabaseMatchStore
+import io.github.martintt.vnpatchradar.core.match.ManualMatch
 import io.github.martintt.vnpatchradar.core.vndb.VndbClient
 import io.github.martintt.vnpatchradar.core.vndb.VndbException
 import io.ktor.client.engine.mock.MockEngine
@@ -28,6 +31,7 @@ class VisualNovelIdentifierTest {
     private val recorded = checkNotNull(javaClass.getResource("/vndb/releases-by-steam-id.json")).readText()
     private val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY).also { PatchRadarDatabase.Schema.create(it) }
     private val database = PatchRadarDatabase(driver)
+    private val matches = DatabaseMatchStore(database)
     private var now = Instant.parse("2026-12-22T12:00:00Z")
     private var online = true
     private var answer = recorded
@@ -125,6 +129,50 @@ class VisualNovelIdentifierTest {
             assertEquals(first.identifications.single(), result.identifications[0])
             assertEquals(Identification.NotChecked(stardew), result.identifications[1])
             assertIs<VndbException.Unreachable>(result.problem)
+        }
+
+    @Test
+    fun theUserCountsMoreThanVndb() =
+        runTest {
+            val other = VisualNovel("v11", "Fate/stay night")
+            matches.save(saya, ManualMatch.Linked(other))
+            matches.save(stardew, ManualMatch.NotVisualNovel)
+
+            assertEquals(
+                listOf(Identification.Matched(saya, other, emptyList()), Identification.Hidden(stardew)),
+                identifier.identify(listOf(saya, stardew)).identifications,
+            )
+
+            matches.remove(saya)
+            matches.remove(stardew)
+            val result = identifier.identify(listOf(saya, stardew)).identifications
+            assertIs<Identification.Identified>(result[0])
+            assertIs<Identification.Unidentified>(result[1])
+        }
+
+    @Test
+    fun aMatchKeepsTheReleaseThatVndbKnows() =
+        runTest {
+            val novel = assertIs<Identification.Identified>(identifier.identify(listOf(saya)).identifications[0])
+            matches.save(saya, ManualMatch.Linked(novel.visualNovels.single()))
+
+            val matched = assertIs<Identification.Matched>(identifier.identify(listOf(saya)).identifications[0])
+            assertEquals(novel.releases, matched.releases)
+        }
+
+    @Test
+    fun matchesWorkOfflineAndForOtherStores() =
+        runTest {
+            online = false
+            val gog = InstalledGame(Store.GOG, null, "Saya no Uta")
+            val novel = VisualNovel("v97", "Saya no Uta")
+
+            assertEquals(Identification.Unidentified(gog), identifier.identify(listOf(gog)).identifications.single())
+            matches.save(gog, ManualMatch.Linked(novel))
+            assertEquals(
+                Identification.Matched(gog, novel, emptyList()),
+                identifier.identify(listOf(gog)).identifications.single(),
+            )
         }
 
     @Test

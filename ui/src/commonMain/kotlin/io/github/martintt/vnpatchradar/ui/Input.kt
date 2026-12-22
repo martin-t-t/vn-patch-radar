@@ -116,16 +116,17 @@ internal fun hintsFor(
 ): List<Hint> {
     val confirm =
         when {
+            state.matching != null -> "Select"
             state.detailsOpen -> "Open"
             state.section == Section.SETTINGS -> "Change"
             state.section == Section.LIBRARY -> if (isSetup) "Select" else "View patches"
-            else -> null
+            else -> "Find on VNDB"
         }
-    val back = if (state.detailsOpen || state.section != Section.LIBRARY) "Back" else null
+    val back = if (state.matching != null || state.detailsOpen || state.section != Section.LIBRARY) "Back" else null
     return when (LocalInputMode.current) {
         InputMode.CONTROLLER -> {
             listOfNotNull(
-                confirm?.let { Hint("A", it) },
+                Hint("A", confirm),
                 back?.let { Hint("B", it) },
                 Hint("Y", "Scan again"),
                 Hint("L1 R1", "Switch section"),
@@ -133,7 +134,7 @@ internal fun hintsFor(
         }
 
         InputMode.CONTROLLER_AS_KEYS -> {
-            listOfNotNull(confirm?.let { Hint("A", it) }, back?.let { Hint("B", it) })
+            listOfNotNull(Hint("A", confirm), back?.let { Hint("B", it) })
         }
 
         else -> {

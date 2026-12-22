@@ -10,8 +10,11 @@ import io.github.martintt.vnpatchradar.core.VisualNovel
 import io.github.martintt.vnpatchradar.core.identify.Identification
 import io.github.martintt.vnpatchradar.core.identify.IdentificationResult
 import io.github.martintt.vnpatchradar.core.identify.StoreRelease
+import io.github.martintt.vnpatchradar.core.match.ManualMatch
+import io.github.martintt.vnpatchradar.core.match.MatchStore
 import io.github.martintt.vnpatchradar.core.settings.Settings
 import io.github.martintt.vnpatchradar.core.settings.SettingsStore
+import io.github.martintt.vnpatchradar.core.vndb.VisualNovelSearchResult
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -28,14 +31,16 @@ enum class Section { LIBRARY, UNIDENTIFIED, SETTINGS }
  * An installed visual novel. A game that bundles several has one entry for each.
  *
  * @property patches null when nothing is known about them yet.
+ * @property matchedByHand true when the user said which visual novel it is.
  */
 data class LibraryGame(
     val game: InstalledGame,
     val visualNovel: VisualNovel,
     val releases: List<StoreRelease>,
     val patches: List<Patch>?,
+    val matchedByHand: Boolean = false,
 ) {
-    val id get() = "${game.store}/${game.storeId}/${visualNovel.vndbId}"
+    val id get() = "${game.key}/${visualNovel.vndbId}"
 
     /** The name used by the store, unless the game is a bundle or GameNative replaced characters in its name. */
     val title: String
@@ -46,7 +51,23 @@ data class LibraryGame(
 }
 
 /**
+ * The search for the visual novel that [game] is.
+ *
+ * @property searched the text that was searched for last.
+ * @property results null until VNDB has answered.
+ */
+data class Matching(
+    val game: InstalledGame,
+    val searched: String,
+    val searching: Boolean = true,
+    val results: List<VisualNovelSearchResult>? = null,
+    val problem: Exception? = null,
+)
+
+/**
  * @property notChecked games that could not be looked up, so they may be visual novels.
+ * @property hidden games that are not visual novels, according to the user.
+ * @property matching set while the user looks for the visual novel that a game is.
  * @property lookupProblem why VNDB could not be asked about everything.
  * @property selectedId the [LibraryGame] whose patches are shown.
  * @property detailsOpen whether the user went from the library to the patches of the selected game.
@@ -57,17 +78,21 @@ data class AppState(
     val library: List<LibraryGame> = emptyList(),
     val unidentified: List<InstalledGame> = emptyList(),
     val notChecked: List<InstalledGame> = emptyList(),
+    val hidden: List<InstalledGame> = emptyList(),
     val detectionProblems: List<DetectionProblem> = emptyList(),
     val lookupProblem: Exception? = null,
     val section: Section = Section.LIBRARY,
     val selectedId: String? = null,
     val detailsOpen: Boolean = false,
+    val matching: Matching? = null,
 )
 
 /** Holds what the screens show, and does what they ask for. */
 class AppModel(
     private val detector: GameDetector,
     private val identify: suspend (List<InstalledGame>) -> IdentificationResult,
+    private val searchVisualNovels: suspend (String) -> List<VisualNovelSearchResult>,
+    private val matchStore: MatchStore,
     private val patchSource: PatchSource,
     private val settingsStore: SettingsStore,
     private val scope: CoroutineScope,
@@ -76,6 +101,7 @@ class AppModel(
     val state: StateFlow<AppState> = mutableState.asStateFlow()
 
     private var scan: Job? = null
+    private var search: Job? = null
 
     /**
      * Looks for games and patches. While it is already looking, this does nothing, unless [restart]
@@ -106,31 +132,16 @@ class AppModel(
         val detected = detector.detectInstalledGames()
         mutableState.update { it.copy(detectionProblems = detected.problems) }
 
-        val identified = identify(detected.games)
+        val identified = identify(detected.games.distinctBy { it.key })
         val known = state.value.library.associate { it.id to it.patches }
         val library =
-            identified.identifications.filterIsInstance<Identification.Identified>().flatMap { found ->
-                found.visualNovels.map { visualNovel ->
-                    val releases = found.releases.filter { visualNovel in it.visualNovels }
-                    LibraryGame(
-                        found.game,
-                        visualNovel,
-                        releases,
-                        patches = null,
-                    ).let { it.copy(patches = known[it.id]) }
-                }
-            }
+            identified.identifications.flatMap(::toLibrary).map { it.copy(patches = known[it.id]) }
         mutableState.update { old ->
             old.copy(
                 library = library,
-                unidentified =
-                    identified.identifications.filterIsInstance<Identification.Unidentified>().map {
-                        it.game
-                    },
-                notChecked =
-                    identified.identifications.filterIsInstance<Identification.NotChecked>().map {
-                        it.game
-                    },
+                unidentified = identified.gamesThatAre<Identification.Unidentified>(),
+                notChecked = identified.gamesThatAre<Identification.NotChecked>(),
+                hidden = identified.gamesThatAre<Identification.Hidden>(),
                 lookupProblem = identified.problem,
             )
         }
@@ -144,6 +155,27 @@ class AppModel(
         }
     }
 
+    private fun toLibrary(found: Identification): List<LibraryGame> =
+        when (found) {
+            is Identification.Identified -> {
+                found.visualNovels.map { visualNovel ->
+                    val releases = found.releases.filter { visualNovel in it.visualNovels }
+                    LibraryGame(found.game, visualNovel, releases, patches = null)
+                }
+            }
+
+            is Identification.Matched -> {
+                listOf(LibraryGame(found.game, found.visualNovel, found.releases, patches = null, matchedByHand = true))
+            }
+
+            else -> {
+                emptyList()
+            }
+        }
+
+    private inline fun <reified T : Identification> IdentificationResult.gamesThatAre() =
+        identifications.filterIsInstance<T>().map { it.game }
+
     private val LibraryGame.target get() = PatchTarget(visualNovel, game.store, releases)
 
     fun changeSettings(change: (Settings) -> Settings) {
@@ -152,7 +184,88 @@ class AppModel(
         settingsStore.save(settings)
     }
 
-    fun show(section: Section) = mutableState.update { it.copy(section = section, detailsOpen = false) }
+    /** Opens the search for the visual novel that [game] is, starting with its title. */
+    fun startMatching(game: InstalledGame) {
+        // GameNative writes this for characters that a file name cannot have.
+        val title = game.title.replace('_', ' ')
+        mutableState.update { it.copy(matching = Matching(game, title)) }
+        search(title)
+    }
+
+    fun search(text: String) {
+        val game = state.value.matching?.game ?: return
+        search?.cancel()
+        mutableState.update { it.copy(matching = Matching(game, text)) }
+        search =
+            scope.launch {
+                val answer =
+                    try {
+                        Matching(game, text, searching = false, results = searchVisualNovels(text))
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        Matching(game, text, searching = false, problem = e)
+                    }
+                mutableState.update { it.copy(matching = answer) }
+            }
+    }
+
+    private fun stopMatching() {
+        search?.cancel()
+        mutableState.update { it.copy(matching = null) }
+    }
+
+    /** Remembers which visual novel the game is, and shows its patches. */
+    fun link(visualNovel: VisualNovel) {
+        val game = state.value.matching?.game ?: return
+        matchStore.save(game, ManualMatch.Linked(visualNovel))
+        val entry = LibraryGame(game, visualNovel, emptyList(), patches = null, matchedByHand = true)
+        settle(game) {
+            it.copy(
+                library = it.library + entry,
+                section = Section.LIBRARY,
+                selectedId = entry.id,
+                detailsOpen = true,
+            )
+        }
+    }
+
+    /** Remembers that the game is not a visual novel. */
+    fun hide() {
+        val game = state.value.matching?.game ?: return
+        matchStore.save(game, ManualMatch.NotVisualNovel)
+        settle(game) { it.copy(hidden = (it.hidden + game).sortedBy { game -> game.title.lowercase() }) }
+    }
+
+    /** Forgets what the user said about the [game]. */
+    fun forget(game: InstalledGame) {
+        matchStore.remove(game)
+        settle(game) { it.copy(unidentified = it.unidentified + game, detailsOpen = false) }
+    }
+
+    /** Takes the game from where it was and shows the [change] at once. The scan then adds the rest. */
+    private fun settle(
+        game: InstalledGame,
+        change: (AppState) -> AppState,
+    ) {
+        stopMatching()
+        mutableState.update { old ->
+            change(
+                old.copy(
+                    library = old.library.filterNot { it.game.key == game.key },
+                    unidentified = old.unidentified - game,
+                    notChecked = old.notChecked - game,
+                    hidden = old.hidden - game,
+                ),
+            )
+        }
+        scan(restart = true)
+    }
+
+    fun show(section: Section) {
+        stopMatching()
+        mutableState.update { it.copy(section = section, detailsOpen = false) }
+    }
 
     /** Shows the section [step] places further, for the shoulder buttons. */
     fun showNext(step: Int) = show(Section.entries[(state.value.section.ordinal + step).mod(Section.entries.size)])
@@ -163,6 +276,7 @@ class AppModel(
     fun back(): Boolean {
         val now = state.value
         when {
+            now.matching != null -> stopMatching()
             now.detailsOpen -> mutableState.update { it.copy(detailsOpen = false) }
             now.section != Section.LIBRARY -> show(Section.LIBRARY)
             else -> return false

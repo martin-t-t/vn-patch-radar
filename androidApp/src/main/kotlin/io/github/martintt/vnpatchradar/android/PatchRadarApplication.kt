@@ -9,6 +9,7 @@ import coil3.network.ktor3.KtorNetworkFetcherFactory
 import io.github.martintt.vnpatchradar.core.db.PatchRadarDatabase
 import io.github.martintt.vnpatchradar.core.gamenative.GameNativeDetector
 import io.github.martintt.vnpatchradar.core.identify.VisualNovelIdentifier
+import io.github.martintt.vnpatchradar.core.match.DatabaseMatchStore
 import io.github.martintt.vnpatchradar.core.settings.DatabaseSettingsStore
 import io.github.martintt.vnpatchradar.core.settings.vndbLanguage
 import io.github.martintt.vnpatchradar.core.vndb.VndbClient
@@ -32,6 +33,8 @@ class PatchRadarApplication : Application() {
         AppModel(
             detector = GameNativeDetector(folder),
             identify = VisualNovelIdentifier(vndb, database, dispatcher = Dispatchers.IO)::identify,
+            searchVisualNovels = vndb::searchVisualNovels,
+            matchStore = DatabaseMatchStore(database),
             patchSource = VndbPatchSource(vndb, database, dispatcher = Dispatchers.IO),
             settingsStore = DatabaseSettingsStore(database, vndbLanguage(locale.language, locale.country)),
             scope = CoroutineScope(SupervisorJob() + Dispatchers.Main),

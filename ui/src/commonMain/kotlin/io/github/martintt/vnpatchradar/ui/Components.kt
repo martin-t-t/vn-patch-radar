@@ -14,6 +14,9 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -21,14 +24,21 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -84,6 +94,35 @@ internal fun ActionButton(
             .padding(horizontal = 14.dp, vertical = 10.dp),
 ) {
     Text(text, style = Type.strong, color = if (enabled) color else Palette.muted, textAlign = TextAlign.Center)
+}
+
+/** @param onSearch called for the Enter key and the search button of a touch keyboard. */
+@Composable
+internal fun SearchField(
+    text: String,
+    onChange: (String) -> Unit,
+    placeholder: String,
+    onSearch: () -> Unit = {},
+) {
+    val focus = LocalFocusManager.current
+    OutlinedTextField(
+        value = text,
+        onValueChange = onChange,
+        singleLine = true,
+        textStyle = Type.body,
+        placeholder = { Text(placeholder, style = Type.body, color = Palette.muted) },
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+        keyboardActions = KeyboardActions(onSearch = { onSearch() }),
+        modifier =
+            Modifier
+                .widthIn(max = 280.dp)
+                .focusRing()
+                // Otherwise the text field keeps these keys, and the focus with them.
+                .onPreviewKeyEvent { event ->
+                    val direction = event.key.direction.takeIf { it == FocusDirection.Up || it == FocusDirection.Down }
+                    direction != null && event.type == KeyEventType.KeyDown && focus.moveFocus(direction)
+                },
+    )
 }
 
 @Composable

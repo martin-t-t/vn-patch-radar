@@ -13,6 +13,7 @@ import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.onAllNodesWithText
@@ -23,10 +24,13 @@ import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.v2.runSkikoComposeUiTest
 import io.github.martintt.vnpatchradar.core.DetectionProblem
 import io.github.martintt.vnpatchradar.core.DetectionResult
+import io.github.martintt.vnpatchradar.core.InstalledGame
+import io.github.martintt.vnpatchradar.core.Store
 import io.github.martintt.vnpatchradar.core.vndb.VndbException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -279,6 +283,104 @@ class AppTest {
             onNodeWithText("Choose another folder").performScrollTo().performClick()
             assertEquals(listOf("picker"), world.opened)
         }
+
+    @Test
+    fun matchesChangesAndRemovesAGame() =
+        listOf(WIDE, SMALL).forEach { size ->
+            world.matches.clear()
+            app(size) {
+                onNodeWithText("Unidentified").performClick()
+                onNodeWithText("Racing").performClick()
+                onNodeWithText("2011").assertIsDisplayed()
+                onNodeWithText("No release date").assertIsDisplayed()
+                onNode(hasClickAction() and hasText("Racing Hearts")).performClick()
+
+                onNodeWithText("Matched by you to Racing Hearts").assertIsDisplayed()
+                onNodeWithText("which edition you have", substring = true).assertIsDisplayed()
+                onNodeWithText("Patch r30").performScrollTo().assertIsDisplayed()
+
+                onNodeWithText("Change match").performScrollTo().performClick()
+                onNodeWithText("Your match").assertIsDisplayed()
+                onNodeWithText("Not a visual novel").assertDoesNotExist()
+                onNodeWithText("Racing Hearts 2").performClick()
+                onNodeWithText("Matched by you to Racing Hearts 2").assertIsDisplayed()
+
+                onNodeWithText("Remove match").performClick()
+                onNodeWithText("Unidentified").performClick()
+                onNodeWithText("Racing").assertIsDisplayed()
+                assertEquals(emptyMap(), world.matches)
+            }
+        }
+
+    @Test
+    fun hidesAGameAndBringsItBack() =
+        app(SMALL) {
+            onNodeWithText("Unidentified").performClick()
+            onNodeWithText("Racing").performClick()
+            onNodeWithText("Not a visual novel").performClick()
+            onNodeWithText("Racing").assertDoesNotExist()
+
+            onNodeWithText("Show hidden games (1)").performClick()
+            onNodeWithText("Racing").performClick()
+            onNodeWithText("Stop hiding this game").performClick()
+            onNodeWithText("Not known to VNDB (1)").assertIsDisplayed()
+            onNodeWithText("Racing").assertIsDisplayed()
+        }
+
+    @Test
+    fun searchesAgainAndExplainsProblems() =
+        app(SMALL) {
+            onNodeWithText("Unidentified").performClick()
+            onNodeWithText("Racing").performClick()
+            world.search = { emptyList() }
+            onNode(hasSetTextAction()).performTextReplacement("Something else")
+            press(Key.Enter)
+            assertEquals(listOf("Racing", "Something else"), world.searches)
+            onNodeWithText("Nothing found", substring = true).assertIsDisplayed()
+
+            world.search = { throw VndbException.Unreachable(Exception()) }
+            onNodeWithText("Search VNDB").performClick()
+            onNodeWithText("could not be reached", substring = true).assertIsDisplayed()
+        }
+
+    @Test
+    fun controllerAloneMatchesAndHidesGames() {
+        val others = (1..30).map { InstalledGame(Store.GOG, null, "Other ${it + 10}") }
+        world.detected = DetectionResult(world.games + others)
+        listOf(WIDE, SMALL).forEach { size ->
+            world.matches.clear()
+            app(size) {
+                press(Key.ButtonR1)
+                onNodeWithText("Find on VNDB").assertIsDisplayed()
+                pressUntilFocused(Key.DirectionDown, "Other 30")
+                press(Key.Enter)
+                onNodeWithText("Back").assertIsFocused()
+
+                // Going back leaves the list where it was.
+                press(Key.ButtonB)
+                onNode(isFocused() and hasText("Other 30")).assertIsDisplayed()
+                press(Key.Enter)
+                press(Key.DirectionRight)
+                press(Key.Enter)
+                onNodeWithText("Other 30").assertDoesNotExist()
+                onNode(isFocused() and hasText("Other 31")).assertIsDisplayed()
+
+                press(Key.Enter)
+                pressUntilFocused(Key.DirectionDown, "Racing Hearts")
+                press(Key.Enter)
+                onNodeWithText("Matched by you to Racing Hearts").assertIsDisplayed()
+                onNodeWithText(if (size == WIDE) "Game on VNDB" else "Back to library").assertIsFocused()
+
+                pressUntilFocused(Key.Tab, "Change match")
+                press(Key.Enter)
+                onNodeWithText("Back").assertIsFocused()
+                press(Key.ButtonB)
+                onNodeWithText(if (size == WIDE) "Game on VNDB" else "Back to library").assertIsFocused()
+                press(Key.ButtonB)
+                tile("Other 31").assertIsFocused()
+            }
+        }
+    }
 
     private val setup = GameNativeSetup({ world.opened += "picker" }, { world.opened += "GameNative" })
 

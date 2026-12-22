@@ -7,6 +7,7 @@ import io.github.martintt.vnpatchradar.core.InstalledGame
 import io.github.martintt.vnpatchradar.core.Store
 import io.github.martintt.vnpatchradar.core.steam.VdfException
 import io.github.martintt.vnpatchradar.core.steam.VdfObject
+import io.github.martintt.vnpatchradar.core.steam.parseBinaryVdf
 import io.github.martintt.vnpatchradar.core.steam.parseVdf
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -18,7 +19,10 @@ import kotlin.io.path.isDirectory
 import kotlin.io.path.listDirectoryEntries
 import kotlin.io.path.readBytes
 
-/** Lists the games that Steam has fully installed, in all its libraries. Only reads files. */
+/**
+ * Lists the games that Steam has fully installed, in all its libraries, and the non-Steam games that
+ * the user added to it. Only reads files.
+ */
 class SteamGameDetector internal constructor(
     private val findSteam: () -> Path?,
     private val dispatcher: CoroutineDispatcher,
@@ -36,8 +40,8 @@ class SteamGameDetector internal constructor(
                     findLibraries(steam, problems)
                         .flatMap { readLibrary(it, problems) }
                         .distinctBy { it.storeId }
-                        .sortedBy { it.title.lowercase() }
-                DetectionResult(games, problems)
+                val all = (games + readShortcuts(steam, problems)).sortedBy { it.title.lowercase() }
+                DetectionResult(all, problems)
             }
         }
 
@@ -77,20 +81,48 @@ class SteamGameDetector internal constructor(
                 return emptyList()
             }
         return manifests
-            .mapNotNull { file -> read(file, problems, ::toManifest) }
+            .mapNotNull { file -> read(file, problems, convert = ::toManifest) }
             .filter { it.isFullyInstalled && !it.isTool(apps) }
             .map { InstalledGame(Store.STEAM, it.appId, it.name) }
+    }
+
+    /**
+     * The non-Steam games of every Steam user on this device. They get no ID, because the one Steam
+     * gives them changes with their name and path.
+     */
+    private fun readShortcuts(
+        steam: Path,
+        problems: MutableList<DetectionProblem>,
+    ): List<InstalledGame> {
+        val users = steam.resolve("userdata")
+        if (!users.isDirectory()) return emptyList()
+        val files =
+            try {
+                users.listDirectoryEntries().map { it.resolve("config/shortcuts.vdf") }.filter { it.exists() }
+            } catch (_: IOException) {
+                problems += DetectionProblem.Unreadable(users.toString())
+                return emptyList()
+            }
+        return files
+            .flatMap { file ->
+                read(file, problems, parse = ::parseBinaryVdf) { root ->
+                    root.child("shortcuts")?.children?.mapNotNull { it.text("AppName") }
+                }.orEmpty()
+            }.filter { it.isNotBlank() }
+            .distinct()
+            .map { InstalledGame(Store.OTHER, storeId = null, it) }
     }
 
     /** Null, with a problem added, when the file is damaged or [convert] misses something in it. */
     private fun <T : Any> read(
         file: Path,
         problems: MutableList<DetectionProblem>,
+        parse: (ByteArray) -> VdfObject = { parseVdf(it.decodeToString()) },
         convert: (VdfObject) -> T?,
     ): T? {
         val content =
             try {
-                convert(parseVdf(file.readBytes().decodeToString()))
+                convert(parse(file.readBytes()))
             } catch (_: IOException) {
                 null
             } catch (_: VdfException) {
