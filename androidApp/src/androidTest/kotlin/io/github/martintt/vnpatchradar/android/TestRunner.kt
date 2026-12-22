@@ -38,24 +38,19 @@ class TestRunner : AndroidJUnitRunner() {
 
 /** Has the visual novels Alpha and Beta, each with one French patch. */
 class TestApplication : PatchRadarApplication() {
-    override val model by lazy {
+    override var model = newModel()
+        private set
+
+    /** Forgets the selection and settings of the test before. */
+    fun reset() {
+        model = newModel()
+    }
+
+    private fun newModel() =
         AppModel(
-            detector = { DetectionResult(TITLES.map { InstalledGame(Store.STEAM, it, it) }) },
+            detector = { DetectionResult(NOVELS.map { InstalledGame(Store.STEAM, it.vndbId.drop(1), it.title) }) },
             identify = { games ->
-                IdentificationResult(
-                    games.map {
-                        val release =
-                            StoreRelease(
-                                "r-${it.title}",
-                                it.title,
-                                setOf("en"),
-                                false,
-                                listOf(VisualNovel("v-${it.title}", it.title)),
-                            )
-                        Identification.Identified(it, listOf(release))
-                    },
-                    problem = null,
-                )
+                IdentificationResult(games.zip(NOVELS, ::identified), problem = null)
             },
             searchVisualNovels = { emptyList() },
             matchStore = NoMatches,
@@ -63,7 +58,14 @@ class TestApplication : PatchRadarApplication() {
             settingsStore = FrenchSettings,
             scope = CoroutineScope(Dispatchers.Main),
         )
-    }
+
+    private fun identified(
+        game: InstalledGame,
+        novel: VisualNovel,
+    ) = Identification.Identified(
+        game,
+        listOf(StoreRelease("r${game.storeId}", game.title, setOf("en"), false, listOf(novel))),
+    )
 
     private object NoMatches : MatchStore {
         override fun load() = emptyMap<String, ManualMatch>()
@@ -109,6 +111,6 @@ class TestApplication : PatchRadarApplication() {
     }
 
     private companion object {
-        val TITLES = listOf("Alpha", "Beta")
+        val NOVELS = listOf(VisualNovel("v1", "Alpha"), VisualNovel("v2", "Beta"))
     }
 }

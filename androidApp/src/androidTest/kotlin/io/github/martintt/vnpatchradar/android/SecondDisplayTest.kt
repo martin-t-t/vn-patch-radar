@@ -19,14 +19,23 @@ import org.junit.After
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.ExternalResource
 import kotlin.test.assertEquals
 
 /** Uses the simulated display from Android's developer options, with the size of the lower screen of the Ayn Thor. */
 class SecondDisplayTest {
-    @get:Rule
+    @get:Rule(order = 0)
+    val freshApp =
+        object : ExternalResource() {
+            override fun before() = instrumentation.runOnMainSync { app.reset() }
+        }
+
+    @get:Rule(order = 1)
     val compose = createAndroidComposeRule<MainActivity>()
 
-    private val model get() = (compose.activity.application as TestApplication).model
+    private val instrumentation get() = InstrumentationRegistry.getInstrumentation()
+    private val app get() = instrumentation.targetContext.applicationContext as TestApplication
+    private val model get() = app.model
 
     @Before
     fun connect() {
@@ -37,7 +46,6 @@ class SecondDisplayTest {
 
     @After
     fun disconnect() {
-        compose.runOnUiThread { model.changeSettings { it.copy(useSecondScreen = true) } }
         shell("settings delete global overlay_display_devices")
     }
 
@@ -136,7 +144,7 @@ class SecondDisplayTest {
     private fun press(key: Int) = shell("input keyevent $key")
 
     private fun shell(command: String) {
-        val output = InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(command)
+        val output = instrumentation.uiAutomation.executeShellCommand(command)
         ParcelFileDescriptor.AutoCloseInputStream(output).use { it.readBytes() }
     }
 }
