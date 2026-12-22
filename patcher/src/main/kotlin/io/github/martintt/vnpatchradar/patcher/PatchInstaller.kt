@@ -2,6 +2,7 @@ package io.github.martintt.vnpatchradar.patcher
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -12,12 +13,14 @@ import java.nio.channels.FileChannel
 import java.nio.channels.OverlappingFileLockException
 import java.nio.file.DirectoryNotEmptyException
 import java.nio.file.Files
+import java.nio.file.LinkOption
 import java.nio.file.Path
 import java.nio.file.Paths
 import java.nio.file.StandardOpenOption
 import java.util.zip.CRC32
 import kotlin.io.path.exists
 import kotlin.io.path.isDirectory
+import kotlin.io.path.relativeTo
 
 /**
  * A patch that was installed.
@@ -74,6 +77,37 @@ class PatchInstaller internal constructor(
         withContext(Dispatchers.IO) {
             if (!game.isDirectory()) throw PatchException.GameFolderMissing()
             PatchArchive.open(archive).use { planInstall(archive, it.files, game, layout) }
+        }
+
+    /** Finds out where the archive probably belongs in the game. */
+    suspend fun suggest(
+        archive: Path,
+        game: Path,
+    ): LayoutSuggestion =
+        withContext(Dispatchers.IO) {
+            if (!game.isDirectory()) throw PatchException.GameFolderMissing()
+            val patch = PatchArchive.open(archive).use { it.files.map { file -> safeParts(file.name) } }
+            val gameFiles = mutableListOf<List<String>>()
+            val gameFolders = mutableListOf<List<String>>()
+            // Does not follow links.
+            Files.walk(game).use { paths ->
+                paths.iterator().forEach { path ->
+                    ensureActive()
+                    val parts = path.relativeTo(game).map { it.toString() }
+                    when {
+                        path == game || parts.first() == STAGING_FOLDER -> Unit
+                        path.isDirectory(LinkOption.NOFOLLOW_LINKS) -> gameFolders += parts
+                        else -> gameFiles += parts
+                    }
+                }
+            }
+            val (layout, isCertain) = suggestLayout(patch, gameFiles, gameFolders)
+            LayoutSuggestion(
+                layout,
+                isCertain,
+                foldersOf(patch),
+                gameFolders.map { it.joinToString("/") }.sortedBy { it.lowercase() },
+            )
         }
 
     fun installed(): List<InstalledPatch> =

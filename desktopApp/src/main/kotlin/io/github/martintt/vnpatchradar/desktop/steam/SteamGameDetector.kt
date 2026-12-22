@@ -16,6 +16,7 @@ import java.io.IOException
 import java.nio.file.Path
 import kotlin.io.path.exists
 import kotlin.io.path.isDirectory
+import kotlin.io.path.isRegularFile
 import kotlin.io.path.listDirectoryEntries
 import kotlin.io.path.readBytes
 
@@ -83,7 +84,7 @@ class SteamGameDetector internal constructor(
         return manifests
             .mapNotNull { file -> read(file, problems, convert = ::toManifest) }
             .filter { it.isFullyInstalled && !it.isTool(apps) }
-            .map { InstalledGame(Store.STEAM, it.appId, it.name) }
+            .map { InstalledGame(Store.STEAM, it.appId, it.name, it.folderIn(apps)) }
     }
 
     /**
@@ -106,11 +107,19 @@ class SteamGameDetector internal constructor(
         return files
             .flatMap { file ->
                 read(file, problems, parse = ::parseBinaryVdf) { root ->
-                    root.child("shortcuts")?.children?.mapNotNull { it.text("AppName") }
+                    root.child("shortcuts")?.children?.mapNotNull { entry ->
+                        entry.text("AppName")?.let { InstalledGame(Store.OTHER, null, it, folderOf(entry.text("Exe"))) }
+                    }
                 }.orEmpty()
-            }.filter { it.isNotBlank() }
-            .distinct()
-            .map { InstalledGame(Store.OTHER, storeId = null, it) }
+            }.filter { it.title.isNotBlank() }
+            .distinctBy { it.title }
+    }
+
+    /** Only for Windows programs, because other shortcuts can start something shared, such as a launcher. */
+    private fun folderOf(program: String?): String? {
+        val path = program?.trim()?.removeSurrounding("\"") ?: return null
+        if (!path.endsWith(".exe", ignoreCase = true)) return null
+        return toPathOrNull(path)?.takeIf { it.isAbsolute && it.isRegularFile() }?.parent?.toString()
     }
 
     /** Null, with a problem added, when the file is damaged or [convert] misses something in it. */
@@ -157,6 +166,12 @@ class SteamGameDetector internal constructor(
     ) {
         /** Other bits can be set as well, for example when an update is waiting. */
         val isFullyInstalled get() = flags and FULLY_INSTALLED != 0L
+
+        fun folderIn(apps: Path): String? {
+            val common = apps.resolve("common")
+            val path = toPathOrNull(folder.ifBlank { return null })?.let { common.resolve(it).normalize() }
+            return path?.takeIf { it.parent == common.normalize() && it.isDirectory() }?.toString()
+        }
 
         /** Proton and the Steam runtimes describe themselves in a tool manifest. */
         fun isTool(apps: Path): Boolean =

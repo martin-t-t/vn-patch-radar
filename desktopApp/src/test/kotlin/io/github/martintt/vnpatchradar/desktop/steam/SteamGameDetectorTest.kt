@@ -116,6 +116,29 @@ class SteamGameDetectorTest {
     }
 
     @Test
+    fun findsTheFolderOfGames() {
+        val folder = (steam / "steamapps/common/Game").createDirectories()
+        install(steam, "10", "Game")
+        install(steam, "20", "Without folder")
+        install(steam, "30", "..")
+        val program = (steam / "Umineko").createDirectories().resolve("game.exe").apply { writeText("") }
+        val launcher = (steam / "launcher").apply { writeText("") }
+        addShortcuts("1", "Umineko", program = "\"$program\"")
+        addShortcuts("2", "Launcher", program = "$launcher")
+
+        assertEquals(
+            mapOf(
+                "Game" to "$folder",
+                "Without folder" to null,
+                ".." to null,
+                "Umineko" to "${program.parent}",
+                "Launcher" to null,
+            ),
+            detect().games.associate { it.title to it.folder },
+        )
+    }
+
+    @Test
     fun damagedShortcutsDoNotHideOtherGames() {
         install(steam, "10", "Game")
         val file = addShortcuts("1", "Umineko").apply { writeBytes(readBytes().copyOf(20)) }
@@ -149,11 +172,12 @@ class SteamGameDetectorTest {
     private fun addShortcuts(
         user: String,
         vararg titles: String,
+        program: String = "\"C:/no/game.exe\"",
     ): Path {
         val entries =
             titles.withIndex().joinToString("") { (index, title) ->
                 "\u0000$index\u0000\u0002appid\u0000abcd\u0001AppName\u0000$title\u0000" +
-                    "\u0001Exe\u0000\"C:/game.exe\"\u0000\u0000tags\u0000\u00010\u0000VN\u0000\b\b"
+                    "\u0001Exe\u0000$program\u0000\u0000tags\u0000\u00010\u0000VN\u0000\b\b"
             }
         val folder = (steam / "userdata/$user/config").createDirectories()
         return (folder / "shortcuts.vdf").apply { writeText("\u0000shortcuts\u0000$entries\b\b") }
