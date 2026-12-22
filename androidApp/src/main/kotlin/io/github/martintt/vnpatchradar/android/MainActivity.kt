@@ -8,11 +8,17 @@ import androidx.activity.addCallback
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import io.github.martintt.vnpatchradar.ui.App
 import io.github.martintt.vnpatchradar.ui.GameNativeSetup
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     private val app get() = application as PatchRadarApplication
+
+    internal val secondDisplay by lazy { SecondDisplay(this, app.model) }
 
     private val folderPicker =
         registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { folder ->
@@ -32,7 +38,8 @@ class MainActivity : ComponentActivity() {
                 chooseFolder = ::chooseFolder,
                 openGameNative = gameNative?.let { intent -> { startActivity(intent) } },
             )
-        setContent { App(app.model, gameNative = setup) }
+        setContent { App(app.model, gameNative = setup, secondScreen = secondDisplay.state) }
+        lifecycleScope.launch { repeatOnLifecycle(Lifecycle.State.STARTED) { secondDisplay.run() } }
     }
 
     /** Games may have been installed in GameNative in the meantime. */

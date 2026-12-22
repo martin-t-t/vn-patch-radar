@@ -40,13 +40,11 @@ import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import kotlin.time.Clock
 
 const val APP_NAME = "VN Patch Radar"
 
@@ -58,12 +56,14 @@ private val WIDE = 1100.dp
  *
  * @param keysAreController true on devices such as the Steam Deck, where a controller is mapped to keys.
  * @param gameNative how to connect GameNative, on devices where games come from there.
+ * @param secondScreen whether [SecondScreen] is shown on another display.
  */
 @Composable
 fun App(
     model: AppModel,
     keysAreController: Boolean = false,
     gameNative: GameNativeSetup? = null,
+    secondScreen: SecondScreenState = SecondScreenState.NONE,
 ) = AppTheme {
     val state by model.state.collectAsState()
     var mode by remember {
@@ -72,26 +72,17 @@ fun App(
     val view = remember { LibraryView() }
     val unidentified = remember { UnidentifiedView() }
     var focusDetails by remember { mutableStateOf(false) }
-    var qr by remember { mutableStateOf<Pair<String, String?>?>(null) }
     val root = remember { FocusRequester() }
     var hasFocus by remember { mutableStateOf(false) }
     var nothingChosen by remember { mutableStateOf(false) }
     val focusManager = LocalFocusManager.current
-    val uriHandler = LocalUriHandler.current
+    val links = rememberLinks()
+    val hasSecondScreen = secondScreen == SecondScreenState.SHOWN
 
     val items = libraryItems(state, view.search, view.onlyYourLanguages, view.sort)
 
     // Keys only arrive while something has the focus.
-    LaunchedEffect(hasFocus, qr) { if (!hasFocus && qr == null) root.requestFocus() }
-
-    fun openLink(url: String) {
-        try {
-            uriHandler.openUri(url)
-        } catch (_: Exception) {
-            // Which exception it is depends on the platform.
-            qr = url to "No browser could be opened on this device."
-        }
-    }
+    LaunchedEffect(hasFocus, links.qr) { if (!hasFocus && links.qr == null) root.requestFocus() }
 
     fun back(): Boolean {
         val before = state
@@ -157,16 +148,10 @@ fun App(
                 .focusable(),
         ) {
             BoxWithConstraints(Modifier.weight(1f)) {
-                val wide = maxWidth >= WIDE
+                val wide = maxWidth >= WIDE && !hasSecondScreen
                 val selected =
                     state.library.find { it.id == state.selectedId } ?: items.firstOrNull()?.game.takeIf { wide }
-                val today =
-                    remember(state) {
-                        Clock.System
-                            .now()
-                            .toString()
-                            .take(10)
-                    }
+                val today = remember(state) { today() }
 
                 val library = @Composable {
                     LibraryScreen(
@@ -175,9 +160,15 @@ fun App(
                         items,
                         selected?.id,
                         onOpen = {
-                            focusDetails = mode.showsFocus
-                            model.open(it)
+                            if (hasSecondScreen && !mode.showsFocus) {
+                                model.select(it)
+                            } else {
+                                // The controller only works on this screen, so it needs the patches here.
+                                focusDetails = mode.showsFocus
+                                model.open(it)
+                            }
                         },
+                        onFocus = { if (hasSecondScreen) model.select(it) },
                         onScan = model::scan,
                     )
                 }
@@ -187,8 +178,8 @@ fun App(
                         state,
                         today,
                         DetailsActions(
-                            ::openLink,
-                            showQr = { qr = it to null },
+                            links::open,
+                            links::showQr,
                             back = if (wide) null else ({ back() }),
                             changeMatch = { model.startMatching(it) },
                             removeMatch = {
@@ -207,6 +198,8 @@ fun App(
                         link = {
                             focusDetails = mode.showsFocus
                             model.link(it)
+                            // The other screen shows its patches.
+                            if (hasSecondScreen && !mode.showsFocus) model.back()
                         },
                         hide =
                             {
@@ -233,7 +226,7 @@ fun App(
                         }
 
                         Section.SETTINGS -> {
-                            SettingsScreen(state.settings, model::changeSettings, ::openLink, gameNative)
+                            SettingsScreen(state.settings, model::changeSettings, links::open, gameNative, secondScreen)
                         }
                     }
                 }
@@ -262,7 +255,7 @@ fun App(
             }
             hintsFor(state, isSetup = gameNative != null && needsSetup(state)).ifEmpty { null }?.let { HintBar(it) }
         }
-        qr?.let { (url, message) -> QrDialog(url, message) { qr = null } }
+        links.qr?.let { QrDialog(it.url, it.message, links::closeQr) }
     }
 }
 

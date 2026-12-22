@@ -31,6 +31,13 @@ class SettingsStoreTest {
     }
 
     @Test
+    fun readsSettingsOfOlderVersions() {
+        database.settingsQueries.replace("""{"languages":["de"],"showMachineTranslations":false,"showAdult":true}""")
+
+        assertEquals(Settings(setOf("de"), false, showAdult = true, useSecondScreen = true), store.load())
+    }
+
+    @Test
     fun startsAgainWhenSettingsCannotBeRead() {
         database.settingsQueries.replace("damaged")
 

@@ -37,6 +37,7 @@ import io.github.martintt.vnpatchradar.core.PatchType
 import io.github.martintt.vnpatchradar.core.Store
 import io.github.martintt.vnpatchradar.core.TypeBasis
 import io.github.martintt.vnpatchradar.core.settings.Settings
+import kotlin.time.Clock
 
 /**
  * @property openLink opens a page in the browser.
@@ -227,6 +228,13 @@ private fun PatchCard(
     patch.notes?.let { Notes(it) }
     PatchLinks(patch.links.filter { it.url.startsWith("https://") || it.url.startsWith("http://") }, actions)
 }
+
+/** The date in the form that VNDB uses, such as 2026-01-31. */
+internal fun today() =
+    Clock.System
+        .now()
+        .toString()
+        .take(10)
 
 private fun dateText(patch: Patch) = patch.released?.let(::readableDate) ?: "No release date"
 

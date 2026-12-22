@@ -30,6 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -54,6 +55,7 @@ internal fun LibraryScreen(
     items: List<LibraryItem>,
     selectedId: String?,
     onOpen: (String) -> Unit,
+    onFocus: (String) -> Unit,
     onScan: () -> Unit,
 ) {
     val messages = problemMessages(state)
@@ -90,9 +92,9 @@ internal fun LibraryScreen(
                 item.game.id == selectedId,
                 view,
                 takesFocus = view.focusSelected && item == toFocus,
-            ) {
-                onOpen(item.game.id)
-            }
+                onFocus = { onFocus(item.game.id) },
+                onOpen = { onOpen(item.game.id) },
+            )
         }
     }
 }
@@ -158,6 +160,7 @@ private fun GameTile(
     selected: Boolean,
     view: LibraryView,
     takesFocus: Boolean,
+    onFocus: () -> Unit,
     onOpen: () -> Unit,
 ) {
     val focus = remember { FocusRequester() }
@@ -174,6 +177,7 @@ private fun GameTile(
                 .clip(CornerShape)
                 .then(if (selected) Modifier.border(2.dp, Palette.muted, CornerShape) else Modifier)
                 .focusRing()
+                .onFocusChanged { if (it.isFocused) onFocus() }
                 .focusRequester(focus)
                 .semantics { this.selected = selected }
                 .clickable(onClick = onOpen)

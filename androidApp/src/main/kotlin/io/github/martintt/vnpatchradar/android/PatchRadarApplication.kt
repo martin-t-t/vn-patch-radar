@@ -23,10 +23,10 @@ import kotlinx.coroutines.SupervisorJob
 import java.util.Locale
 
 /** Holds the model, so that it outlives the activity when the screen changes. */
-class PatchRadarApplication : Application() {
+open class PatchRadarApplication : Application() {
     val folder by lazy { SharedFolder(this) }
 
-    val model: AppModel by lazy {
+    open val model: AppModel by lazy {
         val database = PatchRadarDatabase(AndroidSqliteDriver(PatchRadarDatabase.Schema, this, "data.db"))
         val vndb = VndbClient(Android.create())
         val locale = Locale.getDefault()

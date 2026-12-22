@@ -1,6 +1,10 @@
 package io.github.martintt.vnpatchradar.ui
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalUriHandler
@@ -27,6 +31,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.v2.runSkikoComposeUiTest
+import androidx.compose.ui.unit.dp
 import io.github.martintt.vnpatchradar.core.DetectionProblem
 import io.github.martintt.vnpatchradar.core.DetectionResult
 import io.github.martintt.vnpatchradar.core.InstalledGame
@@ -382,6 +387,81 @@ class AppTest {
         }
     }
 
+    @Test
+    fun touchShowsPatchesOnTheSecondScreenOnly() =
+        listOf(WIDE, SMALL).forEach { size ->
+            world.matches.clear()
+            app(size, secondScreen = SecondScreenState.SHOWN) {
+                onNodeWithText("No game selected").assertIsDisplayed()
+                tile("Beta").performClick()
+                onNodeWithText("Patch r10").assertIsDisplayed()
+                tile("Alpha").performClick()
+                onNodeWithText("Patch r10").assertDoesNotExist()
+                onNodeWithText("No patch in French.").assertIsDisplayed()
+                onNodeWithText("Back to library").assertDoesNotExist()
+
+                onNodeWithText("Unidentified").performClick()
+                onNodeWithText("Racing").performClick()
+                onNode(hasClickAction() and hasText("Racing Hearts")).performClick()
+                onNodeWithText("Matched by you to Racing Hearts").assertIsDisplayed()
+                tile("Alpha").assertIsDisplayed()
+
+                onNodeWithText("Change match").performClick()
+                onNodeWithText("Your match").assertIsDisplayed()
+                onNodeWithText("Back").performClick()
+                onNodeWithText("Remove match").performClick()
+                onNodeWithText("No game selected").assertIsDisplayed()
+            }
+        }
+
+    @Test
+    fun controllerShowsPatchesOnTheSecondScreenWhileMoving() =
+        app(SMALL, secondScreen = SecondScreenState.SHOWN) {
+            press(Key.DirectionDown)
+            onNodeWithText("Patch r10").assertIsDisplayed()
+            press(Key.DirectionRight)
+            onNodeWithText("Patch r10").assertDoesNotExist()
+            onNodeWithText("No patch in French.").assertIsDisplayed()
+
+            press(Key.Enter)
+            onNodeWithText("Back to library").assertIsFocused()
+            press(Key.Escape)
+            tile("Alpha").assertIsFocused()
+        }
+
+    @Test
+    fun secondScreenOpensLinksOrShowsTheQrCode() {
+        var browser = true
+        app(
+            SMALL,
+            secondScreen = SecondScreenState.SHOWN,
+            openUri = { if (browser) world.opened += it else error("") },
+        ) {
+            tile("Beta").performClick()
+            onAllNodesWithText("Open patch page")[0].performClick()
+            assertEquals(listOf("https://example.org/r10"), world.opened)
+
+            browser = false
+            onAllNodesWithText("Open patch page")[0].performClick()
+            onNodeWithText("No browser could be opened on this device.").assertIsDisplayed()
+            onNodeWithText("Close").performClick()
+            onNodeWithText("Patch r10").assertIsDisplayed()
+        }
+    }
+
+    @Test
+    fun secondScreenCanBeTurnedOffWhereThereIsOne() {
+        app(SMALL) {
+            onNodeWithText("Settings").performClick()
+            onNodeWithText("Use both screens").assertDoesNotExist()
+        }
+        app(SMALL, secondScreen = SecondScreenState.UNUSED) {
+            onNodeWithText("Settings").performClick()
+            onNodeWithText("Use both screens").performScrollTo().performClick()
+            assertEquals(false, world.saved?.useSecondScreen)
+        }
+    }
+
     private val setup = GameNativeSetup({ world.opened += "picker" }, { world.opened += "GameNative" })
 
     private fun app(
@@ -389,8 +469,11 @@ class AppTest {
         keysAreController: Boolean = false,
         gameNative: GameNativeSetup? = null,
         openUri: (String) -> Unit = { world.opened += it },
+        secondScreen: SecondScreenState = SecondScreenState.NONE,
         test: ComposeUiTest.() -> Unit,
-    ) = runSkikoComposeUiTest(size) {
+    ) = runSkikoComposeUiTest(
+        if (secondScreen == SecondScreenState.SHOWN) size.copy(width = size.width + LOWER_WIDTH) else size,
+    ) {
         val model = world.model(CoroutineScope(Dispatchers.Unconfined))
         model.scan()
         val uriHandler =
@@ -398,7 +481,12 @@ class AppTest {
                 override fun openUri(uri: String) = openUri(uri)
             }
         setContent {
-            CompositionLocalProvider(LocalUriHandler provides uriHandler) { App(model, keysAreController, gameNative) }
+            CompositionLocalProvider(LocalUriHandler provides uriHandler) {
+                Row {
+                    Box(Modifier.width(size.width.dp)) { App(model, keysAreController, gameNative, secondScreen) }
+                    if (secondScreen == SecondScreenState.SHOWN) SecondScreen(model)
+                }
+            }
         }
         test()
     }
@@ -436,5 +524,8 @@ class AppTest {
 
         /** The top screen of the Thor, in density-independent pixels. */
         val SMALL = Size(960f, 540f)
+
+        /** About the width of its lower screen. */
+        const val LOWER_WIDTH = 620f
     }
 }

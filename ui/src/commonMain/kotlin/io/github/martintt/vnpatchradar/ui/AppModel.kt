@@ -270,6 +270,9 @@ class AppModel(
     /** Shows the section [step] places further, for the shoulder buttons. */
     fun showNext(step: Int) = show(Section.entries[(state.value.section.ordinal + step).mod(Section.entries.size)])
 
+    /** Shows the patches of the game where they are next to the library, without leaving the library. */
+    fun select(gameId: String) = mutableState.update { it.copy(selectedId = gameId) }
+
     fun open(gameId: String) = mutableState.update { it.copy(selectedId = gameId, detailsOpen = true) }
 
     /** Returns false when there is nothing to go back to. */

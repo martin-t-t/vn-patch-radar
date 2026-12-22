@@ -182,7 +182,14 @@ internal fun QrDialog(
     url: String,
     message: String?,
     onClose: () -> Unit,
-) = Dialog(onDismissRequest = onClose) {
+) = Dialog(onDismissRequest = onClose) { QrCard(url, message, onClose) }
+
+@Composable
+internal fun QrCard(
+    url: String,
+    message: String?,
+    onClose: () -> Unit,
+) {
     val close = remember { FocusRequester() }
     LaunchedEffect(Unit) { close.requestFocus() }
     Column(

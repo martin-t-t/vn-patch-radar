@@ -32,6 +32,7 @@ internal fun SettingsScreen(
     onChange: ((Settings) -> Settings) -> Unit,
     openLink: (String) -> Unit,
     gameNative: GameNativeSetup?,
+    secondScreen: SecondScreenState,
 ) = Column(
     verticalArrangement = Arrangement.spacedBy(12.dp),
     modifier =
@@ -62,6 +63,15 @@ internal fun SettingsScreen(
                 onChange { it.copy(languages = if (on) it.languages + code else it.languages - code) }
             }
         }
+    }
+
+    if (secondScreen != SecondScreenState.NONE) {
+        Heading("Screens", Modifier.padding(top = 14.dp))
+        Option(
+            "Use both screens",
+            "Shows the patches of the selected game on the other screen.",
+            settings.useSecondScreen,
+        ) { on -> onChange { it.copy(useSecondScreen = on) } }
     }
 
     gameNative?.let {

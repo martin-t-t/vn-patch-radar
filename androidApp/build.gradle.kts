@@ -20,6 +20,7 @@ android {
         // 1.2.3 becomes 10203. Android only installs a version over one with a lower code.
         versionCode = appVersion.split(".").fold(0) { code, part -> code * 100 + part.toInt() }
         versionName = appVersion
+        testInstrumentationRunner = "io.github.martintt.vnpatchradar.android.TestRunner"
     }
 
     signingConfigs {
@@ -55,4 +56,7 @@ dependencies {
     implementation(libs.sqldelight.android.driver)
     testImplementation(libs.junit)
     testImplementation(libs.kotlin.test.junit)
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.compose.ui.test.junit4)
+    androidTestImplementation(libs.kotlin.test.junit)
 }

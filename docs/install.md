@@ -28,7 +28,11 @@ template that sends keyboard keys: arrows for the D-pad, Enter for A and Escape 
 
 1. Download the APK on the Thor and open it.
 2. Android asks to allow installing apps from this source. Allow it, then go back and install.
-3. Start the app. It explains how to connect GameNative.
+3. Start the app on the upper screen. It explains how to connect GameNative.
+
+The lower screen shows the patches of the game that is selected on the upper one. Move through the library with the
+D-pad, or touch a game. The controller always works on the upper screen: press A to open the patches there too. To keep
+the lower screen for something else, turn off **Use both screens** in the settings.
 
 **Update:** install the new APK over the old one. Your settings and matches are kept.
 
