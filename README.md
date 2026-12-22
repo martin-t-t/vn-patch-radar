@@ -3,9 +3,10 @@
 Find patches for the visual novels installed on a Steam Deck, Ayn Thor or PC.
 
 The app finds your installed games in Steam or GameNative, looks up the visual novels on [VNDB](https://vndb.org), and
-shows the translations, restoration patches and fixes that exist for them, with links. On the Deck and PC it can also
-install ZIP and 7Z patches, and undo that. It downloads patches itself from GitHub and from links to a file. For all
-others, it opens the page and notices the file that you download there.
+shows the translations, restoration patches and fixes that exist for them, with links. It can also install ZIP and 7Z
+patches, and undo that. It downloads patches itself from GitHub and from links to a file. For all others, it opens the
+page and notices the file that you download there. On the Thor, this only works for games that GameNative keeps on an SD
+card or USB drive.
 
 See [how to install it](docs/install.md). It has not been tested on a Steam Deck or Ayn Thor yet; the
 [epic](https://github.com/martin-t-t/vn-patch-radar/issues/1) has the plan.
@@ -15,7 +16,8 @@ See [how to install it](docs/install.md). It has not been tested on a Steam Deck
 | Module | Role |
 |---|---|
 | `core` | Models, VNDB lookups for visual novels and patches, and the `GameDetector` and `PatchSource` interfaces |
-| `patcher` | Installs patches into game folders, with backup and undo. Used on the Deck and PC |
+| `patcher` | Installs patches into game folders, with backup and undo |
+| `patching` | Connects `patcher`, downloads and game folders to the screens, for the desktop and Android |
 | `ui` | Shared Compose screens: library, patches and settings |
 | `androidApp` | Android app, for the Ayn Thor |
 | `desktopApp` | Desktop app, for the Steam Deck and PC |
@@ -54,7 +56,7 @@ Android, with a device connected over USB debugging:
 
 ```sh
 ./gradlew ktlintCheck   # style; ktlintFormat fixes most problems
-./gradlew :core:jvmTest :ui:jvmTest :desktopApp:test :androidApp:testDebugUnitTest
+./gradlew :core:jvmTest :patcher:test :patching:test :ui:jvmTest :desktopApp:test :androidApp:testDebugUnitTest
 ```
 
 CI runs these and both builds on every pull request. To release a version, see [releasing](docs/releasing.md).

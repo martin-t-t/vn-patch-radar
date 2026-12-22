@@ -95,7 +95,10 @@ data class AppState(
     val installed: List<InstalledPatchInfo> = emptyList(),
     val installedUnknown: Boolean = false,
     val notRecovered: List<String> = emptyList(),
-)
+) {
+    /** While this is so, the device should stay awake. */
+    val isChangingFiles get() = patching?.step?.let { it.isBusy || it is PatchingStep.Downloading } == true
+}
 
 /**
  * Holds what the screens show, and does what they ask for.

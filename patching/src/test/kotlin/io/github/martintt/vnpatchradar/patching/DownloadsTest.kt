@@ -1,10 +1,11 @@
-package io.github.martintt.vnpatchradar.desktop
+package io.github.martintt.vnpatchradar.patching
 
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import org.junit.Assume.assumeFalse
 import org.junit.Rule
 import org.junit.rules.TemporaryFolder
 import java.io.File
@@ -60,6 +61,19 @@ class DownloadsTest {
             marker.delete()
             assertEquals("other.zip", found.next())
         }
+
+    /** The name that Android's own download manager uses until the file is complete. */
+    @Test
+    fun waitsForAndroid() {
+        // Windows does not hide files by name.
+        assumeFalse(System.getProperty("os.name").startsWith("Windows"))
+        watch { found ->
+            val part = file(".pending-1767000000-patch.zip", "half")
+            found.expectNothing()
+            part.renameTo(File(temporary.root, "patch.zip"))
+            assertEquals("patch.zip", found.next())
+        }
+    }
 
     @Test
     fun waitsWhileAFileGrows() =

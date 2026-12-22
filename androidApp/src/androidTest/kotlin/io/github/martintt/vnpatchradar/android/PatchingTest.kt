@@ -1,0 +1,196 @@
+package io.github.martintt.vnpatchradar.android
+
+import android.os.ParcelFileDescriptor
+import androidx.test.platform.app.InstrumentationRegistry
+import io.github.martintt.vnpatchradar.core.Store
+import io.github.martintt.vnpatchradar.core.download.DownloadClient
+import io.github.martintt.vnpatchradar.core.download.DownloadableFile
+import io.github.martintt.vnpatchradar.core.gamenative.ExportFile
+import io.github.martintt.vnpatchradar.core.gamenative.ExportFolderContent
+import io.github.martintt.vnpatchradar.core.gamenative.GameNativeDetector
+import io.github.martintt.vnpatchradar.patcher.PatchInstaller
+import io.github.martintt.vnpatchradar.patching.GameNativeFolders
+import io.github.martintt.vnpatchradar.patching.LocalPatching
+import io.github.martintt.vnpatchradar.ui.FileAccess
+import io.github.martintt.vnpatchradar.ui.InstalledPatchInfo
+import io.github.martintt.vnpatchradar.ui.PatchPlace
+import io.github.martintt.vnpatchradar.ui.UndoAnswer
+import io.ktor.client.engine.mock.MockEngine
+import io.ktor.client.engine.mock.respond
+import kotlinx.coroutines.runBlocking
+import org.apache.commons.compress.archivers.sevenz.SevenZOutputFile
+import org.junit.After
+import org.junit.Before
+import org.junit.Test
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+
+/** Patches a game on a simulated SD card, whose files belong to another app as those of GameNative do. */
+class PatchingTest {
+    private val instrumentation = InstrumentationRegistry.getInstrumentation()
+    private val context = instrumentation.targetContext
+    private val storage = DeviceStorage(context)
+    private val installs = context.filesDir.resolve("test-installs")
+    private val saved = mutableListOf<File>()
+    private lateinit var card: String
+
+    private val game get() = "$card/GameNative/Steam/steamapps/common/alpha"
+
+    @Before
+    fun insertCard() {
+        shell("appops set ${context.packageName} MANAGE_EXTERNAL_STORAGE allow")
+        shell("sm set-virtual-disk true")
+        val disk = waitFor("the disk") { shell("sm list-disks").lines().firstOrNull { it.startsWith("disk:") } }
+        shell("sm partition $disk public")
+        val id =
+            waitFor("the SD card") {
+                shell("sm list-volumes public").lines().firstOrNull { " mounted " in it }?.substringAfterLast(' ')
+            }
+        card = "/storage/$id"
+        waitFor("the folder of the SD card") { card.takeIf { path -> storage.volumes().any { "$it" == path } } }
+
+        shell("mkdir -p $game/game/lib")
+        write("$game/.download_complete", "")
+        write("$game/game/script.rpy", "japanese")
+        write("$game/game/lib/steam_appid.txt", "10")
+    }
+
+    @After
+    fun removeCard() {
+        shell("sm set-virtual-disk false")
+        shell("appops set ${context.packageName} MANAGE_EXTERNAL_STORAGE default")
+        installs.deleteRecursively()
+        saved.forEach { it.delete() }
+    }
+
+    @Test
+    fun downloadsInstallsAndUndoesAZip() = check("zip", zip())
+
+    @Test
+    fun installsAndUndoesA7z() = check("7z", sevenZ())
+
+    private fun check(
+        extension: String,
+        archive: ByteArray,
+    ) = runBlocking {
+        assertEquals(FileAccess.ALLOWED, storage.access())
+        val folder = checkNotNull(findGame().folder)
+        assertEquals(game, folder)
+
+        val patching =
+            LocalPatching(
+                PatchInstaller(installs.toPath()),
+                DownloadClient(MockEngine { respond(archive) }),
+                storage::downloads,
+                storage::volumes,
+            )
+        val link =
+            DownloadableFile("vn-patch-radar-test.$extension", "https://example.com/patch", archive.size.toLong())
+        val file = patching.download(link) { _, _ -> }
+        saved += File(file.path)
+        assertEquals(
+            file.name,
+            patching
+                .browse(null)
+                .entries
+                .first { !it.isFolder }
+                .name,
+        )
+
+        val suggestion = patching.suggest(file.path, folder)
+        assertEquals(PatchPlace("French"), suggestion.place)
+        val preview = patching.preview(file.path, folder, suggestion.place)
+        patching.install(preview, "STEAM/id/10", "r1", "French") {}
+        assertEquals("french", shell("cat $game/game/script.rpy"))
+        assertEquals("new", shell("cat $game/game/tl/new.rpy"))
+        assertEquals(listOf(InstalledPatchInfo(1, "STEAM/id/10", "r1", "French")), patching.installed())
+        assertEquals(emptyList(), patching.recover())
+
+        assertEquals(UndoAnswer.Done, patching.undo(1, leaveChanged = false))
+        assertEquals("japanese", shell("cat $game/game/script.rpy"))
+        assertEquals(
+            listOf(".download_complete", "game", "game/lib", "game/lib/steam_appid.txt", "game/script.rpy"),
+            File(game)
+                .walk()
+                .drop(1)
+                .map { it.relativeTo(File(game)).path }
+                .sorted()
+                .toList(),
+        )
+    }
+
+    @Test
+    fun doesNotLookWithoutAccess() =
+        runBlocking {
+            shell("appops set ${context.packageName} MANAGE_EXTERNAL_STORAGE default")
+            assertEquals(FileAccess.MISSING, storage.access())
+            assertNull(findGame().folder)
+        }
+
+    /** Its folder has another name, so it is found by its ID. */
+    private suspend fun findGame() =
+        GameNativeDetector(
+            { ExportFolderContent.Files(listOf(ExportFile("Alpha - The Novel.steam", "10"))) },
+            GameNativeFolders { storage.gameRoots() },
+        ).detectInstalledGames().games.single().also { assertEquals(Store.STEAM, it.store) }
+
+    private val patchFiles = mapOf("French/game/script.rpy" to "french", "French/game/tl/new.rpy" to "new")
+
+    private fun zip() =
+        ByteArrayOutputStream()
+            .also { bytes ->
+                ZipOutputStream(bytes).use { zip ->
+                    patchFiles.forEach { (name, text) ->
+                        zip.putNextEntry(ZipEntry(name))
+                        zip.write(text.encodeToByteArray())
+                    }
+                }
+            }.toByteArray()
+
+    private fun sevenZ(): ByteArray {
+        val file = File.createTempFile("test", ".7z", context.cacheDir)
+        SevenZOutputFile(file).use { archive ->
+            patchFiles.forEach { (name, text) ->
+                val entry = archive.createArchiveEntry(file, name).apply { size = text.length.toLong() }
+                archive.putArchiveEntry(entry)
+                archive.write(text.encodeToByteArray())
+                archive.closeArchiveEntry()
+            }
+        }
+        return file.readBytes().also { file.delete() }
+    }
+
+    /** As another app. The shell command has no quotes or redirection, so the text goes through its input. */
+    private fun write(
+        path: String,
+        text: String,
+    ) {
+        val (output, input) = instrumentation.uiAutomation.executeShellCommandRw("tee $path")
+        ParcelFileDescriptor.AutoCloseOutputStream(input).use { it.write(text.encodeToByteArray()) }
+        ParcelFileDescriptor.AutoCloseInputStream(output).use { it.readBytes() }
+    }
+
+    private fun shell(command: String): String {
+        val output = instrumentation.uiAutomation.executeShellCommand(command)
+        return ParcelFileDescriptor
+            .AutoCloseInputStream(output)
+            .use { it.readBytes() }
+            .decodeToString()
+            .trimEnd('\n')
+    }
+
+    private fun <T : Any> waitFor(
+        what: String,
+        find: () -> T?,
+    ): T {
+        repeat(60) {
+            find()?.let { return it }
+            Thread.sleep(500)
+        }
+        throw AssertionError("Never saw $what. ${shell("sm list-disks")} ${shell("sm list-volumes all")}")
+    }
+}

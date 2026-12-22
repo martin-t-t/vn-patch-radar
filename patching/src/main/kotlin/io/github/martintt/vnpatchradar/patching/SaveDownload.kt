@@ -1,4 +1,4 @@
-package io.github.martintt.vnpatchradar.desktop
+package io.github.martintt.vnpatchradar.patching
 
 import io.github.martintt.vnpatchradar.core.download.DownloadClient
 import io.github.martintt.vnpatchradar.core.download.DownloadableFile
@@ -32,7 +32,7 @@ internal suspend fun saveDownload(
                     file,
                     onStart = {
                         size = it
-                        val missing = (it ?: 0) - Files.getFileStore(folder).usableSpace
+                        val missing = (it ?: 0) - folder.toFile().usableSpace
                         if (missing > 0) throw PatchException.NotEnoughSpace(missing)
                     },
                 ) { bytes, count ->

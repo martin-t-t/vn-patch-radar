@@ -1,4 +1,4 @@
-package io.github.martintt.vnpatchradar.desktop
+package io.github.martintt.vnpatchradar.patching
 
 import com.sun.net.httpserver.HttpServer
 import io.github.martintt.vnpatchradar.core.download.DownloadClient

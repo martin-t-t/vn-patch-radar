@@ -25,6 +25,7 @@ import io.github.martintt.vnpatchradar.core.vndb.VndbClient
 import io.github.martintt.vnpatchradar.core.vndb.VndbPatchSource
 import io.github.martintt.vnpatchradar.desktop.steam.SteamGameDetector
 import io.github.martintt.vnpatchradar.patcher.PatchInstaller
+import io.github.martintt.vnpatchradar.patching.LocalPatching
 import io.github.martintt.vnpatchradar.ui.APP_NAME
 import io.github.martintt.vnpatchradar.ui.App
 import io.github.martintt.vnpatchradar.ui.AppModel
@@ -94,7 +95,13 @@ private fun createModel(folder: Path): AppModel {
         patchSource = VndbPatchSource(vndb, database, dispatcher = Dispatchers.IO),
         settingsStore = DatabaseSettingsStore(database, vndbLanguage(locale.language, locale.country)),
         scope = CoroutineScope(SupervisorJob() + Dispatchers.Main),
-        patchingService = DesktopPatching(PatchInstaller(folder.resolve("installs")), DownloadClient(Java.create())),
+        patchingService =
+            LocalPatching(
+                PatchInstaller(folder.resolve("installs")),
+                DownloadClient(Java.create()),
+                ::downloadFolder,
+                ::storagePlaces,
+            ),
     )
 }
 

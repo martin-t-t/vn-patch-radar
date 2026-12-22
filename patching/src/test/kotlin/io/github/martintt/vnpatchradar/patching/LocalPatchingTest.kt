@@ -1,4 +1,4 @@
-package io.github.martintt.vnpatchradar.desktop
+package io.github.martintt.vnpatchradar.patching
 
 import io.github.martintt.vnpatchradar.core.download.DownloadClient
 import io.github.martintt.vnpatchradar.patcher.PatchInstaller
@@ -27,7 +27,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 
-class DesktopPatchingTest {
+class LocalPatchingTest {
     @get:Rule
     val temporary = TemporaryFolder()
 
@@ -35,7 +35,7 @@ class DesktopPatchingTest {
     private val downloads by lazy { (root / "Downloads").createDirectories() }
     private val game by lazy { (root / "game/data").createDirectories().parent }
     private val patching by lazy {
-        DesktopPatching(
+        LocalPatching(
             PatchInstaller(root / "installs"),
             DownloadClient(Java.create()),
             { downloads },
@@ -110,16 +110,6 @@ class DesktopPatchingTest {
             assertEquals("This device", listing.name)
             assertEquals(listOf("$downloads", "$root"), listing.entries.map { it.path })
         }
-
-    @Test
-    fun findsTheDownloadFolderOnLinux() {
-        val settings = root / "user-dirs.dirs"
-        assertEquals(null, linuxDownloadFolder(settings, Path.of("/home/me")))
-        settings.writeText(
-            "# comment\nXDG_DESKTOP_DIR=\"\$HOME/Bureau\"\nXDG_DOWNLOAD_DIR=\"\$HOME/T\u00e9l\u00e9chargements\"\n",
-        )
-        assertEquals(Path.of("/home/me/T\u00e9l\u00e9chargements"), linuxDownloadFolder(settings, Path.of("/home/me")))
-    }
 
     private fun problemOf(work: suspend () -> Unit) =
         assertFailsWith<PatchingException> { runBlocking { work() } }.problem

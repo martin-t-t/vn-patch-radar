@@ -36,15 +36,27 @@ fun isGameNativeExport(fileName: String): Boolean = storeOf(fileName) != null
  * It writes one file per installed game. The name is the title, with `_` for characters that file
  * names cannot have, and the content is an ID. This is not a documented format: it was read from
  * the source of GameNative 1.4.2.
+ *
+ * @param gameFolders where the games themselves are, on devices where patches can be installed.
  */
 class GameNativeDetector(
     private val folder: ExportFolder,
+    private val gameFolders: GameFolders? = null,
 ) : GameDetector {
     override suspend fun detectInstalledGames(): DetectionResult =
         when (val content = folder.read()) {
-            ExportFolderContent.NotChosen -> failed(DetectionProblem.FolderNotChosen)
-            ExportFolderContent.AccessLost -> failed(DetectionProblem.FolderAccessLost)
-            is ExportFolderContent.Files -> readGames(content.files)
+            ExportFolderContent.NotChosen -> {
+                failed(DetectionProblem.FolderNotChosen)
+            }
+
+            ExportFolderContent.AccessLost -> {
+                failed(DetectionProblem.FolderAccessLost)
+            }
+
+            is ExportFolderContent.Files -> {
+                val found = readGames(content.files)
+                found.copy(games = gameFolders?.addTo(found.games) ?: found.games)
+            }
         }
 
     private fun failed(problem: DetectionProblem) = DetectionResult(emptyList(), listOf(problem))

@@ -60,9 +60,13 @@ internal class DetailsActions(
     val openPatchLink: (Patch, String) -> Unit = { _, url -> openLink(url) },
     val checkDownload: () -> Unit = {},
     val dismissDownload: () -> Unit = {},
+    val allowFileAccess: () -> Unit = {},
 )
 
-/** @param focusOnShow moves the focus here, after which [onFocused] is called. */
+/**
+ * @param focusOnShow moves the focus here, after which [onFocused] is called.
+ * @param outOfReach why patches cannot be installed for this game, if that is so on a device where they can be.
+ */
 @Composable
 internal fun DetailsScreen(
     game: LibraryGame,
@@ -71,6 +75,7 @@ internal fun DetailsScreen(
     actions: DetailsActions,
     focusOnShow: Boolean,
     onFocused: () -> Unit,
+    outOfReach: FileAccess? = null,
 ) {
     val first = remember { FocusRequester() }
     if (focusOnShow) {
@@ -107,6 +112,7 @@ internal fun DetailsScreen(
         if (download != null && downloaded != null) {
             item(key = "download") { DownloadCard(download.patch, downloaded, actions, Modifier.focusRequester(offer)) }
         }
+        if (outOfReach != null) item(key = "out of reach") { OutOfReachCard(outOfReach, actions.allowFileAccess) }
         if (installed.isNotEmpty()) {
             item(key = "installed") { Heading("Installed (${installed.size})", Modifier.padding(top = 6.dp)) }
             items(installed, key = { "installed ${it.id}" }) { InstalledCard(it, actions) }
@@ -269,6 +275,48 @@ private fun DownloadCard(
         ActionButton("Yes, check it", actions.checkDownload, first, Palette.accent)
         ActionButton("No", actions.dismissDownload)
     }
+}
+
+/** Tells what to do so that patches can be installed. */
+@Composable
+private fun OutOfReachCard(
+    access: FileAccess,
+    onAllow: () -> Unit,
+) = Column(
+    verticalArrangement = Arrangement.spacedBy(8.dp),
+    modifier = Modifier.fillMaxWidth().background(Palette.raised, CornerShape).padding(14.dp),
+) {
+    Text(
+        if (access == FileAccess.MISSING) "Install patches with this app" else "Patches cannot be installed here",
+        style = Type.strong,
+        color = Palette.text,
+    )
+    Text(
+        when (access) {
+            FileAccess.MISSING -> {
+                "This works for games on an SD card or USB drive. Android has to allow it access to all files, but it " +
+                    "only uses the games of GameNative, your downloads and the folders you open."
+            }
+
+            FileAccess.ALLOWED -> {
+                "The folder of this game was not found. It has to be on an SD card or USB drive, because GameNative " +
+                    "keeps games on the internal storage private. If it is there, start it once in GameNative, then " +
+                    "scan again."
+            }
+
+            FileAccess.PRIVATE_GAMES -> {
+                "This edition of GameNative keeps its games private. The one from its GitHub page does not, for " +
+                    "games on an SD card or USB drive."
+            }
+
+            FileAccess.UNSUPPORTED -> {
+                "That needs Android 11 or newer."
+            }
+        },
+        style = Type.body,
+        color = Palette.muted,
+    )
+    if (access == FileAccess.MISSING) ActionButton("Allow access", onAllow, color = Palette.accent)
 }
 
 @Composable

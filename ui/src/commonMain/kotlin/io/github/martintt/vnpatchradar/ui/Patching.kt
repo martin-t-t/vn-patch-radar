@@ -226,7 +226,7 @@ internal fun messageFor(problem: PatchingException): String {
 
         PatchingProblem.BACKUP_DAMAGED -> {
             "The patch cannot be undone, because the backup of $detail is damaged. " +
-                "Steam can repair the game: open its properties and verify the installed files."
+                "Steam and GameNative can repair the game: look for “verify files” there."
         }
 
         PatchingProblem.BUSY -> {

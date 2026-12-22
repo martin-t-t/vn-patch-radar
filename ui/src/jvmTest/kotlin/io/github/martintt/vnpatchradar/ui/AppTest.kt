@@ -627,13 +627,52 @@ class AppTest {
         }
     }
 
+    @Test
+    fun tellsHowToMakePatchingPossible() {
+        fun check(
+            access: FileAccess,
+            text: String,
+            canAllow: Boolean = false,
+        ) = patchingApp(SMALL, setupWith(access)) {
+            tile("Gamma").performClick()
+            onNodeWithText(text, substring = true).assertIsDisplayed()
+            if (canAllow) {
+                onNodeWithText("Allow access").performClick()
+                assertEquals(listOf("access"), world.opened)
+            } else {
+                onNodeWithText("Allow access").assertDoesNotExist()
+            }
+        }
+        check(FileAccess.MISSING, "allow it access to all files", canAllow = true)
+        check(FileAccess.ALLOWED, "on an SD card or USB drive")
+        check(FileAccess.PRIVATE_GAMES, "keeps its games private")
+        check(FileAccess.UNSUPPORTED, "Android 11")
+    }
+
+    @Test
+    fun saysNothingAboutAccessWhereItIsNotNeeded() {
+        val texts = listOf("Install patches with this app", "Patches cannot be installed here")
+        patchingApp(SMALL, setupWith(FileAccess.ALLOWED)) {
+            tile("Beta").performClick()
+            texts.forEach { onNodeWithText(it).assertDoesNotExist() }
+            onNodeWithText("Install another patch").assertIsDisplayed()
+        }
+        patchingApp(SMALL) {
+            tile("Gamma").performClick()
+            texts.forEach { onNodeWithText(it).assertDoesNotExist() }
+        }
+    }
+
+    private fun setupWith(access: FileAccess) = GameNativeSetup({}, {}, access, { world.opened += "access" })
+
     private fun patchingApp(
         size: Size,
+        gameNative: GameNativeSetup? = null,
         test: ComposeUiTest.(FakePatching) -> Unit,
     ) {
         val patching = FakePatching()
         world.patching = patching
-        app(size) { test(patching) }
+        app(size, gameNative = gameNative) { test(patching) }
         world.patching = null
     }
 

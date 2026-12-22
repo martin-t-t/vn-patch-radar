@@ -7,6 +7,7 @@ import coil3.SingletonImageLoader
 import coil3.annotation.ExperimentalCoilApi
 import coil3.network.ktor3.KtorNetworkFetcherFactory
 import io.github.martintt.vnpatchradar.core.db.PatchRadarDatabase
+import io.github.martintt.vnpatchradar.core.download.DownloadClient
 import io.github.martintt.vnpatchradar.core.gamenative.GameNativeDetector
 import io.github.martintt.vnpatchradar.core.identify.VisualNovelIdentifier
 import io.github.martintt.vnpatchradar.core.match.DatabaseMatchStore
@@ -14,6 +15,9 @@ import io.github.martintt.vnpatchradar.core.settings.DatabaseSettingsStore
 import io.github.martintt.vnpatchradar.core.settings.vndbLanguage
 import io.github.martintt.vnpatchradar.core.vndb.VndbClient
 import io.github.martintt.vnpatchradar.core.vndb.VndbPatchSource
+import io.github.martintt.vnpatchradar.patcher.PatchInstaller
+import io.github.martintt.vnpatchradar.patching.GameNativeFolders
+import io.github.martintt.vnpatchradar.patching.LocalPatching
 import io.github.martintt.vnpatchradar.ui.AppModel
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.android.Android
@@ -25,25 +29,34 @@ import java.util.Locale
 /** Holds the model, so that it outlives the activity when the screen changes. */
 open class PatchRadarApplication : Application() {
     val folder by lazy { SharedFolder(this) }
+    internal val storage by lazy { DeviceStorage(this) }
 
     open val model: AppModel by lazy {
         val database = PatchRadarDatabase(AndroidSqliteDriver(PatchRadarDatabase.Schema, this, "data.db"))
         val vndb = VndbClient(Android.create())
         val locale = Locale.getDefault()
         AppModel(
-            detector = GameNativeDetector(folder),
+            detector = GameNativeDetector(folder, GameNativeFolders { storage.gameRoots() }),
             identify = VisualNovelIdentifier(vndb, database, dispatcher = Dispatchers.IO)::identify,
             searchVisualNovels = vndb::searchVisualNovels,
             matchStore = DatabaseMatchStore(database),
             patchSource = VndbPatchSource(vndb, database, dispatcher = Dispatchers.IO),
             settingsStore = DatabaseSettingsStore(database, vndbLanguage(locale.language, locale.country)),
             scope = CoroutineScope(SupervisorJob() + Dispatchers.Main),
+            patchingService =
+                LocalPatching(
+                    PatchInstaller(filesDir.toPath().resolve("installs")),
+                    DownloadClient(Android.create()),
+                    storage::downloads,
+                    storage::volumes,
+                ),
         )
     }
 
     @OptIn(ExperimentalCoilApi::class)
     override fun onCreate() {
         super.onCreate()
+        model.patching?.start()
         SingletonImageLoader.setSafe { context ->
             ImageLoader.Builder(context).components { add(KtorNetworkFetcherFactory(HttpClient(Android))) }.build()
         }

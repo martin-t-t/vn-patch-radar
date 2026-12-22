@@ -30,6 +30,10 @@ template that sends keyboard keys: arrows for the D-pad, Enter for A and Escape 
 2. Android asks to allow installing apps from this source. Allow it, then go back and install.
 3. Start the app on the upper screen. It explains how to connect GameNative.
 
+To install patches, the game has to be on an SD card or USB drive: in GameNative's settings, turn on “Write to external
+storage” before you install the game there. Then open the game in this app and choose “Allow access”. Android 11 or newer
+is needed, and the edition of GameNative from its GitHub page.
+
 The lower screen shows the patches of the game that is selected on the upper one. Move through the library with the
 D-pad, or touch a game. The controller always works on the upper screen: press A to open the patches there too. To keep
 the lower screen for something else, turn off **Use both screens** in the settings.

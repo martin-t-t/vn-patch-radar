@@ -1,4 +1,4 @@
-package io.github.martintt.vnpatchradar.desktop
+package io.github.martintt.vnpatchradar.patching
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -37,7 +37,8 @@ internal fun <T> newDownloads(
             val files = directory.listFiles().orEmpty()
             val names = files.map { it.name }.toSet()
             return files
-                .filter { it.extension.lowercase() in extensions && it.isFile }
+                // Android's own downloads are hidden until they are complete, and already have the final extension.
+                .filter { it.extension.lowercase() in extensions && it.isFile && !it.isHidden }
                 // Firefox makes an empty file with the final name first, and writes to another one next to it.
                 .filter { file -> file.length() > 0 && UNFINISHED.none { "${file.name}.$it" in names } }
                 .associateWith { Version(it.length(), it.lastModified()) }

@@ -1,8 +1,5 @@
-package io.github.martintt.vnpatchradar.desktop
+package io.github.martintt.vnpatchradar.patching
 
-import com.sun.jna.platform.win32.KnownFolders
-import com.sun.jna.platform.win32.Shell32Util
-import com.sun.jna.platform.win32.Win32Exception
 import io.github.martintt.vnpatchradar.core.download.DownloadClient
 import io.github.martintt.vnpatchradar.core.download.DownloadException
 import io.github.martintt.vnpatchradar.core.download.DownloadSource
@@ -26,21 +23,24 @@ import io.github.martintt.vnpatchradar.ui.UndoAnswer
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
-import java.io.IOException
 import java.nio.file.Path
+import java.nio.file.Paths
 import java.time.Instant
 import java.time.ZoneId
 import kotlin.coroutines.cancellation.CancellationException
-import kotlin.io.path.exists
 import kotlin.io.path.isDirectory
-import kotlin.io.path.readLines
 
-/** Lets the screens use the [PatchInstaller], and look for files on this computer. */
-internal class DesktopPatching(
+/**
+ * Lets the screens use the [PatchInstaller], and look for files on this device.
+ *
+ * @param downloads the folder where browsers save files.
+ * @param places other folders to start looking from, such as drives.
+ */
+class LocalPatching(
     private val installer: PatchInstaller,
     private val client: DownloadClient,
-    private val downloads: () -> Path = ::downloadFolder,
-    private val places: () -> List<Path> = ::storagePlaces,
+    private val downloads: () -> Path,
+    private val places: () -> List<Path>,
 ) : PatchingService {
     override suspend fun recover() = translating { installer.recover() }
 
@@ -54,7 +54,7 @@ internal class DesktopPatching(
     override suspend fun browse(folder: String?) =
         translating {
             withContext(Dispatchers.IO) {
-                if (folder == PLACES) listPlaces() else list(folder?.let(Path::of) ?: downloads())
+                if (folder == PLACES) listPlaces() else list(folder?.let(Paths::get) ?: downloads())
             }
         }
 
@@ -103,7 +103,7 @@ internal class DesktopPatching(
         file: String,
         gameFolder: String,
     ) = translating {
-        with(installer.suggest(Path.of(file), Path.of(gameFolder))) {
+        with(installer.suggest(Paths.get(file), Paths.get(gameFolder))) {
             PlaceSuggestion(PatchPlace(layout.archiveFolder, layout.gameFolder), isCertain, archiveFolders, gameFolders)
         }
     }
@@ -113,7 +113,7 @@ internal class DesktopPatching(
         gameFolder: String,
         place: PatchPlace,
     ) = translating {
-        val plan = installer.plan(Path.of(file), Path.of(gameFolder), Layout(place.archiveFolder, place.gameFolder))
+        val plan = installer.plan(Paths.get(file), Paths.get(gameFolder), Layout(place.archiveFolder, place.gameFolder))
         val (replaced, added) = plan.files.partition { it.replaces }
         PatchPreview(added.map { it.target }, replaced.map { it.target }, plan.skipped, plan)
     }
@@ -247,48 +247,4 @@ internal class DesktopPatching(
         /** The last two cannot be installed yet, but choosing one tells why. */
         val EXTENSIONS = setOf("zip", "7z", "rar", "exe")
     }
-}
-
-private val IS_WINDOWS = System.getProperty("os.name").startsWith("Windows")
-
-private fun downloadFolder(): Path {
-    val home = Path.of(System.getProperty("user.home"))
-    val folder =
-        if (IS_WINDOWS) {
-            try {
-                Shell32Util.getKnownFolderPath(KnownFolders.FOLDERID_Downloads)?.let(Path::of)
-            } catch (_: Win32Exception) {
-                null
-            }
-        } else {
-            val config = System.getenv("XDG_CONFIG_HOME")?.ifBlank { null }?.let(Path::of) ?: home.resolve(".config")
-            linuxDownloadFolder(config.resolve("user-dirs.dirs"), home)
-        }
-    return listOfNotNull(folder, home.resolve("Downloads")).firstOrNull { it.isDirectory() } ?: home
-}
-
-/** Its name depends on the language of the system. */
-internal fun linuxDownloadFolder(
-    settings: Path,
-    home: Path,
-): Path? {
-    val lines =
-        try {
-            if (settings.exists()) settings.readLines() else return null
-        } catch (_: IOException) {
-            return null
-        }
-    val value = lines.firstNotNullOfOrNull { Regex("""\s*XDG_DOWNLOAD_DIR="(.+)"\s*""").matchEntire(it) } ?: return null
-    return Path.of(value.groupValues[1].replace("\$HOME", home.toString()))
-}
-
-/** The home folder and all drives. On the Deck, SD cards are one or two levels below `/run/media`. */
-private fun storagePlaces(): List<Path> {
-    val media =
-        File("/run/media").takeUnless { IS_WINDOWS }?.listFiles().orEmpty().flatMap {
-            listOf(it) +
-                it.listFiles().orEmpty()
-        }
-    return listOf(Path.of(System.getProperty("user.home"))) +
-        (media.filter { it.isDirectory } + File.listRoots()).map { it.toPath() }
 }

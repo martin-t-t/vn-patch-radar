@@ -205,9 +205,12 @@ fun App(
                                 focusDetails = mode.showsFocus
                                 model.patching?.dismissDownload()
                             },
+                            allowFileAccess = { gameNative?.allowFileAccess?.invoke() },
                         ),
                         focusDetails,
                         onFocused = { focusDetails = false },
+                        outOfReach =
+                            gameNative?.fileAccess?.takeIf { model.patching != null && game.game.folder == null },
                     )
                 }
                 val matchActions =

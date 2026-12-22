@@ -22,11 +22,28 @@ import io.github.martintt.vnpatchradar.core.DetectionProblem
  * What the device offers to connect GameNative.
  *
  * @property openGameNative null when GameNative is not installed.
+ * @property fileAccess whether this app can get to the files of games, to install patches.
+ * @property allowFileAccess opens the system setting for that.
  */
 class GameNativeSetup(
     val chooseFolder: () -> Unit,
     val openGameNative: (() -> Unit)?,
+    val fileAccess: FileAccess = FileAccess.UNSUPPORTED,
+    val allowFileAccess: () -> Unit = {},
 )
+
+enum class FileAccess {
+    ALLOWED,
+
+    /** The user has not allowed it. */
+    MISSING,
+
+    /** This edition of GameNative keeps all games private, and could not read files from another app. */
+    PRIVATE_GAMES,
+
+    /** Android is too old. */
+    UNSUPPORTED,
+}
 
 private val FOLDER_PROBLEMS =
     setOf(DetectionProblem.FolderNotChosen, DetectionProblem.FolderAccessLost, DetectionProblem.FolderEmpty)
@@ -66,7 +83,7 @@ internal fun SetupScreen(
         "Choose a folder for Steam, then confirm with OK",
         "Make a new folder for it, for example “VN list”. Use the same one for GOG, Epic Games and Amazon.",
     )
-    Step(3, "Choose the same folder here", "This app only reads that folder, and nothing else.")
+    Step(3, "Choose the same folder here", "This app only reads the list from it.")
     FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         setup.openGameNative?.let { ActionButton("Open GameNative", it) }
         ActionButton("Choose the folder", setup.chooseFolder, color = Palette.accent)

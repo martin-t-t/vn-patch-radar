@@ -17,4 +17,4 @@ dependencyResolutionManagement {
 rootProject.name = "vn-patch-radar"
 enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
 
-include(":core", ":patcher", ":ui", ":androidApp", ":desktopApp")
+include(":core", ":patcher", ":ui", ":patching", ":androidApp", ":desktopApp")

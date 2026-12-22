@@ -46,6 +46,7 @@ android {
 }
 
 dependencies {
+    implementation(projects.patching)
     implementation(projects.ui)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.core)
@@ -58,5 +59,7 @@ dependencies {
     testImplementation(libs.kotlin.test.junit)
     androidTestImplementation(libs.androidx.test.runner)
     androidTestImplementation(libs.compose.ui.test.junit4)
+    androidTestImplementation(libs.commons.compress)
     androidTestImplementation(libs.kotlin.test.junit)
+    androidTestImplementation(libs.ktor.client.mock)
 }

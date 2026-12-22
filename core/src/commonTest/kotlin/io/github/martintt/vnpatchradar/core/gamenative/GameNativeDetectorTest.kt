@@ -59,7 +59,7 @@ class GameNativeDetectorTest {
     private fun check(
         content: ExportFolderContent,
         expected: DetectionResult,
-    ) = runTest { assertEquals(expected, GameNativeDetector { content }.detectInstalledGames()) }
+    ) = runTest { assertEquals(expected, GameNativeDetector({ content }).detectInstalledGames()) }
 
     private fun files(vararg files: Pair<String, String?>) =
         ExportFolderContent.Files(files.map { (name, content) -> ExportFile(name, content) })

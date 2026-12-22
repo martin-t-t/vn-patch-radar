@@ -2,4 +2,5 @@
 <resources>
     <string name="app_name">VN Patch Radar</string>
     <string name="no_folder_picker">This device has no app to choose a folder with.</string>
+    <string name="no_file_access_setting">Open the system settings and allow this app access to all files.</string>
 </resources>

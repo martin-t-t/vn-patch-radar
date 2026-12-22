@@ -24,7 +24,7 @@ jobs:
           - name: Lint
             tasks: ktlintCheck
           - name: Unit tests
-            tasks: :core:jvmTest :patcher:test :ui:jvmTest :desktopApp:test :androidApp:testDebugUnitTest
+            tasks: :core:jvmTest :patcher:test :patching:test :ui:jvmTest :desktopApp:test :androidApp:testDebugUnitTest
           - name: Android debug build
             tasks: :androidApp:assembleDebug
           - name: Linux desktop build
