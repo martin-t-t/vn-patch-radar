@@ -3,13 +3,13 @@ package io.github.martintt.vnpatchradar.core.identify
 import io.github.martintt.vnpatchradar.core.InstalledGame
 import io.github.martintt.vnpatchradar.core.Store
 import io.github.martintt.vnpatchradar.core.db.PatchRadarDatabase
+import io.github.martintt.vnpatchradar.core.isFresh
 import io.github.martintt.vnpatchradar.core.vndb.VndbClient
 import io.github.martintt.vnpatchradar.core.vndb.VndbException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.time.Clock
-import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
 
 /** Finds out which installed games are visual novels. Only Steam games can be looked up so far. */
@@ -29,8 +29,7 @@ class VisualNovelIdentifier(
                 games
                     .mapNotNull { it.steamId }
                     .distinct()
-                    // An age below zero means the device clock was changed.
-                    .filter { id -> known[id]?.let { now - it.fetchedAt !in Duration.ZERO..<MAX_AGE } ?: true }
+                    .filterNot { id -> known[id]?.fetchedAt?.isFresh(now, MAX_AGE) ?: false }
 
             var problem: VndbException? = null
             try {

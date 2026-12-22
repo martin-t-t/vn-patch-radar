@@ -1,0 +1,16 @@
+CREATE TABLE patchLookup (
+    visualNovelId TEXT NOT NULL PRIMARY KEY,
+    -- JSON list of patches; empty when VNDB lists none.
+    patches TEXT NOT NULL,
+    -- Milliseconds since the Unix epoch.
+    fetchedAt INTEGER NOT NULL
+);
+
+selectByVisualNovel:
+SELECT patches, fetchedAt
+FROM patchLookup
+WHERE visualNovelId = ?;
+
+upsert:
+INSERT OR REPLACE INTO patchLookup(visualNovelId, patches, fetchedAt)
+VALUES (?, ?, ?);

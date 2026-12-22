@@ -1,0 +1,269 @@
+{
+ "results": [
+  {
+   "extlinks": [
+    {
+     "label": "Official website",
+     "name": "website",
+     "url": "http://mirrormoon.org/projects/complete/fatestay-night/"
+    }
+   ],
+   "has_ero": true,
+   "id": "r428",
+   "languages": [
+    {
+     "lang": "en",
+     "mtl": false
+    }
+   ],
+   "notes": "Full English translation. The patch also includes the ability to add voices into the game, provided you have a copy of Realta Nua (PS2).",
+   "official": false,
+   "platforms": [
+    "win"
+   ],
+   "released": "2008-11-01",
+   "title": "Fate/Stay Night",
+   "vns": [
+    {
+     "aliases": [
+      "fsn",
+      "f/sn",
+      "フェイト／ステイナイト",
+      "Fate/stay night 20th anniversary edition",
+      "命运之夜"
+     ],
+     "id": "v11",
+     "olang": "ja",
+     "rtype": "complete",
+     "titles": [
+      {
+       "latin": null,
+       "title": "Fate/stay night"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "extlinks": [
+    {
+     "label": "Official website",
+     "name": "website",
+     "url": "https://fsn-trad.holofield.fr/patch"
+    }
+   ],
+   "has_ero": true,
+   "id": "r82211",
+   "languages": [
+    {
+     "lang": "fr",
+     "mtl": false
+    }
+   ],
+   "notes": "French patch for Fate/stay night [Réalta Nua] Ultimate Edition, translated from English (r85579) and verified with Japanese. \n\nContains Fate and UBW routes.",
+   "official": false,
+   "platforms": [
+    "win"
+   ],
+   "released": "2025-04-06",
+   "title": "Fate/stay night [Réalta Nua] - Ultimate Edition",
+   "vns": [
+    {
+     "aliases": [
+      "fsn",
+      "f/sn",
+      "フェイト／ステイナイト",
+      "Fate/stay night 20th anniversary edition",
+      "命运之夜"
+     ],
+     "id": "v11",
+     "olang": "ja",
+     "rtype": "partial",
+     "titles": [
+      {
+       "latin": null,
+       "title": "Fate/stay night"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "extlinks": [
+    {
+     "label": "Official website",
+     "name": "website",
+     "url": "https://fsn-trad.holofield.fr/patch"
+    }
+   ],
+   "has_ero": false,
+   "id": "r131328",
+   "languages": [
+    {
+     "lang": "fr",
+     "mtl": false
+    }
+   ],
+   "notes": "For the Steam version.",
+   "official": false,
+   "platforms": [
+    "win"
+   ],
+   "released": "2025-04-06",
+   "title": "Fate/stay night REMASTERED",
+   "vns": [
+    {
+     "aliases": [
+      "fsn",
+      "f/sn",
+      "フェイト／ステイナイト",
+      "Fate/stay night 20th anniversary edition",
+      "命运之夜"
+     ],
+     "id": "v11",
+     "olang": "ja",
+     "rtype": "partial",
+     "titles": [
+      {
+       "latin": null,
+       "title": "Fate/stay night"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "extlinks": [
+    {
+     "label": "Official website",
+     "name": "website",
+     "url": "https://rapidgator.net/file/61e4fd9996687c360ff3651eb23dc7e9/Fate_stay_night.rar.html"
+    }
+   ],
+   "has_ero": true,
+   "id": "r139010",
+   "languages": [
+    {
+     "lang": "ja",
+     "mtl": false
+    }
+   ],
+   "notes": "completely uncensored version (work with it you will still need to have VN)",
+   "official": false,
+   "platforms": [
+    "win"
+   ],
+   "released": "2023-01-28",
+   "title": "Fate/stay night",
+   "vns": [
+    {
+     "aliases": [
+      "fsn",
+      "f/sn",
+      "フェイト／ステイナイト",
+      "Fate/stay night 20th anniversary edition",
+      "命运之夜"
+     ],
+     "id": "v11",
+     "olang": "ja",
+     "rtype": "complete",
+     "titles": [
+      {
+       "latin": null,
+       "title": "Fate/stay night"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "extlinks": [
+    {
+     "label": "Official website",
+     "name": "website",
+     "url": "https://github.com/Take00C/FSN-Remastered-Restoration"
+    }
+   ],
+   "has_ero": true,
+   "id": "r167565",
+   "languages": [
+    {
+     "lang": "en",
+     "mtl": false
+    }
+   ],
+   "notes": "Restoration of 18+ scenes to Remastered. Requires Realta Nua Ultimate Edition v1.1.4 to set up. https://github.com/Take00C/FSN-Remastered-Restoration",
+   "official": false,
+   "platforms": [
+    "win"
+   ],
+   "released": "2026-10-08",
+   "title": "Fate/stay night REMASTERED: Cut Content Restoration",
+   "vns": [
+    {
+     "aliases": [
+      "fsn",
+      "f/sn",
+      "フェイト／ステイナイト",
+      "Fate/stay night 20th anniversary edition",
+      "命运之夜"
+     ],
+     "id": "v11",
+     "olang": "ja",
+     "rtype": "complete",
+     "titles": [
+      {
+       "latin": null,
+       "title": "Fate/stay night"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "extlinks": [
+    {
+     "label": "Official website",
+     "name": "website",
+     "url": "https://www.nexusmods.com/fatesstaynightremastered/mods/9"
+    }
+   ],
+   "has_ero": true,
+   "id": "r171653",
+   "languages": [
+    {
+     "lang": "en",
+     "mtl": false
+    }
+   ],
+   "notes": "This mod restores the six H scenes from the original Fate/stay night in Fate/stay night REMASTERED, with native Flowchart navigation and Gallery integration.\n\n[b]Main features[/b]\n\n- Restored H scenes: Replace the corresponding Remastered scenes, with native Flowchart navigation, Gallery integration, and stock CG and scene-achievement credit.\n- Artwork selection: Choose \"Original\" censored artwork, \"Bellandy\" decensored artwork, or \"Bishopcruz\" decensored artwork. Choose \"Off\" to play the original Remastered scenes.\n- Translation selection: Choose \"Remastered\", \"Mirror Moon\", or \"Hybrid\". Remastered and Mirror Moon retain Hybrid text for restored passages and dependent follow-up dialogue. Mirror Moon uses official English where no verified source match is available.\n- Optional violent CGs: Enable restored violence artwork independently of the H-scene setting, including Gallery and Flowchart previews.\n- Saber's name: Keep the selected translation's spelling, or use \"Artoria\" or \"Arturia\".\n- Soundtrack selection: Choose \"Remastered\", \"Original\", \"PS2\", or \"Remixed\". Missing PS2 or Remixed variants fall back to Original; tracks without an exact source match retain Remastered audio.\n- Text corrections: Includes 728 reviewed corrections to grammar, punctuation, spelling, and verb forms.\n\nAll content settings are saved and require a game restart to take effect. To use the original Remastered scenes and visuals, set both CG artwork and Violent CGs to Off.",
+   "official": false,
+   "platforms": [
+    "win"
+   ],
+   "released": "2026-08-16",
+   "title": "Fate stay night Remastered Restoration",
+   "vns": [
+    {
+     "aliases": [
+      "fsn",
+      "f/sn",
+      "フェイト／ステイナイト",
+      "Fate/stay night 20th anniversary edition",
+      "命运之夜"
+     ],
+     "id": "v11",
+     "olang": "ja",
+     "rtype": "complete",
+     "titles": [
+      {
+       "latin": null,
+       "title": "Fate/stay night"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "more": false
+}

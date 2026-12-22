@@ -1,0 +1,253 @@
+{
+ "results": [
+  {
+   "extlinks": [
+    {
+     "label": "Official website",
+     "name": "website",
+     "url": "https://web.archive.org/web/20140213145844/http://tlwiki.org/index.php?title=Grisaia_no_Kajitsu"
+    }
+   ],
+   "has_ero": true,
+   "id": "r20608",
+   "languages": [
+    {
+     "lang": "en",
+     "mtl": false
+    }
+   ],
+   "notes": "The download link to the patch has been taken down because of the official localization.",
+   "official": false,
+   "platforms": [
+    "win"
+   ],
+   "released": "2013-07-26",
+   "title": "Grisaia no Kajitsu - Le Fruit de la Grisaia",
+   "vns": [
+    {
+     "aliases": [
+      "グリカジ",
+      "gurikaji",
+      "Grikaji",
+      "Gray Scale",
+      "World's end",
+      "Le Fruit De La Grisaia",
+      "GNK"
+     ],
+     "id": "v5154",
+     "olang": "ja",
+     "rtype": "complete",
+     "titles": [
+      {
+       "latin": null,
+       "title": "The Fruit of Grisaia"
+      },
+      {
+       "latin": "Grisaia no Kajitsu -LE FRUIT DE LA GRISAIA-",
+       "title": "グリザイアの果実 -LE FRUIT DE LA GRISAIA-"
+      },
+      {
+       "latin": "Grisaia-ui Gwasil",
+       "title": "그리자이아의 과실"
+      },
+      {
+       "latin": "Plod Grisayi",
+       "title": "Плод Грисайи"
+      },
+      {
+       "latin": "Huise de Guoshi -LE FRUIT DE LA GRISAIA-",
+       "title": "灰色的果实 -LE FRUIT DE LA GRISAIA-"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "extlinks": [
+    {
+     "label": "Official website",
+     "name": "website",
+     "url": "https://web.archive.org/web/20170307053949/https://wordpress-imoutoworks.rhcloud.com/the-fruit-of-grisaia/"
+    }
+   ],
+   "has_ero": true,
+   "id": "r45153",
+   "languages": [
+    {
+     "lang": "en",
+     "mtl": false
+    }
+   ],
+   "notes": "Adds back adult content from the 18+ release (r37934) to the Steam version (r34972).\nBut because the restoration patch is basically a port of the 18+ release (r37934), the CG and the content from the ported Vita version, which are included in the Steam version (r34972), won't be included anymore after applying this patch. The content will be similar to the 18+ release (r37934).",
+   "official": false,
+   "platforms": [
+    "win"
+   ],
+   "released": "2016-02-23",
+   "title": "The Fruit of Grisaia Steam Restoration Patch",
+   "vns": [
+    {
+     "aliases": [
+      "グリカジ",
+      "gurikaji",
+      "Grikaji",
+      "Gray Scale",
+      "World's end",
+      "Le Fruit De La Grisaia",
+      "GNK"
+     ],
+     "id": "v5154",
+     "olang": "ja",
+     "rtype": "complete",
+     "titles": [
+      {
+       "latin": null,
+       "title": "The Fruit of Grisaia"
+      },
+      {
+       "latin": "Grisaia no Kajitsu -LE FRUIT DE LA GRISAIA-",
+       "title": "グリザイアの果実 -LE FRUIT DE LA GRISAIA-"
+      },
+      {
+       "latin": "Grisaia-ui Gwasil",
+       "title": "그리자이아의 과실"
+      },
+      {
+       "latin": "Plod Grisayi",
+       "title": "Плод Грисайи"
+      },
+      {
+       "latin": "Huise de Guoshi -LE FRUIT DE LA GRISAIA-",
+       "title": "灰色的果实 -LE FRUIT DE LA GRISAIA-"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "extlinks": [
+    {
+     "label": "Official website",
+     "name": "website",
+     "url": "https://www.reddit.com/r/vns/comments/zpzlpf/the_ultimate_fruit_of_grisaia_patches/"
+    }
+   ],
+   "has_ero": true,
+   "id": "r83746",
+   "languages": [
+    {
+     "lang": "en",
+     "mtl": false
+    }
+   ],
+   "notes": "With the help of trigger_segfault, we made a patch for the official English release of [url=/v5154]Grisaia no Kajitsu -Le Fruit de la Grisaia-[/url] that takes all the unique content from the [url=/r34972]Steam Edition[/url] and adds it to the [url=/r37934]Unrated Edition[/url] in both the story & the gallery.\n\nNotes:\n1. Saves from the [url=/r37934]Unrated Edition[/url] have a glitch that no matter what choice you make, you can't enter [url=/c576]Sachi's[/url] route; in its place it will always progress to [url=/c571]Michiru's[/url] route. Because of this you need to start a new game to be able to enter the correct routes. As a workaround, I added a 100% save that should unlock all galleries and other extras.\n\n2. About 5 UCGS couldn't be added to the story due to clashing with existing 18+ CG content, but they're unlocked in the gallery as the story progresses.\n\n3. All of the unrated translation, including the jokes, were not replaced.\n\n4. This patch is entirely open-source; the readme has a list of every file changed and where the changes are, so you can tailor it to your own personal preference.",
+   "official": false,
+   "platforms": [
+    "win"
+   ],
+   "released": "2021-10-09",
+   "title": "The Fruit of Grisaia - UCG patch",
+   "vns": [
+    {
+     "aliases": [
+      "グリカジ",
+      "gurikaji",
+      "Grikaji",
+      "Gray Scale",
+      "World's end",
+      "Le Fruit De La Grisaia",
+      "GNK"
+     ],
+     "id": "v5154",
+     "olang": "ja",
+     "rtype": "complete",
+     "titles": [
+      {
+       "latin": null,
+       "title": "The Fruit of Grisaia"
+      },
+      {
+       "latin": "Grisaia no Kajitsu -LE FRUIT DE LA GRISAIA-",
+       "title": "グリザイアの果実 -LE FRUIT DE LA GRISAIA-"
+      },
+      {
+       "latin": "Grisaia-ui Gwasil",
+       "title": "그리자이아의 과실"
+      },
+      {
+       "latin": "Plod Grisayi",
+       "title": "Плод Грисайи"
+      },
+      {
+       "latin": "Huise de Guoshi -LE FRUIT DE LA GRISAIA-",
+       "title": "灰色的果实 -LE FRUIT DE LA GRISAIA-"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "extlinks": [
+    {
+     "label": "Official website",
+     "name": "website",
+     "url": "https://www.reddit.com/r/vns/comments/zpzlpf/the_ultimate_fruit_of_grisaia_patches/"
+    }
+   ],
+   "has_ero": true,
+   "id": "r84358",
+   "languages": [
+    {
+     "lang": "en",
+     "mtl": false
+    }
+   ],
+   "notes": "With the help of trigger_segfault, we made a patch for the official English release of [url=/v5154]Grisaia no Kajitsu -Le Fruit de la Grisaia-[/url] that takes all the 18+ content from the [url=/r37934]Unrated Edition[/url] and adds it to the [url=/r34972]Steam Edition[/url] in both the story & the gallery.\n\nNotes:\n1. Using Saves from any other version when using this patch will cause a hard crash. As a workaround, I added a 100% save that unlocks all galleries and other extras.\n\n2. About 5 UCGS couldn't be added to the story due to clashing with existing 18+ CG content, but they're unlocked in the gallery as the story progresses.\n\n3. This patch includes all of the unrated translation, including the jokes.\n\n4. This patch is entirely open-source; the readme has a list of every file changed and where the changes are, so you can tailor it to your own personal preference.\n\n5. There is a glitch where some scenes can get stuck in a loop and I can't fix it due to the older CS2 engine used in the Steam release. As a workaround, save your game, exit to the main menu and then load that same file; this should force the game to continue as intended.",
+   "official": false,
+   "platforms": [
+    "win"
+   ],
+   "released": "2021-11-02",
+   "title": "The Fruit of Grisaia - HCG patch",
+   "vns": [
+    {
+     "aliases": [
+      "グリカジ",
+      "gurikaji",
+      "Grikaji",
+      "Gray Scale",
+      "World's end",
+      "Le Fruit De La Grisaia",
+      "GNK"
+     ],
+     "id": "v5154",
+     "olang": "ja",
+     "rtype": "complete",
+     "titles": [
+      {
+       "latin": null,
+       "title": "The Fruit of Grisaia"
+      },
+      {
+       "latin": "Grisaia no Kajitsu -LE FRUIT DE LA GRISAIA-",
+       "title": "グリザイアの果実 -LE FRUIT DE LA GRISAIA-"
+      },
+      {
+       "latin": "Grisaia-ui Gwasil",
+       "title": "그리자이아의 과실"
+      },
+      {
+       "latin": "Plod Grisayi",
+       "title": "Плод Грисайи"
+      },
+      {
+       "latin": "Huise de Guoshi -LE FRUIT DE LA GRISAIA-",
+       "title": "灰色的果实 -LE FRUIT DE LA GRISAIA-"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "more": false
+}

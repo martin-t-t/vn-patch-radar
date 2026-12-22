@@ -1,0 +1,1960 @@
+{
+ "results": [
+  {
+   "extlinks": [
+    {
+     "label": "Official website",
+     "name": "website",
+     "url": "https://clannad.vnkeyfc.com/"
+    }
+   ],
+   "has_ero": false,
+   "id": "r4784",
+   "languages": [
+    {
+     "lang": "vi",
+     "mtl": false
+    }
+   ],
+   "notes": "Vietnamese complete patch for HD Edition.",
+   "official": false,
+   "platforms": [
+    "win"
+   ],
+   "released": "2021-10-06",
+   "title": "Clannad - Steam Edition",
+   "vns": [
+    {
+     "aliases": [
+      "クラナド",
+      "团子大家族"
+     ],
+     "id": "v4",
+     "olang": "ja",
+     "rtype": "complete",
+     "titles": [
+      {
+       "latin": null,
+       "title": "CLANNAD"
+      },
+      {
+       "latin": null,
+       "title": "CLANNAD"
+      },
+      {
+       "latin": "CLANNAD",
+       "title": "클라나드"
+      },
+      {
+       "latin": null,
+       "title": "CLANNAD"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "extlinks": [
+    {
+     "label": "Official website",
+     "name": "website",
+     "url": "http://www.baka-tsuki.org/project/index.php?title=CLANNAD_%7EVietnamese%7E"
+    }
+   ],
+   "has_ero": false,
+   "id": "r5587",
+   "languages": [
+    {
+     "lang": "vi",
+     "mtl": false
+    }
+   ],
+   "notes": null,
+   "official": false,
+   "platforms": [
+    "win"
+   ],
+   "released": "2009-12-24",
+   "title": "Clannad ~tease patch~",
+   "vns": [
+    {
+     "aliases": [
+      "クラナド",
+      "团子大家族"
+     ],
+     "id": "v4",
+     "olang": "ja",
+     "rtype": "trial",
+     "titles": [
+      {
+       "latin": null,
+       "title": "CLANNAD"
+      },
+      {
+       "latin": null,
+       "title": "CLANNAD"
+      },
+      {
+       "latin": "CLANNAD",
+       "title": "클라나드"
+      },
+      {
+       "latin": null,
+       "title": "CLANNAD"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "extlinks": [
+    {
+     "label": "Official website",
+     "name": "website",
+     "url": "http://web.archive.org/web/20090117021556/http://bbs.duowan.com/thread-13316899-1-1.html"
+    }
+   ],
+   "has_ero": false,
+   "id": "r9435",
+   "languages": [
+    {
+     "lang": "zh-Hans",
+     "mtl": false
+    }
+   ],
+   "notes": "Based on r117947, ported by CG汉化组.",
+   "official": false,
+   "platforms": [
+    "psp"
+   ],
+   "released": "2008-12-31",
+   "title": "CLANNAD",
+   "vns": [
+    {
+     "aliases": [
+      "クラナド",
+      "团子大家族"
+     ],
+     "id": "v4",
+     "olang": "ja",
+     "rtype": "complete",
+     "titles": [
+      {
+       "latin": null,
+       "title": "CLANNAD"
+      },
+      {
+       "latin": null,
+       "title": "CLANNAD"
+      },
+      {
+       "latin": "CLANNAD",
+       "title": "클라나드"
+      },
+      {
+       "latin": null,
+       "title": "CLANNAD"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "extlinks": [
+    {
+     "label": "Official website",
+     "name": "website",
+     "url": "https://web.archive.org/web/20190314215003/http://blog.keysf.com/2013/08/clannad-parche-al-espanol-por-key.html"
+    }
+   ],
+   "has_ero": false,
+   "id": "r13119",
+   "languages": [
+    {
+     "lang": "es",
+     "mtl": false
+    }
+   ],
+   "notes": "This patch is only compatible with 2008 Full Voice version.\n\nPatch translates the whole game except for \"After Story\".",
+   "official": false,
+   "platforms": [
+    "win"
+   ],
+   "released": "2013-08-20",
+   "title": "Clannad",
+   "vns": [
+    {
+     "aliases": [
+      "クラナド",
+      "团子大家族"
+     ],
+     "id": "v4",
+     "olang": "ja",
+     "rtype": "partial",
+     "titles": [
+      {
+       "latin": null,
+       "title": "CLANNAD"
+      },
+      {
+       "latin": null,
+       "title": "CLANNAD"
+      },
+      {
+       "latin": "CLANNAD",
+       "title": "클라나드"
+      },
+      {
+       "latin": null,
+       "title": "CLANNAD"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "extlinks": [
+    {
+     "label": "Official website",
+     "name": "website",
+     "url": "https://web.archive.org/web/20130625225116/http://clannad.game-maps.net/download.php"
+    }
+   ],
+   "has_ero": false,
+   "id": "r21446",
+   "languages": [
+    {
+     "lang": "en",
+     "mtl": false
+    }
+   ],
+   "notes": "Unpolished patches.\nAvailable in Original and Full Voice versions.",
+   "official": false,
+   "platforms": [
+    "win"
+   ],
+   "released": "2012-06-07",
+   "title": "Clannad",
+   "vns": [
+    {
+     "aliases": [
+      "クラナド",
+      "团子大家族"
+     ],
+     "id": "v4",
+     "olang": "ja",
+     "rtype": "partial",
+     "titles": [
+      {
+       "latin": null,
+       "title": "CLANNAD"
+      },
+      {
+       "latin": null,
+       "title": "CLANNAD"
+      },
+      {
+       "latin": "CLANNAD",
+       "title": "클라나드"
+      },
+      {
+       "latin": null,
+       "title": "CLANNAD"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "extlinks": [
+    {
+     "label": "Official website",
+     "name": "website",
+     "url": "https://web.archive.org/web/20161208193023/http://enthusiasts-ts.ru/load/polyj_patch_2004_ver_00/1-1-0-7"
+    }
+   ],
+   "has_ero": false,
+   "id": "r21520",
+   "languages": [
+    {
+     "lang": "ru",
+     "mtl": false
+    }
+   ],
+   "notes": "Patch for version 2004 year.\nПатч для версии 2004 года.",
+   "official": false,
+   "platforms": [
+    "win"
+   ],
+   "released": "2012-06-25",
+   "title": "Clannad",
+   "vns": [
+    {
+     "aliases": [
+      "クラナド",
+      "团子大家族"
+     ],
+     "id": "v4",
+     "olang": "ja",
+     "rtype": "complete",
+     "titles": [
+      {
+       "latin": null,
+       "title": "CLANNAD"
+      },
+      {
+       "latin": null,
+       "title": "CLANNAD"
+      },
+      {
+       "latin": "CLANNAD",
+       "title": "클라나드"
+      },
+      {
+       "latin": null,
+       "title": "CLANNAD"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "extlinks": [
+    {
+     "label": "Official website",
+     "name": "website",
+     "url": "https://visual-novel-chart.ru/chart/clannad"
+    }
+   ],
+   "has_ero": false,
+   "id": "r25238",
+   "languages": [
+    {
+     "lang": "ru",
+     "mtl": false
+    }
+   ],
+   "notes": "Patch for version 2008 year.\nПатч для версии 2008 года.",
+   "official": false,
+   "platforms": [
+    "win"
+   ],
+   "released": "2014-01-07",
+   "title": "Clannad Full Voice",
+   "vns": [
+    {
+     "aliases": [
+      "クラナド",
+      "团子大家族"
+     ],
+     "id": "v4",
+     "olang": "ja",
+     "rtype": "complete",
+     "titles": [
+      {
+       "latin": null,
+       "title": "CLANNAD"
+      },
+      {
+       "latin": null,
+       "title": "CLANNAD"
+      },
+      {
+       "latin": "CLANNAD",
+       "title": "클라나드"
+      },
+      {
+       "latin": null,
+       "title": "CLANNAD"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "extlinks": [
+    {
+     "label": "Official website",
+     "name": "website",
+     "url": "https://tieba.baidu.com/p/550895885"
+    }
+   ],
+   "has_ero": false,
+   "id": "r27166",
+   "languages": [
+    {
+     "lang": "zh-Hans",
+     "mtl": false
+    }
+   ],
+   "notes": "Based on r117947, published by pzcchina2000.\n\nStaff: https://blog.kagami.moe/post/982",
+   "official": false,
+   "platforms": [
+    "win"
+   ],
+   "released": "2009-03-12",
+   "title": "CLANNAD FULLVOICE",
+   "vns": [
+    {
+     "aliases": [
+      "クラナド",
+      "团子大家族"
+     ],
+     "id": "v4",
+     "olang": "ja",
+     "rtype": "complete",
+     "titles": [
+      {
+       "latin": null,
+       "title": "CLANNAD"
+      },
+      {
+       "latin": null,
+       "title": "CLANNAD"
+      },
+      {
+       "latin": "CLANNAD",
+       "title": "클라나드"
+      },
+      {
+       "latin": null,
+       "title": "CLANNAD"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "extlinks": [
+    {
+     "label": "Official website",
+     "name": "website",
+     "url": "http://gosita.altervista.org/?id=clannad_g"
+    }
+   ],
+   "has_ero": false,
+   "id": "r30397",
+   "languages": [
+    {
+     "lang": "it",
+     "mtl": false
+    }
+   ],
+   "notes": null,
+   "official": false,
+   "platforms": [
+    "win"
+   ],
+   "released": "2019-09-14",
+   "title": "Clannad Full Voice",
+   "vns": [
+    {
+     "aliases": [
+      "クラナド",
+      "团子大家族"
+     ],
+     "id": "v4",
+     "olang": "ja",
+     "rtype": "complete",
+     "titles": [
+      {
+       "latin": null,
+       "title": "CLANNAD"
+      },
+      {
+       "latin": null,
+       "title": "CLANNAD"
+      },
+      {
+       "latin": "CLANNAD",
+       "title": "클라나드"
+      },
+      {
+       "latin": null,
+       "title": "CLANNAD"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "extlinks": [
+    {
+     "label": "Official website",
+     "name": "website",
+     "url": "http://www.baka-tsuki.org/project/index.php?title=CLANNAD_%7EVietnamese%7E"
+    }
+   ],
+   "has_ero": false,
+   "id": "r31544",
+   "languages": [
+    {
+     "lang": "vi",
+     "mtl": false
+    }
+   ],
+   "notes": null,
+   "official": false,
+   "platforms": [
+    "win"
+   ],
+   "released": "2010-10-26",
+   "title": "Clannad",
+   "vns": [
+    {
+     "aliases": [
+      "クラナド",
+      "团子大家族"
+     ],
+     "id": "v4",
+     "olang": "ja",
+     "rtype": "partial",
+     "titles": [
+      {
+       "latin": null,
+       "title": "CLANNAD"
+      },
+      {
+       "latin": null,
+       "title": "CLANNAD"
+      },
+      {
+       "latin": "CLANNAD",
+       "title": "클라나드"
+      },
+      {
+       "latin": null,
+       "title": "CLANNAD"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "extlinks": [
+    {
+     "label": "Official website",
+     "name": "website",
+     "url": "https://www.facebook.com/extreme.vns"
+    }
+   ],
+   "has_ero": false,
+   "id": "r35593",
+   "languages": [
+    {
+     "lang": "pt-br",
+     "mtl": false
+    }
+   ],
+   "notes": "Initial patch containing the first five days of the game translated in portuguese.",
+   "official": false,
+   "platforms": [
+    "win"
+   ],
+   "released": "2014-11-21",
+   "title": "Clannad Full Voice (PT-BR Patch v1.0)",
+   "vns": [
+    {
+     "aliases": [
+      "クラナド",
+      "团子大家族"
+     ],
+     "id": "v4",
+     "olang": "ja",
+     "rtype": "partial",
+     "titles": [
+      {
+       "latin": null,
+       "title": "CLANNAD"
+      },
+      {
+       "latin": null,
+       "title": "CLANNAD"
+      },
+      {
+       "latin": "CLANNAD",
+       "title": "클라나드"
+      },
+      {
+       "latin": null,
+       "title": "CLANNAD"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "extlinks": [
+    {
+     "label": "Official website",
+     "name": "website",
+     "url": "http://cafe.daum.net/Kanons"
+    }
+   ],
+   "has_ero": false,
+   "id": "r64841",
+   "languages": [
+    {
+     "lang": "ko",
+     "mtl": false
+    }
+   ],
+   "notes": "Source: https://blog.naver.com/cwy1111/100205620047",
+   "official": false,
+   "platforms": [
+    "win"
+   ],
+   "released": "2014-01-15",
+   "title": "Clannad Full Voice",
+   "vns": [
+    {
+     "aliases": [
+      "クラナド",
+      "团子大家族"
+     ],
+     "id": "v4",
+     "olang": "ja",
+     "rtype": "complete",
+     "titles": [
+      {
+       "latin": null,
+       "title": "CLANNAD"
+      },
+      {
+       "latin": null,
+       "title": "CLANNAD"
+      },
+      {
+       "latin": "CLANNAD",
+       "title": "클라나드"
+      },
+      {
+       "latin": null,
+       "title": "CLANNAD"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "extlinks": [
+    {
+     "label": "Official website",
+     "name": "website",
+     "url": "https://79jwh.tistory.com/1173"
+    }
+   ],
+   "has_ero": false,
+   "id": "r64849",
+   "languages": [
+    {
+     "lang": "ko",
+     "mtl": false
+    }
+   ],
+   "notes": null,
+   "official": false,
+   "platforms": [
+    "win"
+   ],
+   "released": "2020-03-10",
+   "title": "Clannad - Memorial Edition",
+   "vns": [
+    {
+     "aliases": [
+      "クラナド",
+      "团子大家族"
+     ],
+     "id": "v4",
+     "olang": "ja",
+     "rtype": "partial",
+     "titles": [
+      {
+       "latin": null,
+       "title": "CLANNAD"
+      },
+      {
+       "latin": null,
+       "title": "CLANNAD"
+      },
+      {
+       "latin": "CLANNAD",
+       "title": "클라나드"
+      },
+      {
+       "latin": null,
+       "title": "CLANNAD"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "extlinks": [
+    {
+     "label": "Official website",
+     "name": "website",
+     "url": "https://polishroute.pl/"
+    }
+   ],
+   "has_ero": false,
+   "id": "r70500",
+   "languages": [
+    {
+     "lang": "pl",
+     "mtl": false
+    }
+   ],
+   "notes": "TL progress as of November 2026:\nCommon route: 100%\nFuko: 100%\nTomoyo: 100%\nRyou/Kyou: 100%\nKotomi: 95,16%\nYukine: 88%\nNagisa + After Story: 60,78%\nSide plots: 75%\nDangopedia: 45.45%\nSummarized: 86.44%",
+   "official": false,
+   "platforms": [
+    "win"
+   ],
+   "released": "TBA",
+   "title": "Clannad - Steam Edition",
+   "vns": [
+    {
+     "aliases": [
+      "クラナド",
+      "团子大家族"
+     ],
+     "id": "v4",
+     "olang": "ja",
+     "rtype": "complete",
+     "titles": [
+      {
+       "latin": null,
+       "title": "CLANNAD"
+      },
+      {
+       "latin": null,
+       "title": "CLANNAD"
+      },
+      {
+       "latin": "CLANNAD",
+       "title": "클라나드"
+      },
+      {
+       "latin": null,
+       "title": "CLANNAD"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "extlinks": [
+    {
+     "label": "Official website",
+     "name": "website",
+     "url": "https://mega.nz/file/Cv4RUJZb#xq7K9dlztAfcQYm1JzkjZcyE-YWIgqHmOPGeuj7AeU4"
+    }
+   ],
+   "has_ero": false,
+   "id": "r71147",
+   "languages": [
+    {
+     "lang": "en",
+     "mtl": false
+    }
+   ],
+   "notes": "Replaces the remastered music from the steam release of Clannad with the original soundtrack\n\n[raw]v1.1[/raw] Changes\nFixed the looping issue.\n\nNote: This patch only applies to the English version of the Steam release. The Chinese version already contains the original soundtrack. The included config file with the patch also doesn't apply to the Chinese version.",
+   "official": false,
+   "platforms": [
+    "win"
+   ],
+   "released": "2020-04-24",
+   "title": "Clannad - Original Soundtrack Restoration Patch",
+   "vns": [
+    {
+     "aliases": [
+      "クラナド",
+      "团子大家族"
+     ],
+     "id": "v4",
+     "olang": "ja",
+     "rtype": "complete",
+     "titles": [
+      {
+       "latin": null,
+       "title": "CLANNAD"
+      },
+      {
+       "latin": null,
+       "title": "CLANNAD"
+      },
+      {
+       "latin": "CLANNAD",
+       "title": "클라나드"
+      },
+      {
+       "latin": null,
+       "title": "CLANNAD"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "extlinks": [
+    {
+     "label": "Official website",
+     "name": "website",
+     "url": "https://vk.com/topic-73391729_40900457"
+    }
+   ],
+   "has_ero": false,
+   "id": "r71682",
+   "languages": [
+    {
+     "lang": "ru",
+     "mtl": false
+    }
+   ],
+   "notes": "Patch for https://vndb.org/r66916. The translation is new (Does not correspond to the translation of 2012).",
+   "official": false,
+   "platforms": [
+    "win"
+   ],
+   "released": "2020-05-11",
+   "title": "Clannad - Steam Edition",
+   "vns": [
+    {
+     "aliases": [
+      "クラナド",
+      "团子大家族"
+     ],
+     "id": "v4",
+     "olang": "ja",
+     "rtype": "complete",
+     "titles": [
+      {
+       "latin": null,
+       "title": "CLANNAD"
+      },
+      {
+       "latin": null,
+       "title": "CLANNAD"
+      },
+      {
+       "latin": "CLANNAD",
+       "title": "클라나드"
+      },
+      {
+       "latin": null,
+       "title": "CLANNAD"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "extlinks": [
+    {
+     "label": "Official website",
+     "name": "website",
+     "url": "https://gall.dcinside.com/visualarts/13638"
+    }
+   ],
+   "has_ero": false,
+   "id": "r75470",
+   "languages": [
+    {
+     "lang": "ko",
+     "mtl": false
+    }
+   ],
+   "notes": "Unofficial Korean patch for CLANNAD HD released on Steam based on the translation by Korean Key United.",
+   "official": false,
+   "platforms": [
+    "win"
+   ],
+   "released": "2020-10-14",
+   "title": "Clannad - Steam Edition",
+   "vns": [
+    {
+     "aliases": [
+      "クラナド",
+      "团子大家族"
+     ],
+     "id": "v4",
+     "olang": "ja",
+     "rtype": "complete",
+     "titles": [
+      {
+       "latin": null,
+       "title": "CLANNAD"
+      },
+      {
+       "latin": null,
+       "title": "CLANNAD"
+      },
+      {
+       "latin": "CLANNAD",
+       "title": "클라나드"
+      },
+      {
+       "latin": null,
+       "title": "CLANNAD"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "extlinks": [
+    {
+     "label": "Official website",
+     "name": "website",
+     "url": "https://steamcommunity.com/sharedfiles/filedetails/?id=2213979247"
+    }
+   ],
+   "has_ero": false,
+   "id": "r76829",
+   "languages": [
+    {
+     "lang": "ja",
+     "mtl": false
+    }
+   ],
+   "notes": "Patch for the [url=/r66916]Steam version[/url].",
+   "official": false,
+   "platforms": [
+    "win"
+   ],
+   "released": "2020-09-20",
+   "title": "Clannad - Unofficial Japanese Localization Patch",
+   "vns": [
+    {
+     "aliases": [
+      "クラナド",
+      "团子大家族"
+     ],
+     "id": "v4",
+     "olang": "ja",
+     "rtype": "complete",
+     "titles": [
+      {
+       "latin": null,
+       "title": "CLANNAD"
+      },
+      {
+       "latin": null,
+       "title": "CLANNAD"
+      },
+      {
+       "latin": "CLANNAD",
+       "title": "클라나드"
+      },
+      {
+       "latin": null,
+       "title": "CLANNAD"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "extlinks": [
+    {
+     "label": "Official website",
+     "name": "website",
+     "url": "https://web.archive.org/web/20220527155414/https://zeroforcetranslations.wordpress.com/"
+    }
+   ],
+   "has_ero": false,
+   "id": "r82218",
+   "languages": [
+    {
+     "lang": "pt-br",
+     "mtl": false
+    }
+   ],
+   "notes": null,
+   "official": false,
+   "platforms": [
+    "win"
+   ],
+   "released": "2021-08-15",
+   "title": "Clannad Full Voice",
+   "vns": [
+    {
+     "aliases": [
+      "クラナド",
+      "团子大家族"
+     ],
+     "id": "v4",
+     "olang": "ja",
+     "rtype": "complete",
+     "titles": [
+      {
+       "latin": null,
+       "title": "CLANNAD"
+      },
+      {
+       "latin": null,
+       "title": "CLANNAD"
+      },
+      {
+       "latin": "CLANNAD",
+       "title": "클라나드"
+      },
+      {
+       "latin": null,
+       "title": "CLANNAD"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "extlinks": [
+    {
+     "label": "Official website",
+     "name": "website",
+     "url": "https://www.zoneofgames.ru/games/clannad/files/7051.html"
+    }
+   ],
+   "has_ero": false,
+   "id": "r86843",
+   "languages": [
+    {
+     "lang": "ru",
+     "mtl": false
+    }
+   ],
+   "notes": "Russian translation patch for Clannad on Vita.",
+   "official": false,
+   "platforms": [
+    "psv"
+   ],
+   "released": "2020-06-04",
+   "title": "Clannad",
+   "vns": [
+    {
+     "aliases": [
+      "クラナド",
+      "团子大家族"
+     ],
+     "id": "v4",
+     "olang": "ja",
+     "rtype": "complete",
+     "titles": [
+      {
+       "latin": null,
+       "title": "CLANNAD"
+      },
+      {
+       "latin": null,
+       "title": "CLANNAD"
+      },
+      {
+       "latin": "CLANNAD",
+       "title": "클라나드"
+      },
+      {
+       "latin": null,
+       "title": "CLANNAD"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "extlinks": [
+    {
+     "label": "Official website",
+     "name": "website",
+     "url": "https://gbatemp.net/threads/release-clannad-ps-vita-english-version.615639/"
+    }
+   ],
+   "has_ero": false,
+   "id": "r104131",
+   "languages": [
+    {
+     "lang": "en",
+     "mtl": false
+    }
+   ],
+   "notes": "Dangopedia added to game's manual",
+   "official": false,
+   "platforms": [
+    "psv"
+   ],
+   "released": "2023-02-25",
+   "title": "CLANNAD",
+   "vns": [
+    {
+     "aliases": [
+      "クラナド",
+      "团子大家族"
+     ],
+     "id": "v4",
+     "olang": "ja",
+     "rtype": "complete",
+     "titles": [
+      {
+       "latin": null,
+       "title": "CLANNAD"
+      },
+      {
+       "latin": null,
+       "title": "CLANNAD"
+      },
+      {
+       "latin": "CLANNAD",
+       "title": "클라나드"
+      },
+      {
+       "latin": null,
+       "title": "CLANNAD"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "extlinks": [
+    {
+     "label": "Official website",
+     "name": "website",
+     "url": "https://github.com/luudanmatcuoi-vn/CLANNAD_android_viethoa"
+    }
+   ],
+   "has_ero": false,
+   "id": "r109579",
+   "languages": [
+    {
+     "lang": "vi",
+     "mtl": false
+    }
+   ],
+   "notes": "Vietnamese patch for Full Voice Edition, mod for playing on android only. Translation took from r4784 by [url=/p5862]Vietnam Key FanClub[/url].\n(Requires rlvm, so it's not a real android port)",
+   "official": false,
+   "platforms": [
+    "and"
+   ],
+   "released": "2023-07-02",
+   "title": "CLANNAD",
+   "vns": [
+    {
+     "aliases": [
+      "クラナド",
+      "团子大家族"
+     ],
+     "id": "v4",
+     "olang": "ja",
+     "rtype": "complete",
+     "titles": [
+      {
+       "latin": null,
+       "title": "CLANNAD"
+      },
+      {
+       "latin": null,
+       "title": "CLANNAD"
+      },
+      {
+       "latin": "CLANNAD",
+       "title": "클라나드"
+      },
+      {
+       "latin": null,
+       "title": "CLANNAD"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "extlinks": [
+    {
+     "label": "Official website",
+     "name": "website",
+     "url": "https://tieba.baidu.com/p/7868680382"
+    }
+   ],
+   "has_ero": false,
+   "id": "r113484",
+   "languages": [
+    {
+     "lang": "zh-Hans",
+     "mtl": false
+    }
+   ],
+   "notes": "Published by hackqiang, localized texts and partial CGs (v0.3).",
+   "official": false,
+   "platforms": [
+    "psv"
+   ],
+   "released": "2022-06-08",
+   "title": "CLANNAD",
+   "vns": [
+    {
+     "aliases": [
+      "クラナド",
+      "团子大家族"
+     ],
+     "id": "v4",
+     "olang": "ja",
+     "rtype": "partial",
+     "titles": [
+      {
+       "latin": null,
+       "title": "CLANNAD"
+      },
+      {
+       "latin": null,
+       "title": "CLANNAD"
+      },
+      {
+       "latin": "CLANNAD",
+       "title": "클라나드"
+      },
+      {
+       "latin": null,
+       "title": "CLANNAD"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "extlinks": [
+    {
+     "label": "Official website",
+     "name": "website",
+     "url": "http://web.archive.org/web/20071227084420/http://www.kamikey.com:80/viewthread.php?tid=337&extra=page%3D1"
+    }
+   ],
+   "has_ero": false,
+   "id": "r117943",
+   "languages": [
+    {
+     "lang": "zh-Hans",
+     "mtl": false
+    }
+   ],
+   "notes": "Published by 光坂高校中文部, including Kotomi route, voice ported from r301 (translated parts only).\n\nAlternate link: [url=https://tieba.baidu.com/p/302962174]Tieba[/url]",
+   "official": false,
+   "platforms": [
+    "win"
+   ],
+   "released": "2007-12-24",
+   "title": "Clannad After Story - Complete Translation Patch",
+   "vns": [
+    {
+     "aliases": [
+      "クラナド",
+      "团子大家族"
+     ],
+     "id": "v4",
+     "olang": "ja",
+     "rtype": "partial",
+     "titles": [
+      {
+       "latin": null,
+       "title": "CLANNAD"
+      },
+      {
+       "latin": null,
+       "title": "CLANNAD"
+      },
+      {
+       "latin": "CLANNAD",
+       "title": "클라나드"
+      },
+      {
+       "latin": null,
+       "title": "CLANNAD"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "extlinks": [
+    {
+     "label": "Official website",
+     "name": "website",
+     "url": "https://www.keyfc.com/bbs/showtopic-16586.aspx"
+    }
+   ],
+   "has_ero": false,
+   "id": "r117946",
+   "languages": [
+    {
+     "lang": "zh-Hans",
+     "mtl": false
+    }
+   ],
+   "notes": "Excluding Kotomi route and After Story.",
+   "official": false,
+   "platforms": [
+    "win"
+   ],
+   "released": "2006-10-13",
+   "title": "CLANNAD - Simplified Chinese Translation Patch Version IV",
+   "vns": [
+    {
+     "aliases": [
+      "クラナド",
+      "团子大家族"
+     ],
+     "id": "v4",
+     "olang": "ja",
+     "rtype": "partial",
+     "titles": [
+      {
+       "latin": null,
+       "title": "CLANNAD"
+      },
+      {
+       "latin": null,
+       "title": "CLANNAD"
+      },
+      {
+       "latin": "CLANNAD",
+       "title": "클라나드"
+      },
+      {
+       "latin": null,
+       "title": "CLANNAD"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "extlinks": [
+    {
+     "label": "Official website",
+     "name": "website",
+     "url": "https://tieba.baidu.com/p/477949365"
+    }
+   ],
+   "has_ero": false,
+   "id": "r117947",
+   "languages": [
+    {
+     "lang": "zh-Hans",
+     "mtl": false
+    }
+   ],
+   "notes": "Based on r117946 & r117943, made by dwing.",
+   "official": false,
+   "platforms": [
+    "win"
+   ],
+   "released": "2008-09-14",
+   "title": "CLANNAD",
+   "vns": [
+    {
+     "aliases": [
+      "クラナド",
+      "团子大家族"
+     ],
+     "id": "v4",
+     "olang": "ja",
+     "rtype": "complete",
+     "titles": [
+      {
+       "latin": null,
+       "title": "CLANNAD"
+      },
+      {
+       "latin": null,
+       "title": "CLANNAD"
+      },
+      {
+       "latin": "CLANNAD",
+       "title": "클라나드"
+      },
+      {
+       "latin": null,
+       "title": "CLANNAD"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "extlinks": [
+    {
+     "label": "Official website",
+     "name": "website",
+     "url": "https://github.com/FrederikaBern/clannad-italian-steam-hd-edition-/releases"
+    }
+   ],
+   "has_ero": false,
+   "id": "r121163",
+   "languages": [
+    {
+     "lang": "it",
+     "mtl": false
+    }
+   ],
+   "notes": "Porting the Italian translation of the \"Full Voice\" version to the \"HD Steam\" version",
+   "official": false,
+   "platforms": [
+    "win"
+   ],
+   "released": "2025-03-13",
+   "title": "Clannad (Steam HD Patch Italiana)",
+   "vns": [
+    {
+     "aliases": [
+      "クラナド",
+      "团子大家族"
+     ],
+     "id": "v4",
+     "olang": "ja",
+     "rtype": "complete",
+     "titles": [
+      {
+       "latin": null,
+       "title": "CLANNAD"
+      },
+      {
+       "latin": null,
+       "title": "CLANNAD"
+      },
+      {
+       "latin": "CLANNAD",
+       "title": "클라나드"
+      },
+      {
+       "latin": null,
+       "title": "CLANNAD"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "extlinks": [
+    {
+     "label": "Official website",
+     "name": "website",
+     "url": "https://vk.com/wall-218939866_32"
+    }
+   ],
+   "has_ero": false,
+   "id": "r122124",
+   "languages": [
+    {
+     "lang": "ru",
+     "mtl": false
+    }
+   ],
+   "notes": null,
+   "official": false,
+   "platforms": [
+    "swi"
+   ],
+   "released": "2024-04-21",
+   "title": "Clannad",
+   "vns": [
+    {
+     "aliases": [
+      "クラナド",
+      "团子大家族"
+     ],
+     "id": "v4",
+     "olang": "ja",
+     "rtype": "complete",
+     "titles": [
+      {
+       "latin": null,
+       "title": "CLANNAD"
+      },
+      {
+       "latin": null,
+       "title": "CLANNAD"
+      },
+      {
+       "latin": "CLANNAD",
+       "title": "클라나드"
+      },
+      {
+       "latin": null,
+       "title": "CLANNAD"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "extlinks": [
+    {
+     "label": "Official website",
+     "name": "website",
+     "url": "https://taiyakiclub.wordpress.com/clannad-android-steam/"
+    }
+   ],
+   "has_ero": false,
+   "id": "r140052",
+   "languages": [
+    {
+     "lang": "pt-br",
+     "mtl": false
+    }
+   ],
+   "notes": "Port of Zero Force translation to Steam version.\nRelease post: https://x.com/taiyaki_clubBR/status/1953562176569905201",
+   "official": false,
+   "platforms": [
+    "win"
+   ],
+   "released": "2025-08-07",
+   "title": "Clannad - Steam Edition",
+   "vns": [
+    {
+     "aliases": [
+      "クラナド",
+      "团子大家族"
+     ],
+     "id": "v4",
+     "olang": "ja",
+     "rtype": "complete",
+     "titles": [
+      {
+       "latin": null,
+       "title": "CLANNAD"
+      },
+      {
+       "latin": null,
+       "title": "CLANNAD"
+      },
+      {
+       "latin": "CLANNAD",
+       "title": "클라나드"
+      },
+      {
+       "latin": null,
+       "title": "CLANNAD"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "extlinks": [
+    {
+     "label": "Official website",
+     "name": "website",
+     "url": "https://vnfr.fr/"
+    }
+   ],
+   "has_ero": false,
+   "id": "r142112",
+   "languages": [
+    {
+     "lang": "fr",
+     "mtl": false
+    }
+   ],
+   "notes": null,
+   "official": false,
+   "platforms": [
+    "win"
+   ],
+   "released": "2025-09-19",
+   "title": "CLANNAD",
+   "vns": [
+    {
+     "aliases": [
+      "クラナド",
+      "团子大家族"
+     ],
+     "id": "v4",
+     "olang": "ja",
+     "rtype": "complete",
+     "titles": [
+      {
+       "latin": null,
+       "title": "CLANNAD"
+      },
+      {
+       "latin": null,
+       "title": "CLANNAD"
+      },
+      {
+       "latin": "CLANNAD",
+       "title": "클라나드"
+      },
+      {
+       "latin": null,
+       "title": "CLANNAD"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "extlinks": [
+    {
+     "label": "Official website",
+     "name": "website",
+     "url": "https://yoremitradfr.my.canva.site/#clannad"
+    }
+   ],
+   "has_ero": false,
+   "id": "r142279",
+   "languages": [
+    {
+     "lang": "fr",
+     "mtl": true
+    }
+   ],
+   "notes": "Patch for 2004/Full Voice editions.",
+   "official": false,
+   "platforms": [
+    "win"
+   ],
+   "released": "2025-09-22",
+   "title": "Clannad",
+   "vns": [
+    {
+     "aliases": [
+      "クラナド",
+      "团子大家族"
+     ],
+     "id": "v4",
+     "olang": "ja",
+     "rtype": "complete",
+     "titles": [
+      {
+       "latin": null,
+       "title": "CLANNAD"
+      },
+      {
+       "latin": null,
+       "title": "CLANNAD"
+      },
+      {
+       "latin": "CLANNAD",
+       "title": "클라나드"
+      },
+      {
+       "latin": null,
+       "title": "CLANNAD"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "extlinks": [
+    {
+     "label": "Official website",
+     "name": "website",
+     "url": "https://github.com/luvlsco/CLANNAD-HD-Spanish-Patch/milestone/1"
+    }
+   ],
+   "has_ero": false,
+   "id": "r144537",
+   "languages": [
+    {
+     "lang": "es",
+     "mtl": false
+    }
+   ],
+   "notes": null,
+   "official": false,
+   "platforms": [
+    "win"
+   ],
+   "released": "TBA",
+   "title": "CLANNAD - Steam Edition",
+   "vns": [
+    {
+     "aliases": [
+      "クラナド",
+      "团子大家族"
+     ],
+     "id": "v4",
+     "olang": "ja",
+     "rtype": "complete",
+     "titles": [
+      {
+       "latin": null,
+       "title": "CLANNAD"
+      },
+      {
+       "latin": null,
+       "title": "CLANNAD"
+      },
+      {
+       "latin": "CLANNAD",
+       "title": "클라나드"
+      },
+      {
+       "latin": null,
+       "title": "CLANNAD"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "extlinks": [],
+   "has_ero": false,
+   "id": "r161423",
+   "languages": [
+    {
+     "lang": "tr",
+     "mtl": false
+    }
+   ],
+   "notes": "Turkish translation (no AI) for the visual novel CLANNAD by BakaYume Translation Team. Release date TBA, currently translating.",
+   "official": false,
+   "platforms": [
+    "win"
+   ],
+   "released": "TBA",
+   "title": "KLANAD",
+   "vns": [
+    {
+     "aliases": [
+      "クラナド",
+      "团子大家族"
+     ],
+     "id": "v4",
+     "olang": "ja",
+     "rtype": "complete",
+     "titles": [
+      {
+       "latin": null,
+       "title": "CLANNAD"
+      },
+      {
+       "latin": null,
+       "title": "CLANNAD"
+      },
+      {
+       "latin": "CLANNAD",
+       "title": "클라나드"
+      },
+      {
+       "latin": null,
+       "title": "CLANNAD"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "extlinks": [
+    {
+     "label": "Official website",
+     "name": "website",
+     "url": "https://steamcommunity.com/sharedfiles/filedetails/?id=3832556009"
+    }
+   ],
+   "has_ero": false,
+   "id": "r169136",
+   "languages": [
+    {
+     "lang": "es",
+     "mtl": true
+    }
+   ],
+   "notes": "Unofficial Spanish translation patch for the Steam HD version of CLANNAD (App ID 324160).\n\nIncludes Spanish translations of the main story, character routes, After Story, dialogue, choic\nRequires CLANNAD HD on Steam for Windows.",
+   "official": false,
+   "platforms": [
+    "win"
+   ],
+   "released": "2026-11-02",
+   "title": "CLANNAD HD (Steam Edition)",
+   "vns": [
+    {
+     "aliases": [
+      "クラナド",
+      "团子大家族"
+     ],
+     "id": "v4",
+     "olang": "ja",
+     "rtype": "complete",
+     "titles": [
+      {
+       "latin": null,
+       "title": "CLANNAD"
+      },
+      {
+       "latin": null,
+       "title": "CLANNAD"
+      },
+      {
+       "latin": "CLANNAD",
+       "title": "클라나드"
+      },
+      {
+       "latin": null,
+       "title": "CLANNAD"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "extlinks": [
+    {
+     "label": "Official website",
+     "name": "website",
+     "url": "https://drive.google.com/file/d/1ucljy26ynORyCEDW3TU4WY4Q6an5lAg6/view?usp=sharing"
+    }
+   ],
+   "has_ero": false,
+   "id": "r171011",
+   "languages": [
+    {
+     "lang": "en",
+     "mtl": false
+    }
+   ],
+   "notes": "English patcher for the Japanese PSP version of CLANNAD. Uses text and assets from the Sekai Project PC translation as of [raw]v1.2 (previous versions use Doki Fansubs). Requires copies of both Japanese UMD ISO's.",
+   "official": false,
+   "platforms": [
+    "psp"
+   ],
+   "released": "2026-11-24",
+   "title": "CLANNAD",
+   "vns": [
+    {
+     "aliases": [
+      "クラナド",
+      "团子大家族"
+     ],
+     "id": "v4",
+     "olang": "ja",
+     "rtype": "complete",
+     "titles": [
+      {
+       "latin": null,
+       "title": "CLANNAD"
+      },
+      {
+       "latin": null,
+       "title": "CLANNAD"
+      },
+      {
+       "latin": "CLANNAD",
+       "title": "클라나드"
+      },
+      {
+       "latin": null,
+       "title": "CLANNAD"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "extlinks": [
+    {
+     "label": "Official website",
+     "name": "website",
+     "url": "https://t.me/SamecApelsina/201"
+    }
+   ],
+   "has_ero": false,
+   "id": "r171996",
+   "languages": [
+    {
+     "lang": "ru",
+     "mtl": true
+    }
+   ],
+   "notes": "Japanese to Russian AI translation. \nSee the analysis and comparison with the manual translation in the comments below the post.",
+   "official": false,
+   "platforms": [
+    "win"
+   ],
+   "released": "2026-12-06",
+   "title": "CLANNAD",
+   "vns": [
+    {
+     "aliases": [
+      "クラナド",
+      "团子大家族"
+     ],
+     "id": "v4",
+     "olang": "ja",
+     "rtype": "complete",
+     "titles": [
+      {
+       "latin": null,
+       "title": "CLANNAD"
+      },
+      {
+       "latin": null,
+       "title": "CLANNAD"
+      },
+      {
+       "latin": "CLANNAD",
+       "title": "클라나드"
+      },
+      {
+       "latin": null,
+       "title": "CLANNAD"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "extlinks": [
+    {
+     "label": "Official website",
+     "name": "website",
+     "url": "https://github.com/Kamefrede/Nagisa"
+    }
+   ],
+   "has_ero": false,
+   "id": "r172441",
+   "languages": [
+    {
+     "lang": "en",
+     "mtl": false
+    }
+   ],
+   "notes": "Compared with FineThenIWill's patch (r104131), which was the reference that made this one possible:\n* You can play under your own name\n* Name plates that change as the story goes work like on Steam\n* New font (Literata) with a lighter shadow made for it\n* The Dangopedia is in, red terms open Steam's glossary page and a notice shows when an entry unlocks\n* The ending credits, the in-game staff rolls, the whole config and all 26 manual pages are English",
+   "official": false,
+   "platforms": [
+    "psv"
+   ],
+   "released": "2026-12-10",
+   "title": "CLANNAD",
+   "vns": [
+    {
+     "aliases": [
+      "クラナド",
+      "团子大家族"
+     ],
+     "id": "v4",
+     "olang": "ja",
+     "rtype": "complete",
+     "titles": [
+      {
+       "latin": null,
+       "title": "CLANNAD"
+      },
+      {
+       "latin": null,
+       "title": "CLANNAD"
+      },
+      {
+       "latin": "CLANNAD",
+       "title": "클라나드"
+      },
+      {
+       "latin": null,
+       "title": "CLANNAD"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "more": false
+}

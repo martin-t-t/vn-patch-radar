@@ -65,7 +65,7 @@ class VndbClient(
                     }
                 }
             }
-        val releases = queryAllReleases(filters, RELEASE_FIELDS).filterNot { it.patch }
+        val releases = queryAllReleases<ReleaseDto>(filters, RELEASE_FIELDS).filterNot { it.patch }
         return steamIds.associateWith { id ->
             releases
                 .filter { release -> release.extlinks.any { it.name == "steam" && it.id == id } }
@@ -73,27 +73,65 @@ class VndbClient(
         }
     }
 
-    private suspend fun queryAllReleases(
+    /**
+     * Returns the patches for each of [visualNovelIds], at most [MAX_VISUAL_NOVELS_PER_REQUEST] of them,
+     * for any platform. Every ID is a key of the result.
+     *
+     * @throws VndbException when VNDB does not give a usable answer.
+     */
+    internal suspend fun findPatches(visualNovelIds: List<String>): Map<String, List<PatchDto>> {
+        require(visualNovelIds.size in 1..MAX_VISUAL_NOVELS_PER_REQUEST) {
+            "Expected 1 to $MAX_VISUAL_NOVELS_PER_REQUEST IDs"
+        }
+        val filters =
+            buildJsonArray {
+                add("and")
+                addJsonArray {
+                    add("patch")
+                    add("=")
+                    add(1)
+                }
+                addJsonArray {
+                    add("or")
+                    visualNovelIds.forEach { id ->
+                        addJsonArray {
+                            add("vn")
+                            add("=")
+                            addJsonArray {
+                                add("id")
+                                add("=")
+                                add(id)
+                            }
+                        }
+                    }
+                }
+            }
+        val patches = queryAllReleases<PatchDto>(filters, PATCH_FIELDS)
+        return visualNovelIds.associateWith { id -> patches.filter { patch -> patch.vns.any { it.id == id } } }
+    }
+
+    private suspend inline fun <reified T> queryAllReleases(
         filters: JsonArray,
         fields: String,
-    ): List<ReleaseDto> =
-        buildList {
-            var page = 1
-            do {
-                val answer = post("release", QueryDto(filters, fields, page = page++))
-                addAll(answer.results)
-            } while (answer.more)
-        }
+    ): List<T> {
+        val results = mutableListOf<T>()
+        var page = 1
+        do {
+            val answer = read<T>(post("release", QueryDto(filters, fields, page = page++)))
+            results += answer.results
+        } while (answer.more)
+        return results
+    }
 
     private suspend fun post(
         path: String,
         query: QueryDto,
-    ): ReleasePageDto {
+    ): HttpResponse {
         repeat(MAX_ATTEMPTS) { attempt ->
             if (attempt > 0) delay(RETRY_DELAY * attempt)
             limiter.awaitTurn()
             val response = send(path, query)
-            if (response.status != HttpStatusCode.TooManyRequests) return read(response)
+            if (response.status != HttpStatusCode.TooManyRequests) return response
         }
         throw VndbException.Throttled()
     }
@@ -111,7 +149,7 @@ class VndbClient(
             throw VndbException.Unreachable(e)
         }
 
-    private suspend fun read(response: HttpResponse): ReleasePageDto {
+    private suspend inline fun <reified T> read(response: HttpResponse): PageDto<T> {
         if (!response.status.isSuccess()) {
             throw VndbException.BadResponse("VNDB answered with status ${response.status.value}")
         }
@@ -135,9 +173,13 @@ class VndbClient(
 
     companion object {
         const val MAX_IDS_PER_REQUEST = 50
+        internal const val MAX_VISUAL_NOVELS_PER_REQUEST = 25
 
         private const val BASE_URL = "https://api.vndb.org/kana"
         private const val RELEASE_FIELDS = "title,patch,has_ero,languages.lang,vns{id,title},extlinks{name,id}"
+        private const val PATCH_FIELDS =
+            "title,released,official,has_ero,platforms,languages{lang,mtl}," +
+                "vns{id,rtype,olang,aliases,titles{title,latin}},extlinks{label,url},notes"
         private const val MAX_ATTEMPTS = 3
         private val RETRY_DELAY = 15.seconds
     }

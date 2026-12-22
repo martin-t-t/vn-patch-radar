@@ -9,7 +9,7 @@ The app is at an early stage: it only shows a placeholder screen. See the
 
 | Module | Role |
 |---|---|
-| `core` | Models, and the `GameDetector` and `PatchSource` interfaces |
+| `core` | Models, VNDB lookups for visual novels and patches, and the `GameDetector` and `PatchSource` interfaces |
 | `ui` | Shared Compose screens |
 | `androidApp` | Android app, for the Ayn Thor |
 | `desktopApp` | Desktop app, for the Steam Deck |

@@ -1,0 +1,2114 @@
+{
+ "results": [
+  {
+   "extlinks": [
+    {
+     "label": "Official website",
+     "name": "website",
+     "url": "https://web.archive.org/web/20170708084503/https://tlwiki.org/?title=Saya_no_Uta"
+    }
+   ],
+   "has_ero": true,
+   "id": "r481",
+   "languages": [
+    {
+     "lang": "en",
+     "mtl": false
+    }
+   ],
+   "notes": "Currently offline due to the Nitroplus-Jast collaboration.",
+   "official": false,
+   "platforms": [
+    "win"
+   ],
+   "released": "2009-02-24",
+   "title": "Saya no Uta",
+   "vns": [
+    {
+     "aliases": [
+      "Saya's Song"
+     ],
+     "id": "v97",
+     "olang": "ja",
+     "rtype": "complete",
+     "titles": [
+      {
+       "latin": null,
+       "title": "Saya no Uta"
+      },
+      {
+       "latin": null,
+       "title": "Saya no Uta ~ The Song of Saya"
+      },
+      {
+       "latin": null,
+       "title": "La canción de Saya"
+      },
+      {
+       "latin": null,
+       "title": "Saya no Uta"
+      },
+      {
+       "latin": null,
+       "title": "Saya no Uta"
+      },
+      {
+       "latin": "Saya no Uta",
+       "title": "沙耶の唄"
+      },
+      {
+       "latin": "Sayaui Norae",
+       "title": "사야의 노래"
+      },
+      {
+       "latin": null,
+       "title": "Saya no Uta"
+      },
+      {
+       "latin": "Pesn Sayi",
+       "title": "Песнь Сайи"
+      },
+      {
+       "latin": null,
+       "title": "Saya’nın Şarkısı"
+      },
+      {
+       "latin": null,
+       "title": "Khúc ca của Saya"
+      },
+      {
+       "latin": "Shaye zhi Ge",
+       "title": "沙耶之歌"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "extlinks": [
+    {
+     "label": "Official website",
+     "name": "website",
+     "url": "https://web.archive.org/web/20081224202125/http://basilisk.co.kr/bbs/view.php?id=basilisk_project_2&no=1"
+    }
+   ],
+   "has_ero": true,
+   "id": "r1867",
+   "languages": [
+    {
+     "lang": "ko",
+     "mtl": false
+    }
+   ],
+   "notes": null,
+   "official": false,
+   "platforms": [
+    "win"
+   ],
+   "released": "2006-06-30",
+   "title": "Sayaui Norae",
+   "vns": [
+    {
+     "aliases": [
+      "Saya's Song"
+     ],
+     "id": "v97",
+     "olang": "ja",
+     "rtype": "complete",
+     "titles": [
+      {
+       "latin": null,
+       "title": "Saya no Uta"
+      },
+      {
+       "latin": null,
+       "title": "Saya no Uta ~ The Song of Saya"
+      },
+      {
+       "latin": null,
+       "title": "La canción de Saya"
+      },
+      {
+       "latin": null,
+       "title": "Saya no Uta"
+      },
+      {
+       "latin": null,
+       "title": "Saya no Uta"
+      },
+      {
+       "latin": "Saya no Uta",
+       "title": "沙耶の唄"
+      },
+      {
+       "latin": "Sayaui Norae",
+       "title": "사야의 노래"
+      },
+      {
+       "latin": null,
+       "title": "Saya no Uta"
+      },
+      {
+       "latin": "Pesn Sayi",
+       "title": "Песнь Сайи"
+      },
+      {
+       "latin": null,
+       "title": "Saya’nın Şarkısı"
+      },
+      {
+       "latin": null,
+       "title": "Khúc ca của Saya"
+      },
+      {
+       "latin": "Shaye zhi Ge",
+       "title": "沙耶之歌"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "extlinks": [
+    {
+     "label": "Official website",
+     "name": "website",
+     "url": "http://wks.arai-kibou.ru/saya_no_uta.php"
+    }
+   ],
+   "has_ero": true,
+   "id": "r3895",
+   "languages": [
+    {
+     "lang": "en",
+     "mtl": false
+    }
+   ],
+   "notes": "Unofficial PONScripter port incorporating TLWiki's English localisation. Requires original game resources.\nNo longer available.",
+   "official": false,
+   "platforms": [
+    "win"
+   ],
+   "released": "2009-06-10",
+   "title": "Saya no Uta - PONScripter Edition",
+   "vns": [
+    {
+     "aliases": [
+      "Saya's Song"
+     ],
+     "id": "v97",
+     "olang": "ja",
+     "rtype": "complete",
+     "titles": [
+      {
+       "latin": null,
+       "title": "Saya no Uta"
+      },
+      {
+       "latin": null,
+       "title": "Saya no Uta ~ The Song of Saya"
+      },
+      {
+       "latin": null,
+       "title": "La canción de Saya"
+      },
+      {
+       "latin": null,
+       "title": "Saya no Uta"
+      },
+      {
+       "latin": null,
+       "title": "Saya no Uta"
+      },
+      {
+       "latin": "Saya no Uta",
+       "title": "沙耶の唄"
+      },
+      {
+       "latin": "Sayaui Norae",
+       "title": "사야의 노래"
+      },
+      {
+       "latin": null,
+       "title": "Saya no Uta"
+      },
+      {
+       "latin": "Pesn Sayi",
+       "title": "Песнь Сайи"
+      },
+      {
+       "latin": null,
+       "title": "Saya’nın Şarkısı"
+      },
+      {
+       "latin": null,
+       "title": "Khúc ca của Saya"
+      },
+      {
+       "latin": "Shaye zhi Ge",
+       "title": "沙耶之歌"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "extlinks": [
+    {
+     "label": "Official website",
+     "name": "website",
+     "url": "https://web.archive.org/web/20190502063615/https://hako.re/forum/threads/saya-no-uta-khuc-ca-cua-saya-tieng-viet-hoan-thanh.1186/"
+    }
+   ],
+   "has_ero": true,
+   "id": "r6897",
+   "languages": [
+    {
+     "lang": "vi",
+     "mtl": false
+    }
+   ],
+   "notes": "beta version, fully translated",
+   "official": false,
+   "platforms": [
+    "win"
+   ],
+   "released": "2010-04-13",
+   "title": "Saya no Uta",
+   "vns": [
+    {
+     "aliases": [
+      "Saya's Song"
+     ],
+     "id": "v97",
+     "olang": "ja",
+     "rtype": "complete",
+     "titles": [
+      {
+       "latin": null,
+       "title": "Saya no Uta"
+      },
+      {
+       "latin": null,
+       "title": "Saya no Uta ~ The Song of Saya"
+      },
+      {
+       "latin": null,
+       "title": "La canción de Saya"
+      },
+      {
+       "latin": null,
+       "title": "Saya no Uta"
+      },
+      {
+       "latin": null,
+       "title": "Saya no Uta"
+      },
+      {
+       "latin": "Saya no Uta",
+       "title": "沙耶の唄"
+      },
+      {
+       "latin": "Sayaui Norae",
+       "title": "사야의 노래"
+      },
+      {
+       "latin": null,
+       "title": "Saya no Uta"
+      },
+      {
+       "latin": "Pesn Sayi",
+       "title": "Песнь Сайи"
+      },
+      {
+       "latin": null,
+       "title": "Saya’nın Şarkısı"
+      },
+      {
+       "latin": null,
+       "title": "Khúc ca của Saya"
+      },
+      {
+       "latin": "Shaye zhi Ge",
+       "title": "沙耶之歌"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "extlinks": [
+    {
+     "label": "Official website",
+     "name": "website",
+     "url": "https://web.archive.org/web/20130415040721/http://nnuuu.free.fr/index.php/saya-no-uta-la-traduction/"
+    }
+   ],
+   "has_ero": true,
+   "id": "r8648",
+   "languages": [
+    {
+     "lang": "fr",
+     "mtl": false
+    }
+   ],
+   "notes": "Direct link: https://traductionjeux.com/Saya-no-Uta-patch-fr.html.\n\nArchived patch link : https://archive.org/details/20260620_20260620_2257",
+   "official": false,
+   "platforms": [
+    "win",
+    "lin",
+    "mac"
+   ],
+   "released": "2010-06-25",
+   "title": "Saya no Uta",
+   "vns": [
+    {
+     "aliases": [
+      "Saya's Song"
+     ],
+     "id": "v97",
+     "olang": "ja",
+     "rtype": "complete",
+     "titles": [
+      {
+       "latin": null,
+       "title": "Saya no Uta"
+      },
+      {
+       "latin": null,
+       "title": "Saya no Uta ~ The Song of Saya"
+      },
+      {
+       "latin": null,
+       "title": "La canción de Saya"
+      },
+      {
+       "latin": null,
+       "title": "Saya no Uta"
+      },
+      {
+       "latin": null,
+       "title": "Saya no Uta"
+      },
+      {
+       "latin": "Saya no Uta",
+       "title": "沙耶の唄"
+      },
+      {
+       "latin": "Sayaui Norae",
+       "title": "사야의 노래"
+      },
+      {
+       "latin": null,
+       "title": "Saya no Uta"
+      },
+      {
+       "latin": "Pesn Sayi",
+       "title": "Песнь Сайи"
+      },
+      {
+       "latin": null,
+       "title": "Saya’nın Şarkısı"
+      },
+      {
+       "latin": null,
+       "title": "Khúc ca của Saya"
+      },
+      {
+       "latin": "Shaye zhi Ge",
+       "title": "沙耶之歌"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "extlinks": [
+    {
+     "label": "Official website",
+     "name": "website",
+     "url": "http://doitsugo.org/"
+    }
+   ],
+   "has_ero": true,
+   "id": "r17112",
+   "languages": [
+    {
+     "lang": "de",
+     "mtl": false
+    }
+   ],
+   "notes": "German translation for Windows, Mac and Linux. Requires original game resources. Works with on the original version of the game and JAST (USA) as well.",
+   "official": false,
+   "platforms": [
+    "win",
+    "lin",
+    "mac"
+   ],
+   "released": "2014-07-02",
+   "title": "Saya no Uta",
+   "vns": [
+    {
+     "aliases": [
+      "Saya's Song"
+     ],
+     "id": "v97",
+     "olang": "ja",
+     "rtype": "complete",
+     "titles": [
+      {
+       "latin": null,
+       "title": "Saya no Uta"
+      },
+      {
+       "latin": null,
+       "title": "Saya no Uta ~ The Song of Saya"
+      },
+      {
+       "latin": null,
+       "title": "La canción de Saya"
+      },
+      {
+       "latin": null,
+       "title": "Saya no Uta"
+      },
+      {
+       "latin": null,
+       "title": "Saya no Uta"
+      },
+      {
+       "latin": "Saya no Uta",
+       "title": "沙耶の唄"
+      },
+      {
+       "latin": "Sayaui Norae",
+       "title": "사야의 노래"
+      },
+      {
+       "latin": null,
+       "title": "Saya no Uta"
+      },
+      {
+       "latin": "Pesn Sayi",
+       "title": "Песнь Сайи"
+      },
+      {
+       "latin": null,
+       "title": "Saya’nın Şarkısı"
+      },
+      {
+       "latin": null,
+       "title": "Khúc ca của Saya"
+      },
+      {
+       "latin": "Shaye zhi Ge",
+       "title": "沙耶之歌"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "extlinks": [
+    {
+     "label": "Official website",
+     "name": "website",
+     "url": "http://07thinquisition.foroactivo.com/t653-parche-saya-no-uta"
+    }
+   ],
+   "has_ero": true,
+   "id": "r20356",
+   "languages": [
+    {
+     "lang": "es",
+     "mtl": false
+    }
+   ],
+   "notes": "This is a retranslation from the English version with proofreading from the original Japanese version.",
+   "official": false,
+   "platforms": [
+    "win"
+   ],
+   "released": "2012-04-05",
+   "title": "Saya no Uta",
+   "vns": [
+    {
+     "aliases": [
+      "Saya's Song"
+     ],
+     "id": "v97",
+     "olang": "ja",
+     "rtype": "complete",
+     "titles": [
+      {
+       "latin": null,
+       "title": "Saya no Uta"
+      },
+      {
+       "latin": null,
+       "title": "Saya no Uta ~ The Song of Saya"
+      },
+      {
+       "latin": null,
+       "title": "La canción de Saya"
+      },
+      {
+       "latin": null,
+       "title": "Saya no Uta"
+      },
+      {
+       "latin": null,
+       "title": "Saya no Uta"
+      },
+      {
+       "latin": "Saya no Uta",
+       "title": "沙耶の唄"
+      },
+      {
+       "latin": "Sayaui Norae",
+       "title": "사야의 노래"
+      },
+      {
+       "latin": null,
+       "title": "Saya no Uta"
+      },
+      {
+       "latin": "Pesn Sayi",
+       "title": "Песнь Сайи"
+      },
+      {
+       "latin": null,
+       "title": "Saya’nın Şarkısı"
+      },
+      {
+       "latin": null,
+       "title": "Khúc ca của Saya"
+      },
+      {
+       "latin": "Shaye zhi Ge",
+       "title": "沙耶之歌"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "extlinks": [
+    {
+     "label": "Official website",
+     "name": "website",
+     "url": "https://newdawn.forumcommunity.net/?pag=5"
+    }
+   ],
+   "has_ero": true,
+   "id": "r21216",
+   "languages": [
+    {
+     "lang": "it",
+     "mtl": false
+    }
+   ],
+   "notes": "[url=https://www.mediafire.com/file/2os2i9s4gncj093/%5BNDP%5D_Saya_no_Uta_v1.01.rar/file]Patch Download.[/url]\nItalian translation from TLWiki version.",
+   "official": false,
+   "platforms": [
+    "win"
+   ],
+   "released": "2014-02-12",
+   "title": "Saya no Uta",
+   "vns": [
+    {
+     "aliases": [
+      "Saya's Song"
+     ],
+     "id": "v97",
+     "olang": "ja",
+     "rtype": "complete",
+     "titles": [
+      {
+       "latin": null,
+       "title": "Saya no Uta"
+      },
+      {
+       "latin": null,
+       "title": "Saya no Uta ~ The Song of Saya"
+      },
+      {
+       "latin": null,
+       "title": "La canción de Saya"
+      },
+      {
+       "latin": null,
+       "title": "Saya no Uta"
+      },
+      {
+       "latin": null,
+       "title": "Saya no Uta"
+      },
+      {
+       "latin": "Saya no Uta",
+       "title": "沙耶の唄"
+      },
+      {
+       "latin": "Sayaui Norae",
+       "title": "사야의 노래"
+      },
+      {
+       "latin": null,
+       "title": "Saya no Uta"
+      },
+      {
+       "latin": "Pesn Sayi",
+       "title": "Песнь Сайи"
+      },
+      {
+       "latin": null,
+       "title": "Saya’nın Şarkısı"
+      },
+      {
+       "latin": null,
+       "title": "Khúc ca của Saya"
+      },
+      {
+       "latin": "Shaye zhi Ge",
+       "title": "沙耶之歌"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "extlinks": [
+    {
+     "label": "Official website",
+     "name": "website",
+     "url": "https://zeroforcetranslations.wordpress.com/2013/12/24/saya-no-uta-a-historia-que-vai-mudar-sua-visao-do-mundo-agora-traduzida-em-portugues/"
+    }
+   ],
+   "has_ero": true,
+   "id": "r31418",
+   "languages": [
+    {
+     "lang": "pt-br",
+     "mtl": false
+    }
+   ],
+   "notes": "Only works on the [url=/r25]original Japanese version[/url] of the game (not the one [url=/r26763]released by JAST USA[/url]).",
+   "official": false,
+   "platforms": [
+    "win"
+   ],
+   "released": "2013-12-24",
+   "title": "Saya no Uta",
+   "vns": [
+    {
+     "aliases": [
+      "Saya's Song"
+     ],
+     "id": "v97",
+     "olang": "ja",
+     "rtype": "complete",
+     "titles": [
+      {
+       "latin": null,
+       "title": "Saya no Uta"
+      },
+      {
+       "latin": null,
+       "title": "Saya no Uta ~ The Song of Saya"
+      },
+      {
+       "latin": null,
+       "title": "La canción de Saya"
+      },
+      {
+       "latin": null,
+       "title": "Saya no Uta"
+      },
+      {
+       "latin": null,
+       "title": "Saya no Uta"
+      },
+      {
+       "latin": "Saya no Uta",
+       "title": "沙耶の唄"
+      },
+      {
+       "latin": "Sayaui Norae",
+       "title": "사야의 노래"
+      },
+      {
+       "latin": null,
+       "title": "Saya no Uta"
+      },
+      {
+       "latin": "Pesn Sayi",
+       "title": "Песнь Сайи"
+      },
+      {
+       "latin": null,
+       "title": "Saya’nın Şarkısı"
+      },
+      {
+       "latin": null,
+       "title": "Khúc ca của Saya"
+      },
+      {
+       "latin": "Shaye zhi Ge",
+       "title": "沙耶之歌"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "extlinks": [
+    {
+     "label": "Official website",
+     "name": "website",
+     "url": "https://bbs.sumisora.net/read.php?tid=197380"
+    }
+   ],
+   "has_ero": true,
+   "id": "r35490",
+   "languages": [
+    {
+     "lang": "zh-Hans",
+     "mtl": false
+    }
+   ],
+   "notes": "A bug causes the sprites not the show up, fixed in V1.2 released the day after.\nFile name is saya_cn.rar.\n\nKnown bugs: two minor characters' voice over are not playing, the text in one ending is not displaying correctly (also in V1.1).\nFile name for the V1.2 is saya cn [raw]v12[/raw].rar or saya_cn_v12.rar.",
+   "official": false,
+   "platforms": [
+    "win"
+   ],
+   "released": "2006-08-12",
+   "title": "Saya zhi Ge",
+   "vns": [
+    {
+     "aliases": [
+      "Saya's Song"
+     ],
+     "id": "v97",
+     "olang": "ja",
+     "rtype": "complete",
+     "titles": [
+      {
+       "latin": null,
+       "title": "Saya no Uta"
+      },
+      {
+       "latin": null,
+       "title": "Saya no Uta ~ The Song of Saya"
+      },
+      {
+       "latin": null,
+       "title": "La canción de Saya"
+      },
+      {
+       "latin": null,
+       "title": "Saya no Uta"
+      },
+      {
+       "latin": null,
+       "title": "Saya no Uta"
+      },
+      {
+       "latin": "Saya no Uta",
+       "title": "沙耶の唄"
+      },
+      {
+       "latin": "Sayaui Norae",
+       "title": "사야의 노래"
+      },
+      {
+       "latin": null,
+       "title": "Saya no Uta"
+      },
+      {
+       "latin": "Pesn Sayi",
+       "title": "Песнь Сайи"
+      },
+      {
+       "latin": null,
+       "title": "Saya’nın Şarkısı"
+      },
+      {
+       "latin": null,
+       "title": "Khúc ca của Saya"
+      },
+      {
+       "latin": "Shaye zhi Ge",
+       "title": "沙耶之歌"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "extlinks": [
+    {
+     "label": "Official website",
+     "name": "website",
+     "url": "https://web.archive.org/web/20160805073353/http://projectnovel.pl/tlumaczenia/saya-no-uta/"
+    }
+   ],
+   "has_ero": true,
+   "id": "r36628",
+   "languages": [
+    {
+     "lang": "pl",
+     "mtl": false
+    }
+   ],
+   "notes": "Only works with the original Japanese version of the game (Later Japanese releases, as well as the English one, don't work with it).\n\nDownload Link: https://archive.org/details/saya-no-uta-pl",
+   "official": false,
+   "platforms": [
+    "win"
+   ],
+   "released": "2014-09-16",
+   "title": "Saya no Uta",
+   "vns": [
+    {
+     "aliases": [
+      "Saya's Song"
+     ],
+     "id": "v97",
+     "olang": "ja",
+     "rtype": "complete",
+     "titles": [
+      {
+       "latin": null,
+       "title": "Saya no Uta"
+      },
+      {
+       "latin": null,
+       "title": "Saya no Uta ~ The Song of Saya"
+      },
+      {
+       "latin": null,
+       "title": "La canción de Saya"
+      },
+      {
+       "latin": null,
+       "title": "Saya no Uta"
+      },
+      {
+       "latin": null,
+       "title": "Saya no Uta"
+      },
+      {
+       "latin": "Saya no Uta",
+       "title": "沙耶の唄"
+      },
+      {
+       "latin": "Sayaui Norae",
+       "title": "사야의 노래"
+      },
+      {
+       "latin": null,
+       "title": "Saya no Uta"
+      },
+      {
+       "latin": "Pesn Sayi",
+       "title": "Песнь Сайи"
+      },
+      {
+       "latin": null,
+       "title": "Saya’nın Şarkısı"
+      },
+      {
+       "latin": null,
+       "title": "Khúc ca của Saya"
+      },
+      {
+       "latin": "Shaye zhi Ge",
+       "title": "沙耶之歌"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "extlinks": [
+    {
+     "label": "Official website",
+     "name": "website",
+     "url": "https://bakayumeceviri.com/sayanin-sarkisi/"
+    }
+   ],
+   "has_ero": true,
+   "id": "r61577",
+   "languages": [
+    {
+     "lang": "tr",
+     "mtl": false
+    }
+   ],
+   "notes": "Only compatible with r65398, and r64727 (only if r65464 is applied beforehand). A separate patch for r26763 is planned for the future.",
+   "official": false,
+   "platforms": [
+    "win"
+   ],
+   "released": "2019-10-03",
+   "title": "Saya’nın Şarkısı",
+   "vns": [
+    {
+     "aliases": [
+      "Saya's Song"
+     ],
+     "id": "v97",
+     "olang": "ja",
+     "rtype": "complete",
+     "titles": [
+      {
+       "latin": null,
+       "title": "Saya no Uta"
+      },
+      {
+       "latin": null,
+       "title": "Saya no Uta ~ The Song of Saya"
+      },
+      {
+       "latin": null,
+       "title": "La canción de Saya"
+      },
+      {
+       "latin": null,
+       "title": "Saya no Uta"
+      },
+      {
+       "latin": null,
+       "title": "Saya no Uta"
+      },
+      {
+       "latin": "Saya no Uta",
+       "title": "沙耶の唄"
+      },
+      {
+       "latin": "Sayaui Norae",
+       "title": "사야의 노래"
+      },
+      {
+       "latin": null,
+       "title": "Saya no Uta"
+      },
+      {
+       "latin": "Pesn Sayi",
+       "title": "Песнь Сайи"
+      },
+      {
+       "latin": null,
+       "title": "Saya’nın Şarkısı"
+      },
+      {
+       "latin": null,
+       "title": "Khúc ca của Saya"
+      },
+      {
+       "latin": "Shaye zhi Ge",
+       "title": "沙耶之歌"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "extlinks": [
+    {
+     "label": "JAST Store",
+     "name": "jastusa",
+     "url": "https://jaststore.com/games/np004_dlc/saya-no-uta-the-song-of-saya-dlc-steam"
+    }
+   ],
+   "has_ero": true,
+   "id": "r65464",
+   "languages": [
+    {
+     "lang": "en",
+     "mtl": false
+    }
+   ],
+   "notes": "For the [url=/r64727]Steam edition[/url] of the game. Restores scenes with mature and adult themes.",
+   "official": true,
+   "platforms": [
+    "win"
+   ],
+   "released": "2019-08-13",
+   "title": "Saya no Uta ~ The Song of Saya - DLC [Steam]",
+   "vns": [
+    {
+     "aliases": [
+      "Saya's Song"
+     ],
+     "id": "v97",
+     "olang": "ja",
+     "rtype": "complete",
+     "titles": [
+      {
+       "latin": null,
+       "title": "Saya no Uta"
+      },
+      {
+       "latin": null,
+       "title": "Saya no Uta ~ The Song of Saya"
+      },
+      {
+       "latin": null,
+       "title": "La canción de Saya"
+      },
+      {
+       "latin": null,
+       "title": "Saya no Uta"
+      },
+      {
+       "latin": null,
+       "title": "Saya no Uta"
+      },
+      {
+       "latin": "Saya no Uta",
+       "title": "沙耶の唄"
+      },
+      {
+       "latin": "Sayaui Norae",
+       "title": "사야의 노래"
+      },
+      {
+       "latin": null,
+       "title": "Saya no Uta"
+      },
+      {
+       "latin": "Pesn Sayi",
+       "title": "Песнь Сайи"
+      },
+      {
+       "latin": null,
+       "title": "Saya’nın Şarkısı"
+      },
+      {
+       "latin": null,
+       "title": "Khúc ca của Saya"
+      },
+      {
+       "latin": "Shaye zhi Ge",
+       "title": "沙耶之歌"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "extlinks": [
+    {
+     "label": "Official website",
+     "name": "website",
+     "url": "https://web.archive.org/web/20201111211615/https://jastusa.com/downloadable/download/product/id/16/"
+    }
+   ],
+   "has_ero": true,
+   "id": "r65465",
+   "languages": [
+    {
+     "lang": "en",
+     "mtl": false
+    },
+    {
+     "lang": "zh-Hans",
+     "mtl": false
+    }
+   ],
+   "notes": "This free patch will update the original release of 'Saya no Uta' (r15329 / r26763) to the new 'Remastered' version.\n\nNewly remastered and updated for Windows 10 and beyond. This new version includes:\n\n* New Game Engine\n* Higher Quality Image Resolution\n* Improved Translation by the original translator\n* Better System Compatibility with Windows 10\n\nNot available anymore.",
+   "official": true,
+   "platforms": [
+    "win"
+   ],
+   "released": "2019-08-13",
+   "title": "Saya no Uta ~ The Song of Saya - Upgrade Patch",
+   "vns": [
+    {
+     "aliases": [
+      "Saya's Song"
+     ],
+     "id": "v97",
+     "olang": "ja",
+     "rtype": "complete",
+     "titles": [
+      {
+       "latin": null,
+       "title": "Saya no Uta"
+      },
+      {
+       "latin": null,
+       "title": "Saya no Uta ~ The Song of Saya"
+      },
+      {
+       "latin": null,
+       "title": "La canción de Saya"
+      },
+      {
+       "latin": null,
+       "title": "Saya no Uta"
+      },
+      {
+       "latin": null,
+       "title": "Saya no Uta"
+      },
+      {
+       "latin": "Saya no Uta",
+       "title": "沙耶の唄"
+      },
+      {
+       "latin": "Sayaui Norae",
+       "title": "사야의 노래"
+      },
+      {
+       "latin": null,
+       "title": "Saya no Uta"
+      },
+      {
+       "latin": "Pesn Sayi",
+       "title": "Песнь Сайи"
+      },
+      {
+       "latin": null,
+       "title": "Saya’nın Şarkısı"
+      },
+      {
+       "latin": null,
+       "title": "Khúc ca của Saya"
+      },
+      {
+       "latin": "Shaye zhi Ge",
+       "title": "沙耶之歌"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "extlinks": [
+    {
+     "label": "Official website",
+     "name": "website",
+     "url": "https://kagurafan.com/category/%e8%a1%a5%e4%b8%81/%e6%b2%99%e8%80%b6%e4%b9%8b%e6%ad%8c/"
+    }
+   ],
+   "has_ero": true,
+   "id": "r65654",
+   "languages": [
+    {
+     "lang": "zh-Hans",
+     "mtl": false
+    }
+   ],
+   "notes": "For the [url=/r64727]Steam edition[/url] of the game. Restores scenes with mature and adult themes.\n\nNewly remastered and updated for Windows 10 and beyond. This new version includes:\n\n* New Game Engine\n* Higher Quality Image Resolution\n* Improved Translation by the original translator\n* Better System Compatibility with Windows 10",
+   "official": true,
+   "platforms": [
+    "win"
+   ],
+   "released": "2019-08-13",
+   "title": "Saya no Uta ~ The Song of Saya - DLC [Steam]",
+   "vns": [
+    {
+     "aliases": [
+      "Saya's Song"
+     ],
+     "id": "v97",
+     "olang": "ja",
+     "rtype": "complete",
+     "titles": [
+      {
+       "latin": null,
+       "title": "Saya no Uta"
+      },
+      {
+       "latin": null,
+       "title": "Saya no Uta ~ The Song of Saya"
+      },
+      {
+       "latin": null,
+       "title": "La canción de Saya"
+      },
+      {
+       "latin": null,
+       "title": "Saya no Uta"
+      },
+      {
+       "latin": null,
+       "title": "Saya no Uta"
+      },
+      {
+       "latin": "Saya no Uta",
+       "title": "沙耶の唄"
+      },
+      {
+       "latin": "Sayaui Norae",
+       "title": "사야의 노래"
+      },
+      {
+       "latin": null,
+       "title": "Saya no Uta"
+      },
+      {
+       "latin": "Pesn Sayi",
+       "title": "Песнь Сайи"
+      },
+      {
+       "latin": null,
+       "title": "Saya’nın Şarkısı"
+      },
+      {
+       "latin": null,
+       "title": "Khúc ca của Saya"
+      },
+      {
+       "latin": "Shaye zhi Ge",
+       "title": "沙耶之歌"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "extlinks": [
+    {
+     "label": "Official website",
+     "name": "website",
+     "url": "http://www.hoshivsub.com/2019/09/saya-no-uta.html"
+    }
+   ],
+   "has_ero": false,
+   "id": "r65935",
+   "languages": [
+    {
+     "lang": "vi",
+     "mtl": false
+    }
+   ],
+   "notes": "A patch that ports the previous Vietnamese translation to the HD Edition on Steam.",
+   "official": false,
+   "platforms": [
+    "win"
+   ],
+   "released": "2020-06-02",
+   "title": "Khúc ca của Saya - HD Edition",
+   "vns": [
+    {
+     "aliases": [
+      "Saya's Song"
+     ],
+     "id": "v97",
+     "olang": "ja",
+     "rtype": "complete",
+     "titles": [
+      {
+       "latin": null,
+       "title": "Saya no Uta"
+      },
+      {
+       "latin": null,
+       "title": "Saya no Uta ~ The Song of Saya"
+      },
+      {
+       "latin": null,
+       "title": "La canción de Saya"
+      },
+      {
+       "latin": null,
+       "title": "Saya no Uta"
+      },
+      {
+       "latin": null,
+       "title": "Saya no Uta"
+      },
+      {
+       "latin": "Saya no Uta",
+       "title": "沙耶の唄"
+      },
+      {
+       "latin": "Sayaui Norae",
+       "title": "사야의 노래"
+      },
+      {
+       "latin": null,
+       "title": "Saya no Uta"
+      },
+      {
+       "latin": "Pesn Sayi",
+       "title": "Песнь Сайи"
+      },
+      {
+       "latin": null,
+       "title": "Saya’nın Şarkısı"
+      },
+      {
+       "latin": null,
+       "title": "Khúc ca của Saya"
+      },
+      {
+       "latin": "Shaye zhi Ge",
+       "title": "沙耶之歌"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "extlinks": [
+    {
+     "label": "Official website",
+     "name": "website",
+     "url": "https://web.archive.org/web/20090918093934/http://www.geocities.co.jp/Athlete-Athene/5559/3k/qjqd4ons.html"
+    }
+   ],
+   "has_ero": true,
+   "id": "r68982",
+   "languages": [
+    {
+     "lang": "ja",
+     "mtl": false
+    }
+   ],
+   "notes": "A tool used to port the game to the ONscripter engine.",
+   "official": false,
+   "platforms": [
+    "psp",
+    "oth"
+   ],
+   "released": "2008-03-09",
+   "title": "Qsaya4ons",
+   "vns": [
+    {
+     "aliases": [
+      "Saya's Song"
+     ],
+     "id": "v97",
+     "olang": "ja",
+     "rtype": "complete",
+     "titles": [
+      {
+       "latin": null,
+       "title": "Saya no Uta"
+      },
+      {
+       "latin": null,
+       "title": "Saya no Uta ~ The Song of Saya"
+      },
+      {
+       "latin": null,
+       "title": "La canción de Saya"
+      },
+      {
+       "latin": null,
+       "title": "Saya no Uta"
+      },
+      {
+       "latin": null,
+       "title": "Saya no Uta"
+      },
+      {
+       "latin": "Saya no Uta",
+       "title": "沙耶の唄"
+      },
+      {
+       "latin": "Sayaui Norae",
+       "title": "사야의 노래"
+      },
+      {
+       "latin": null,
+       "title": "Saya no Uta"
+      },
+      {
+       "latin": "Pesn Sayi",
+       "title": "Песнь Сайи"
+      },
+      {
+       "latin": null,
+       "title": "Saya’nın Şarkısı"
+      },
+      {
+       "latin": null,
+       "title": "Khúc ca của Saya"
+      },
+      {
+       "latin": "Shaye zhi Ge",
+       "title": "沙耶之歌"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "extlinks": [
+    {
+     "label": "Official website",
+     "name": "website",
+     "url": "https://ko-fi.com/post/La-cancion-de-Saya--HD-Steam-Z8Z84A4OE"
+    }
+   ],
+   "has_ero": true,
+   "id": "r73047",
+   "languages": [
+    {
+     "lang": "es",
+     "mtl": false
+    }
+   ],
+   "notes": "Patch based on the previous [url=/r20356]Spanish translation[/url] and made it compatible with the remastered [url=/r64727]English Steam edition[/url]. The [url=/r65464]DLC[/url] that restores the cut content was translated and released as a separate download.\n\nMoral support: Mougour",
+   "official": false,
+   "platforms": [
+    "win"
+   ],
+   "released": "2020-07-13",
+   "title": "La canción de Saya - Versión HD Steam",
+   "vns": [
+    {
+     "aliases": [
+      "Saya's Song"
+     ],
+     "id": "v97",
+     "olang": "ja",
+     "rtype": "complete",
+     "titles": [
+      {
+       "latin": null,
+       "title": "Saya no Uta"
+      },
+      {
+       "latin": null,
+       "title": "Saya no Uta ~ The Song of Saya"
+      },
+      {
+       "latin": null,
+       "title": "La canción de Saya"
+      },
+      {
+       "latin": null,
+       "title": "Saya no Uta"
+      },
+      {
+       "latin": null,
+       "title": "Saya no Uta"
+      },
+      {
+       "latin": "Saya no Uta",
+       "title": "沙耶の唄"
+      },
+      {
+       "latin": "Sayaui Norae",
+       "title": "사야의 노래"
+      },
+      {
+       "latin": null,
+       "title": "Saya no Uta"
+      },
+      {
+       "latin": "Pesn Sayi",
+       "title": "Песнь Сайи"
+      },
+      {
+       "latin": null,
+       "title": "Saya’nın Şarkısı"
+      },
+      {
+       "latin": null,
+       "title": "Khúc ca của Saya"
+      },
+      {
+       "latin": "Shaye zhi Ge",
+       "title": "沙耶之歌"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "extlinks": [
+    {
+     "label": "Official website",
+     "name": "website",
+     "url": "https://myskrpatch.tistory.com/119"
+    }
+   ],
+   "has_ero": true,
+   "id": "r79268",
+   "languages": [
+    {
+     "lang": "ko",
+     "mtl": false
+    }
+   ],
+   "notes": "Conversion of r1867 for [url=/r64727]Steam edition[/url]. [url=/r65464]R18 patch[/url] is required.",
+   "official": false,
+   "platforms": [
+    "win"
+   ],
+   "released": "2021-04-16",
+   "title": "Sayaui Norae",
+   "vns": [
+    {
+     "aliases": [
+      "Saya's Song"
+     ],
+     "id": "v97",
+     "olang": "ja",
+     "rtype": "complete",
+     "titles": [
+      {
+       "latin": null,
+       "title": "Saya no Uta"
+      },
+      {
+       "latin": null,
+       "title": "Saya no Uta ~ The Song of Saya"
+      },
+      {
+       "latin": null,
+       "title": "La canción de Saya"
+      },
+      {
+       "latin": null,
+       "title": "Saya no Uta"
+      },
+      {
+       "latin": null,
+       "title": "Saya no Uta"
+      },
+      {
+       "latin": "Saya no Uta",
+       "title": "沙耶の唄"
+      },
+      {
+       "latin": "Sayaui Norae",
+       "title": "사야의 노래"
+      },
+      {
+       "latin": null,
+       "title": "Saya no Uta"
+      },
+      {
+       "latin": "Pesn Sayi",
+       "title": "Песнь Сайи"
+      },
+      {
+       "latin": null,
+       "title": "Saya’nın Şarkısı"
+      },
+      {
+       "latin": null,
+       "title": "Khúc ca của Saya"
+      },
+      {
+       "latin": "Shaye zhi Ge",
+       "title": "沙耶之歌"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "extlinks": [
+    {
+     "label": "Official website",
+     "name": "website",
+     "url": "https://steamcommunity.com/sharedfiles/filedetails/?id=3564348413"
+    }
+   ],
+   "has_ero": true,
+   "id": "r79532",
+   "languages": [
+    {
+     "lang": "ru",
+     "mtl": false
+    }
+   ],
+   "notes": "A port of an existing Russian translation with partial proofreading from Japanese and the 2019 English release. Works with JAST USA version and 18+ patched Steam version.",
+   "official": false,
+   "platforms": [
+    "win"
+   ],
+   "released": "2025-08-17",
+   "title": "Saya no Uta Remastered - 18+ Edition",
+   "vns": [
+    {
+     "aliases": [
+      "Saya's Song"
+     ],
+     "id": "v97",
+     "olang": "ja",
+     "rtype": "complete",
+     "titles": [
+      {
+       "latin": null,
+       "title": "Saya no Uta"
+      },
+      {
+       "latin": null,
+       "title": "Saya no Uta ~ The Song of Saya"
+      },
+      {
+       "latin": null,
+       "title": "La canción de Saya"
+      },
+      {
+       "latin": null,
+       "title": "Saya no Uta"
+      },
+      {
+       "latin": null,
+       "title": "Saya no Uta"
+      },
+      {
+       "latin": "Saya no Uta",
+       "title": "沙耶の唄"
+      },
+      {
+       "latin": "Sayaui Norae",
+       "title": "사야의 노래"
+      },
+      {
+       "latin": null,
+       "title": "Saya no Uta"
+      },
+      {
+       "latin": "Pesn Sayi",
+       "title": "Песнь Сайи"
+      },
+      {
+       "latin": null,
+       "title": "Saya’nın Şarkısı"
+      },
+      {
+       "latin": null,
+       "title": "Khúc ca của Saya"
+      },
+      {
+       "latin": "Shaye zhi Ge",
+       "title": "沙耶之歌"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "extlinks": [
+    {
+     "label": "Official website",
+     "name": "website",
+     "url": "https://keylol.com/t819300-1-1"
+    }
+   ],
+   "has_ero": true,
+   "id": "r92521",
+   "languages": [
+    {
+     "lang": "zh-Hans",
+     "mtl": false
+    }
+   ],
+   "notes": "Ports the Simplified Chinese translation from the Steam version (r64727 & r65654) to the GOG version (r65398).",
+   "official": false,
+   "platforms": [
+    "win"
+   ],
+   "released": "2022-06-17",
+   "title": "Saya zhi Ge - Chinese Patch for GOG",
+   "vns": [
+    {
+     "aliases": [
+      "Saya's Song"
+     ],
+     "id": "v97",
+     "olang": "ja",
+     "rtype": "complete",
+     "titles": [
+      {
+       "latin": null,
+       "title": "Saya no Uta"
+      },
+      {
+       "latin": null,
+       "title": "Saya no Uta ~ The Song of Saya"
+      },
+      {
+       "latin": null,
+       "title": "La canción de Saya"
+      },
+      {
+       "latin": null,
+       "title": "Saya no Uta"
+      },
+      {
+       "latin": null,
+       "title": "Saya no Uta"
+      },
+      {
+       "latin": "Saya no Uta",
+       "title": "沙耶の唄"
+      },
+      {
+       "latin": "Sayaui Norae",
+       "title": "사야의 노래"
+      },
+      {
+       "latin": null,
+       "title": "Saya no Uta"
+      },
+      {
+       "latin": "Pesn Sayi",
+       "title": "Песнь Сайи"
+      },
+      {
+       "latin": null,
+       "title": "Saya’nın Şarkısı"
+      },
+      {
+       "latin": null,
+       "title": "Khúc ca của Saya"
+      },
+      {
+       "latin": "Shaye zhi Ge",
+       "title": "沙耶之歌"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "extlinks": [
+    {
+     "label": "JAST Store",
+     "name": "jastusa",
+     "url": "https://jaststore.com/games/np004_r18dlc/%EC%82%AC%EC%95%BC%EC%9D%98-%EB%85%B8%EB%9E%98-dlc"
+    }
+   ],
+   "has_ero": true,
+   "id": "r128160",
+   "languages": [
+    {
+     "lang": "ko",
+     "mtl": false
+    }
+   ],
+   "notes": null,
+   "official": true,
+   "platforms": [
+    "win"
+   ],
+   "released": "2024-01-10",
+   "title": "Sayaui Norae Director's Cut DLC",
+   "vns": [
+    {
+     "aliases": [
+      "Saya's Song"
+     ],
+     "id": "v97",
+     "olang": "ja",
+     "rtype": "complete",
+     "titles": [
+      {
+       "latin": null,
+       "title": "Saya no Uta"
+      },
+      {
+       "latin": null,
+       "title": "Saya no Uta ~ The Song of Saya"
+      },
+      {
+       "latin": null,
+       "title": "La canción de Saya"
+      },
+      {
+       "latin": null,
+       "title": "Saya no Uta"
+      },
+      {
+       "latin": null,
+       "title": "Saya no Uta"
+      },
+      {
+       "latin": "Saya no Uta",
+       "title": "沙耶の唄"
+      },
+      {
+       "latin": "Sayaui Norae",
+       "title": "사야의 노래"
+      },
+      {
+       "latin": null,
+       "title": "Saya no Uta"
+      },
+      {
+       "latin": "Pesn Sayi",
+       "title": "Песнь Сайи"
+      },
+      {
+       "latin": null,
+       "title": "Saya’nın Şarkısı"
+      },
+      {
+       "latin": null,
+       "title": "Khúc ca của Saya"
+      },
+      {
+       "latin": "Shaye zhi Ge",
+       "title": "沙耶之歌"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "extlinks": [
+    {
+     "label": "Official website",
+     "name": "website",
+     "url": "https://www.facebook.com/share/p/17nCiCtQnx/"
+    }
+   ],
+   "has_ero": true,
+   "id": "r131269",
+   "languages": [
+    {
+     "lang": "th",
+     "mtl": false
+    }
+   ],
+   "notes": "Compatible with the steam release r64727 and the patch from JAST USA r65464\nTranslated Content: \nSubtitles in the game to Thai Nearly 100% \nSettings and menu: Not translated\nNote: \nMost of the translation is based on the Japanese version.\nYou must purchase the patch from JAST before installing.\nThis mod has not yet been tested with JAST's version.",
+   "official": false,
+   "platforms": [
+    "win"
+   ],
+   "released": "2024-01-18",
+   "title": "Saya no Uta",
+   "vns": [
+    {
+     "aliases": [
+      "Saya's Song"
+     ],
+     "id": "v97",
+     "olang": "ja",
+     "rtype": "complete",
+     "titles": [
+      {
+       "latin": null,
+       "title": "Saya no Uta"
+      },
+      {
+       "latin": null,
+       "title": "Saya no Uta ~ The Song of Saya"
+      },
+      {
+       "latin": null,
+       "title": "La canción de Saya"
+      },
+      {
+       "latin": null,
+       "title": "Saya no Uta"
+      },
+      {
+       "latin": null,
+       "title": "Saya no Uta"
+      },
+      {
+       "latin": "Saya no Uta",
+       "title": "沙耶の唄"
+      },
+      {
+       "latin": "Sayaui Norae",
+       "title": "사야의 노래"
+      },
+      {
+       "latin": null,
+       "title": "Saya no Uta"
+      },
+      {
+       "latin": "Pesn Sayi",
+       "title": "Песнь Сайи"
+      },
+      {
+       "latin": null,
+       "title": "Saya’nın Şarkısı"
+      },
+      {
+       "latin": null,
+       "title": "Khúc ca của Saya"
+      },
+      {
+       "latin": "Shaye zhi Ge",
+       "title": "沙耶之歌"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "extlinks": [
+    {
+     "label": "Official website",
+     "name": "website",
+     "url": "https://rapidgator.net/file/bc2dc3fd023fa3d94723a7a03b747563/Saya_no_Uta.rar.html"
+    }
+   ],
+   "has_ero": true,
+   "id": "r139062",
+   "languages": [
+    {
+     "lang": "ja",
+     "mtl": false
+    }
+   ],
+   "notes": null,
+   "official": false,
+   "platforms": [
+    "win"
+   ],
+   "released": "2023-01-29",
+   "title": "Saya no Uta",
+   "vns": [
+    {
+     "aliases": [
+      "Saya's Song"
+     ],
+     "id": "v97",
+     "olang": "ja",
+     "rtype": "complete",
+     "titles": [
+      {
+       "latin": null,
+       "title": "Saya no Uta"
+      },
+      {
+       "latin": null,
+       "title": "Saya no Uta ~ The Song of Saya"
+      },
+      {
+       "latin": null,
+       "title": "La canción de Saya"
+      },
+      {
+       "latin": null,
+       "title": "Saya no Uta"
+      },
+      {
+       "latin": null,
+       "title": "Saya no Uta"
+      },
+      {
+       "latin": "Saya no Uta",
+       "title": "沙耶の唄"
+      },
+      {
+       "latin": "Sayaui Norae",
+       "title": "사야의 노래"
+      },
+      {
+       "latin": null,
+       "title": "Saya no Uta"
+      },
+      {
+       "latin": "Pesn Sayi",
+       "title": "Песнь Сайи"
+      },
+      {
+       "latin": null,
+       "title": "Saya’nın Şarkısı"
+      },
+      {
+       "latin": null,
+       "title": "Khúc ca của Saya"
+      },
+      {
+       "latin": "Shaye zhi Ge",
+       "title": "沙耶之歌"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "extlinks": [
+    {
+     "label": "Official website",
+     "name": "website",
+     "url": "https://locus-team.com/saya/"
+    }
+   ],
+   "has_ero": true,
+   "id": "r164619",
+   "languages": [
+    {
+     "lang": "uk",
+     "mtl": false
+    }
+   ],
+   "notes": null,
+   "official": false,
+   "platforms": [
+    "win"
+   ],
+   "released": "2026-09-01",
+   "title": "Saya no Uta",
+   "vns": [
+    {
+     "aliases": [
+      "Saya's Song"
+     ],
+     "id": "v97",
+     "olang": "ja",
+     "rtype": "complete",
+     "titles": [
+      {
+       "latin": null,
+       "title": "Saya no Uta"
+      },
+      {
+       "latin": null,
+       "title": "Saya no Uta ~ The Song of Saya"
+      },
+      {
+       "latin": null,
+       "title": "La canción de Saya"
+      },
+      {
+       "latin": null,
+       "title": "Saya no Uta"
+      },
+      {
+       "latin": null,
+       "title": "Saya no Uta"
+      },
+      {
+       "latin": "Saya no Uta",
+       "title": "沙耶の唄"
+      },
+      {
+       "latin": "Sayaui Norae",
+       "title": "사야의 노래"
+      },
+      {
+       "latin": null,
+       "title": "Saya no Uta"
+      },
+      {
+       "latin": "Pesn Sayi",
+       "title": "Песнь Сайи"
+      },
+      {
+       "latin": null,
+       "title": "Saya’nın Şarkısı"
+      },
+      {
+       "latin": null,
+       "title": "Khúc ca của Saya"
+      },
+      {
+       "latin": "Shaye zhi Ge",
+       "title": "沙耶之歌"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "more": false
+}

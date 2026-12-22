@@ -14,8 +14,8 @@ internal data class QueryDto(
 )
 
 @Serializable
-internal data class ReleasePageDto(
-    val results: List<ReleaseDto>,
+internal data class PageDto<T>(
+    val results: List<T>,
     val more: Boolean,
 )
 
@@ -45,4 +45,46 @@ internal data class VisualNovelDto(
 internal data class ExtlinkDto(
     val name: String,
     val id: String,
+)
+
+/** A release that is a patch. Also the format of the patch cache. */
+@Serializable
+internal data class PatchDto(
+    val id: String,
+    val title: String,
+    val released: String?,
+    val official: Boolean,
+    @SerialName("has_ero") val hasEro: Boolean,
+    val platforms: List<String>,
+    val languages: List<PatchLanguageDto>,
+    val vns: List<PatchedVisualNovelDto>,
+    val extlinks: List<PatchLinkDto>,
+    val notes: String?,
+)
+
+@Serializable
+internal data class PatchLanguageDto(
+    val lang: String,
+    @SerialName("mtl") val machineTranslated: Boolean,
+)
+
+@Serializable
+internal data class PatchedVisualNovelDto(
+    val id: String,
+    @SerialName("rtype") val completeness: String,
+    @SerialName("olang") val originalLanguage: String,
+    val aliases: List<String>,
+    val titles: List<TitleDto>,
+)
+
+@Serializable
+internal data class TitleDto(
+    val title: String,
+    val latin: String?,
+)
+
+@Serializable
+internal data class PatchLinkDto(
+    val label: String,
+    val url: String,
 )
