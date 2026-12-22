@@ -42,7 +42,6 @@ class PatchingTest {
 
     @Before
     fun insertCard() {
-        shell("appops set ${context.packageName} MANAGE_EXTERNAL_STORAGE allow")
         shell("sm set-virtual-disk true")
         val disk = waitFor("the disk") { shell("sm list-disks").lines().firstOrNull { it.startsWith("disk:") } }
         shell("sm partition $disk public")
@@ -62,22 +61,29 @@ class PatchingTest {
     @After
     fun removeCard() {
         shell("sm set-virtual-disk false")
-        shell("appops set ${context.packageName} MANAGE_EXTERNAL_STORAGE default")
         installs.deleteRecursively()
         saved.forEach { it.delete() }
     }
 
+    /** One test, because Android stops the app, and so the tests, when the access is taken away again. */
     @Test
-    fun downloadsInstallsAndUndoesAZip() = check("zip", zip())
+    fun patchesAGameOnceItHasAccess() =
+        runBlocking {
+            assertEquals(FileAccess.MISSING, storage.access())
+            assertNull(findGame().folder)
 
-    @Test
-    fun installsAndUndoesA7z() = check("7z", sevenZ())
+            shell("appops set ${context.packageName} MANAGE_EXTERNAL_STORAGE allow")
+            assertEquals(FileAccess.ALLOWED, storage.access())
+            check("zip", zip())
+            check("7z", sevenZ())
+        }
 
-    private fun check(
+    /** Downloads, installs and undoes the patch. */
+    private suspend fun check(
         extension: String,
         archive: ByteArray,
-    ) = runBlocking {
-        assertEquals(FileAccess.ALLOWED, storage.access())
+    ) {
+        installs.deleteRecursively()
         val folder = checkNotNull(findGame().folder)
         assertEquals(game, folder)
 
@@ -122,14 +128,6 @@ class PatchingTest {
                 .toList(),
         )
     }
-
-    @Test
-    fun doesNotLookWithoutAccess() =
-        runBlocking {
-            shell("appops set ${context.packageName} MANAGE_EXTERNAL_STORAGE default")
-            assertEquals(FileAccess.MISSING, storage.access())
-            assertNull(findGame().folder)
-        }
 
     /** Its folder has another name, so it is found by its ID. */
     private suspend fun findGame() =
