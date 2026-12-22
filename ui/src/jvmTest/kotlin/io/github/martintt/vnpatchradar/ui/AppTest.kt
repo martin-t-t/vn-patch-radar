@@ -144,6 +144,26 @@ class AppTest {
         }
 
     @Test
+    fun arrowsWorkFromTheStart() =
+        listOf(WIDE, SMALL).forEach { size ->
+            app(size) {
+                press(Key.DirectionDown)
+                tile("Beta").assertIsFocused()
+                press(Key.DirectionRight)
+                tile("Alpha").assertIsFocused()
+            }
+        }
+
+    @Test
+    fun arrowsWorkInEverySection() =
+        app(SMALL) {
+            press(Key.ButtonR1)
+            press(Key.ButtonR1)
+            pressUntilFocused(Key.DirectionDown, "Machine translations")
+            pressUntilFocused(Key.DirectionDown, "VNDB data licence", "VNDB")
+        }
+
+    @Test
     fun arrowsLeaveTheSearchField() =
         app(WIDE) {
             onNodeWithText("Search your games").performClick()
@@ -260,13 +280,13 @@ class AppTest {
 
     private fun ComposeUiTest.pressUntilFocused(
         key: Key,
-        text: String,
+        vararg texts: String,
     ) {
         repeat(25) {
-            if (onAllNodes(isFocused() and hasText(text)).fetchSemanticsNodes().isNotEmpty()) return
+            if (texts.any { onAllNodes(isFocused() and hasText(it)).fetchSemanticsNodes().isNotEmpty() }) return
             press(key)
         }
-        error("$text never got the focus")
+        error("${texts.first()} never got the focus")
     }
 
     private fun ComposeUiTest.focusTile(title: String) = pressUntilFocused(Key.Tab, title)

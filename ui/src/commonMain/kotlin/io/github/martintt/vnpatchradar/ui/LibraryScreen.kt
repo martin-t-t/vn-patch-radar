@@ -55,7 +55,7 @@ internal class LibraryView {
     var sort by mutableStateOf(SortOrder.YOUR_LANGUAGES)
     val grid = LazyGridState()
 
-    /** Set to put the focus on the selected game as soon as it is shown. */
+    /** Set to put the focus on the selected game, or else the first one, as soon as it is shown. */
     var focusSelected by mutableStateOf(false)
 }
 
@@ -67,22 +67,45 @@ internal fun LibraryScreen(
     selectedId: String?,
     onOpen: (String) -> Unit,
     onScan: () -> Unit,
-) = LazyVerticalGrid(
-    columns = GridCells.Adaptive(minSize = 132.dp),
-    state = view.grid,
-    contentPadding = PaddingValues(24.dp),
-    horizontalArrangement = Arrangement.spacedBy(14.dp),
-    verticalArrangement = Arrangement.spacedBy(16.dp),
-    modifier = Modifier.fillMaxSize(),
 ) {
-    val wholeRow: LazyGridItemSpanScope.() -> GridItemSpan = { GridItemSpan(maxLineSpan) }
-    item(key = "controls", span = wholeRow) { LibraryControls(state, view, onScan) }
-    items(problemMessages(state), key = { it }, span = { GridItemSpan(maxLineSpan) }) { Notice(it) }
-    if (items.isEmpty()) {
-        item(key = "empty", span = wholeRow) { EmptyLibrary(state) }
+    val messages = problemMessages(state)
+    val toFocus = items.find { it.game.id == selectedId } ?: items.firstOrNull()
+    if (view.focusSelected && toFocus != null) {
+        LaunchedEffect(Unit) {
+            // A game out of sight does not exist for the focus yet. The controls and messages come first.
+            val index = 1 + messages.size + items.indexOf(toFocus)
+            if (view.grid.layoutInfo.visibleItemsInfo
+                    .none { it.index == index }
+            ) {
+                view.grid.scrollToItem(index)
+            }
+        }
     }
-    items(items, key = { it.game.id }) { item ->
-        GameTile(item, state, item.game.id == selectedId, view) { onOpen(item.game.id) }
+    LazyVerticalGrid(
+        columns = GridCells.Adaptive(minSize = 132.dp),
+        state = view.grid,
+        contentPadding = PaddingValues(24.dp),
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+        modifier = Modifier.fillMaxSize(),
+    ) {
+        val wholeRow: LazyGridItemSpanScope.() -> GridItemSpan = { GridItemSpan(maxLineSpan) }
+        item(key = "controls", span = wholeRow) { LibraryControls(state, view, onScan) }
+        items(messages, key = { it }, span = { GridItemSpan(maxLineSpan) }) { Notice(it) }
+        if (items.isEmpty()) {
+            item(key = "empty", span = wholeRow) { EmptyLibrary(state) }
+        }
+        items(items, key = { it.game.id }) { item ->
+            GameTile(
+                item,
+                state,
+                item.game.id == selectedId,
+                view,
+                takesFocus = view.focusSelected && item == toFocus,
+            ) {
+                onOpen(item.game.id)
+            }
+        }
     }
 }
 
@@ -162,10 +185,11 @@ private fun GameTile(
     state: AppState,
     selected: Boolean,
     view: LibraryView,
+    takesFocus: Boolean,
     onOpen: () -> Unit,
 ) {
     val focus = remember { FocusRequester() }
-    if (selected && view.focusSelected) {
+    if (takesFocus) {
         LaunchedEffect(Unit) {
             focus.requestFocus()
             view.focusSelected = false

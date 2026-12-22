@@ -28,6 +28,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
@@ -71,8 +72,11 @@ fun App(
     var qr by remember { mutableStateOf<Pair<String, String?>?>(null) }
     val root = remember { FocusRequester() }
     var hasFocus by remember { mutableStateOf(false) }
+    var nothingChosen by remember { mutableStateOf(false) }
     val focusManager = LocalFocusManager.current
     val uriHandler = LocalUriHandler.current
+
+    val items = libraryItems(state, view.search, view.onlyYourLanguages, view.sort)
 
     // Keys only arrive while something has the focus.
     LaunchedEffect(hasFocus, qr) { if (!hasFocus && qr == null) root.requestFocus() }
@@ -91,9 +95,19 @@ fun App(
         return model.back().also { if (it && leavesDetails) view.focusSelected = mode.showsFocus }
     }
 
+    /** The first arrow press has nowhere to start from, so it goes to the games, or else to the first button. */
+    fun moveFocus(direction: FocusDirection): Boolean {
+        if (!nothingChosen) return focusManager.moveFocus(direction)
+        if (state.section != Section.LIBRARY || state.detailsOpen || items.isEmpty()) {
+            return focusManager.moveFocus(FocusDirection.Next)
+        }
+        view.focusSelected = true
+        return true
+    }
+
     fun onKey(event: KeyEvent): Boolean {
         if (event.type != KeyEventType.KeyDown) return false
-        event.key.direction?.let { return focusManager.moveFocus(it) }
+        event.key.direction?.let { return moveFocus(it) }
         when (event.key) {
             Key.Escape, Key.ButtonB -> return back()
             Key.ButtonL1 -> model.showNext(-1)
@@ -115,13 +129,14 @@ fun App(
                     mode = inputModeOf(it, mode, keysAreController)
                     false
                 }.onKeyEvent(::onKey)
-                .onFocusChanged { hasFocus = it.hasFocus }
-                .focusRequester(root)
+                .onFocusChanged {
+                    hasFocus = it.hasFocus
+                    nothingChosen = it.isFocused
+                }.focusRequester(root)
                 .focusable(),
         ) {
             BoxWithConstraints(Modifier.weight(1f)) {
                 val wide = maxWidth >= WIDE
-                val items = libraryItems(state, view.search, view.onlyYourLanguages, view.sort)
                 val selected =
                     state.library.find { it.id == state.selectedId } ?: items.firstOrNull()?.game.takeIf { wide }
                 val today =
