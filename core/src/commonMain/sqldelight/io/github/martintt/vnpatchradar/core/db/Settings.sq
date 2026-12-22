@@ -1,0 +1,13 @@
+-- One row at most.
+CREATE TABLE settings (
+    id INTEGER NOT NULL PRIMARY KEY CHECK (id = 1),
+    json TEXT NOT NULL
+);
+
+select:
+SELECT json
+FROM settings;
+
+replace:
+INSERT OR REPLACE INTO settings(id, json)
+VALUES (1, ?);

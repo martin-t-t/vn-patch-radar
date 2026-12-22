@@ -23,14 +23,20 @@ kotlin {
         commonMain.dependencies {
             api(projects.core)
             api(libs.compose.runtime)
+            implementation(libs.coil.compose)
             implementation(libs.compose.foundation)
             implementation(libs.compose.material3)
             implementation(libs.compose.ui)
+            implementation(libs.kotlinx.coroutines.core)
+            implementation(libs.qrose)
+        }
+        commonTest.dependencies {
+            implementation(libs.kotlin.test)
+            implementation(libs.kotlinx.coroutines.test)
         }
         jvmTest.dependencies {
             implementation(compose.desktop.currentOs)
             implementation(libs.compose.ui.test)
-            implementation(libs.kotlin.test)
         }
     }
 }

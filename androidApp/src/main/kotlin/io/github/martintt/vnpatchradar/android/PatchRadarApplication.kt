@@ -1,0 +1,47 @@
+package io.github.martintt.vnpatchradar.android
+
+import android.app.Application
+import app.cash.sqldelight.driver.android.AndroidSqliteDriver
+import coil3.ImageLoader
+import coil3.SingletonImageLoader
+import coil3.annotation.ExperimentalCoilApi
+import coil3.network.ktor3.KtorNetworkFetcherFactory
+import io.github.martintt.vnpatchradar.core.DetectionResult
+import io.github.martintt.vnpatchradar.core.db.PatchRadarDatabase
+import io.github.martintt.vnpatchradar.core.identify.VisualNovelIdentifier
+import io.github.martintt.vnpatchradar.core.settings.DatabaseSettingsStore
+import io.github.martintt.vnpatchradar.core.settings.vndbLanguage
+import io.github.martintt.vnpatchradar.core.vndb.VndbClient
+import io.github.martintt.vnpatchradar.core.vndb.VndbPatchSource
+import io.github.martintt.vnpatchradar.ui.AppModel
+import io.ktor.client.HttpClient
+import io.ktor.client.engine.android.Android
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import java.util.Locale
+
+/** Holds the model, so that it outlives the activity when the screen changes. */
+class PatchRadarApplication : Application() {
+    val model: AppModel by lazy {
+        val database = PatchRadarDatabase(AndroidSqliteDriver(PatchRadarDatabase.Schema, this, "data.db"))
+        val vndb = VndbClient(Android.create())
+        val locale = Locale.getDefault()
+        AppModel(
+            // Finding GameNative games is issue #7.
+            detector = { DetectionResult(emptyList()) },
+            identify = VisualNovelIdentifier(vndb, database, dispatcher = Dispatchers.IO)::identify,
+            patchSource = VndbPatchSource(vndb, database, dispatcher = Dispatchers.IO),
+            settingsStore = DatabaseSettingsStore(database, vndbLanguage(locale.language, locale.country)),
+            scope = CoroutineScope(SupervisorJob() + Dispatchers.Main),
+        ).also { it.scan() }
+    }
+
+    @OptIn(ExperimentalCoilApi::class)
+    override fun onCreate() {
+        super.onCreate()
+        SingletonImageLoader.setSafe { context ->
+            ImageLoader.Builder(context).components { add(KtorNetworkFetcherFactory(HttpClient(Android))) }.build()
+        }
+    }
+}

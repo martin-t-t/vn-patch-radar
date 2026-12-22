@@ -1,0 +1,107 @@
+package io.github.martintt.vnpatchradar.ui
+
+import io.github.martintt.vnpatchradar.core.DetectionProblem
+import io.github.martintt.vnpatchradar.core.DetectionResult
+import io.github.martintt.vnpatchradar.core.identify.Identification
+import io.github.martintt.vnpatchradar.core.identify.IdentificationResult
+import io.github.martintt.vnpatchradar.core.settings.Settings
+import kotlinx.coroutines.test.runTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+
+class AppModelTest {
+    private val world = FakeWorld()
+
+    @Test
+    fun findsGamesAndPatches() =
+        runTest {
+            val model = world.model(this)
+            model.scan()
+            assertEquals(true, model.state.value.scanning)
+            testScheduler.advanceUntilIdle()
+
+            val state = model.state.value
+            assertEquals(false, state.scanning)
+            assertEquals(listOf("Alpha", "Beta", "Gamma"), state.library.map { it.title })
+            assertEquals(listOf(1, 4, 0), state.library.map { it.patches?.size })
+            assertEquals(listOf("Racing"), state.unidentified.map { it.title })
+        }
+
+    @Test
+    fun sortsAndFilters() =
+        runTest {
+            val model = world.model(this)
+            model.scan()
+            testScheduler.advanceUntilIdle()
+            val state = model.state.value
+
+            fun titles(
+                search: String = "",
+                only: Boolean = false,
+                sort: SortOrder = SortOrder.TITLE,
+            ) = libraryItems(state, search, only, sort).map { it.game.title }
+
+            assertEquals(listOf("Alpha", "Beta", "Gamma"), titles())
+            assertEquals(listOf("Beta", "Alpha", "Gamma"), titles(sort = SortOrder.YOUR_LANGUAGES))
+            assertEquals(listOf("Beta"), titles(only = true))
+            assertEquals(listOf("Gamma"), titles(search = " gam"))
+        }
+
+    @Test
+    fun keepsGamesThatCouldNotBeChecked() =
+        runTest {
+            world.identify =
+                { games -> IdentificationResult(games.map { Identification.NotChecked(it) }, problem = null) }
+            val model = world.model(this)
+            model.scan()
+            testScheduler.advanceUntilIdle()
+
+            assertEquals(4, model.state.value.notChecked.size)
+            assertEquals(emptyList(), model.state.value.library)
+        }
+
+    @Test
+    fun survivesUnexpectedErrors() =
+        runTest {
+            world.identify = { error("broken") }
+            world.detected = DetectionResult(world.games, listOf(DetectionProblem.LibraryNotFound("D:")))
+            val model = world.model(this)
+            model.scan()
+            testScheduler.advanceUntilIdle()
+
+            assertEquals(false, model.state.value.scanning)
+            assertEquals(2, problemMessages(model.state.value).size)
+
+            world.identify = FakeWorld().identify
+            model.scan()
+            testScheduler.advanceUntilIdle()
+            assertNull(model.state.value.lookupProblem)
+        }
+
+    @Test
+    fun savesSettings() =
+        runTest {
+            val model = world.model(this)
+            model.changeSettings { it.copy(showAdult = true) }
+
+            assertEquals(Settings(setOf("fr"), showAdult = true), world.saved)
+            assertEquals(world.saved, model.state.value.settings)
+        }
+
+    @Test
+    fun goesBackStepByStep() =
+        runTest {
+            val model = world.model(this)
+            model.open("a")
+            assertEquals(true, model.back())
+            assertEquals(false, model.state.value.detailsOpen)
+            assertEquals("a", model.state.value.selectedId)
+            assertEquals(false, model.back())
+
+            model.showNext(-1)
+            assertEquals(Section.SETTINGS, model.state.value.section)
+            assertEquals(true, model.back())
+            assertEquals(Section.LIBRARY, model.state.value.section)
+        }
+}

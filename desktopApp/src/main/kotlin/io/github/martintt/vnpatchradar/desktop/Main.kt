@@ -5,19 +5,84 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
+import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
+import coil3.ImageLoader
+import coil3.SingletonImageLoader
+import coil3.annotation.ExperimentalCoilApi
+import coil3.disk.DiskCache
+import coil3.network.ktor3.KtorNetworkFetcherFactory
+import io.github.martintt.vnpatchradar.core.db.PatchRadarDatabase
+import io.github.martintt.vnpatchradar.core.identify.VisualNovelIdentifier
+import io.github.martintt.vnpatchradar.core.settings.DatabaseSettingsStore
+import io.github.martintt.vnpatchradar.core.settings.vndbLanguage
+import io.github.martintt.vnpatchradar.core.vndb.VndbClient
+import io.github.martintt.vnpatchradar.core.vndb.VndbPatchSource
+import io.github.martintt.vnpatchradar.desktop.steam.SteamGameDetector
 import io.github.martintt.vnpatchradar.ui.APP_NAME
 import io.github.martintt.vnpatchradar.ui.App
+import io.github.martintt.vnpatchradar.ui.AppModel
+import io.ktor.client.HttpClient
+import io.ktor.client.engine.java.Java
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import okio.Path.Companion.toOkioPath
+import java.awt.Dimension
+import java.nio.file.Path
+import java.util.Locale
+import java.util.Properties
+import kotlin.io.path.createDirectories
 
 /** Native resolution of the Steam Deck screen. */
 internal val STEAM_DECK_SIZE = DpSize(1280.dp, 800.dp)
 
-fun main() =
+private val MINIMUM_SIZE = Dimension(1024, 640)
+
+fun main() {
+    val folder = dataFolder().createDirectories()
+    val model = createModel(folder)
+    setUpCovers(folder)
+    model.scan()
+    // Steam sets this on the Deck, where it maps the controller to keys.
+    val isSteamDeck = System.getenv("SteamDeck") == "1"
+
     application {
         Window(
             onCloseRequest = ::exitApplication,
             state = rememberWindowState(size = STEAM_DECK_SIZE),
             title = APP_NAME,
         ) {
-            App()
+            window.minimumSize = MINIMUM_SIZE
+            App(model, keysAreController = isSteamDeck)
         }
+    }
+}
+
+private fun createModel(folder: Path): AppModel {
+    val driver = JdbcSqliteDriver("jdbc:sqlite:${folder.resolve("data.db")}", Properties(), PatchRadarDatabase.Schema)
+    val database = PatchRadarDatabase(driver)
+    val vndb = VndbClient(Java.create())
+    val locale = Locale.getDefault()
+    return AppModel(
+        detector = SteamGameDetector(),
+        identify = VisualNovelIdentifier(vndb, database, dispatcher = Dispatchers.IO)::identify,
+        patchSource = VndbPatchSource(vndb, database, dispatcher = Dispatchers.IO),
+        settingsStore = DatabaseSettingsStore(database, vndbLanguage(locale.language, locale.country)),
+        scope = CoroutineScope(SupervisorJob() + Dispatchers.Main),
+    )
+}
+
+@OptIn(ExperimentalCoilApi::class)
+private fun setUpCovers(folder: Path) =
+    SingletonImageLoader.setSafe { context ->
+        ImageLoader
+            .Builder(context)
+            .components { add(KtorNetworkFetcherFactory(HttpClient(Java))) }
+            .diskCache {
+                DiskCache
+                    .Builder()
+                    .directory(folder.resolve("covers").toOkioPath())
+                    .maxSizeBytes(100L * 1024 * 1024)
+                    .build()
+            }.build()
     }

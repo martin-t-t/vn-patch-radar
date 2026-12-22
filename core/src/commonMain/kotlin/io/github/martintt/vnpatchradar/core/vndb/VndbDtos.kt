@@ -39,6 +39,14 @@ internal data class LanguageDto(
 internal data class VisualNovelDto(
     val id: String,
     val title: String,
+    val image: ImageDto? = null,
+)
+
+/** @property sexual average of the votes, from 0 (safe) to 2 (explicit). */
+@Serializable
+internal data class ImageDto(
+    val url: String,
+    val sexual: Double,
 )
 
 @Serializable

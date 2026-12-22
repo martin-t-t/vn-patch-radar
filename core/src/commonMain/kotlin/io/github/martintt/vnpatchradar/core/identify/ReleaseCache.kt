@@ -1,5 +1,6 @@
 package io.github.martintt.vnpatchradar.core.identify
 
+import io.github.martintt.vnpatchradar.core.Cover
 import io.github.martintt.vnpatchradar.core.Store
 import io.github.martintt.vnpatchradar.core.VisualNovel
 import io.github.martintt.vnpatchradar.core.db.PatchRadarDatabase
@@ -66,15 +67,26 @@ private data class ReleaseRow(
         title = release.title,
         languages = release.languages,
         adult = release.adult,
-        visualNovels = release.visualNovels.map { VisualNovelRow(it.vndbId, it.title) },
+        visualNovels =
+            release.visualNovels.map {
+                VisualNovelRow(
+                    it.vndbId,
+                    it.title,
+                    it.cover?.url,
+                    it.cover?.safe ?: false,
+                )
+            },
     )
 
-    fun toRelease() =
-        StoreRelease(id, title, languages, adult, visualNovels.map { VisualNovel(vndbId = it.id, title = it.title) })
+    fun toRelease() = StoreRelease(id, title, languages, adult, visualNovels.map { it.toVisualNovel() })
 }
 
 @Serializable
 private data class VisualNovelRow(
     val id: String,
     val title: String,
-)
+    val coverUrl: String?,
+    val coverSafe: Boolean,
+) {
+    fun toVisualNovel() = VisualNovel(id, title, coverUrl?.let { Cover(it, coverSafe) })
+}

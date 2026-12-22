@@ -1,5 +1,6 @@
 package io.github.martintt.vnpatchradar.core.vndb
 
+import io.github.martintt.vnpatchradar.core.Cover
 import io.github.martintt.vnpatchradar.core.VisualNovel
 import io.github.martintt.vnpatchradar.core.identify.StoreRelease
 import io.ktor.client.HttpClient
@@ -168,18 +169,24 @@ class VndbClient(
             title = title,
             languages = languages.mapTo(mutableSetOf()) { it.lang },
             adult = hasEro,
-            visualNovels = vns.map { VisualNovel(it.id, it.title) },
+            visualNovels = vns.map { VisualNovel(it.id, it.title, it.image?.toCover()) },
         )
+
+    private fun ImageDto.toCover() = Cover(url, safe = sexual < SUGGESTIVE)
 
     companion object {
         const val MAX_IDS_PER_REQUEST = 50
         internal const val MAX_VISUAL_NOVELS_PER_REQUEST = 25
 
         private const val BASE_URL = "https://api.vndb.org/kana"
-        private const val RELEASE_FIELDS = "title,patch,has_ero,languages.lang,vns{id,title},extlinks{name,id}"
+        private const val RELEASE_FIELDS =
+            "title,patch,has_ero,languages.lang,vns{id,title,image{url,sexual}},extlinks{name,id}"
         private const val PATCH_FIELDS =
             "title,released,official,has_ero,platforms,languages{lang,mtl}," +
                 "vns{id,rtype,olang,aliases,titles{title,latin}},extlinks{label,url},notes"
+
+        /** From here on, VNDB itself calls an image suggestive. */
+        private const val SUGGESTIVE = 0.4
         private const val MAX_ATTEMPTS = 3
         private val RETRY_DELAY = 15.seconds
     }

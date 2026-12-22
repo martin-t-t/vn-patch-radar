@@ -1,31 +1,280 @@
 package io.github.martintt.vnpatchradar.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Text
-import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import kotlin.time.Clock
 
 const val APP_NAME = "VN Patch Radar"
 
-/** Root of the shared interface. A placeholder until the library screen exists. */
+/** From this window width on, the library and the patches are side by side. */
+private val WIDE = 1100.dp
+
+/**
+ * Root of the shared interface.
+ *
+ * @param keysAreController true on devices such as the Steam Deck, where a controller is mapped to keys.
+ */
 @Composable
-fun App() {
-    MaterialTheme(colorScheme = darkColorScheme()) {
-        Surface(modifier = Modifier.fillMaxSize()) {
-            Column(
-                verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Text(text = APP_NAME, style = MaterialTheme.typography.headlineLarge)
-                Text(text = "No games scanned yet", style = MaterialTheme.typography.bodyLarge)
+fun App(
+    model: AppModel,
+    keysAreController: Boolean = false,
+) = AppTheme {
+    val state by model.state.collectAsState()
+    var mode by remember {
+        mutableStateOf(if (keysAreController) InputMode.CONTROLLER_AS_KEYS else InputMode.POINTER)
+    }
+    val view = remember { LibraryView() }
+    var focusDetails by remember { mutableStateOf(false) }
+    var qr by remember { mutableStateOf<Pair<String, String?>?>(null) }
+    val root = remember { FocusRequester() }
+    var hasFocus by remember { mutableStateOf(false) }
+    val focusManager = LocalFocusManager.current
+    val uriHandler = LocalUriHandler.current
+
+    // Keys only arrive while something has the focus.
+    LaunchedEffect(hasFocus, qr) { if (!hasFocus && qr == null) root.requestFocus() }
+
+    fun openLink(url: String) {
+        try {
+            uriHandler.openUri(url)
+        } catch (_: Exception) {
+            // Which exception it is depends on the platform.
+            qr = url to "No browser could be opened on this device."
+        }
+    }
+
+    fun back(): Boolean {
+        val leavesDetails = state.detailsOpen
+        return model.back().also { if (it && leavesDetails) view.focusSelected = mode.showsFocus }
+    }
+
+    fun onKey(event: KeyEvent): Boolean {
+        if (event.type != KeyEventType.KeyDown) return false
+        event.key.direction?.let { return focusManager.moveFocus(it) }
+        when (event.key) {
+            Key.Escape, Key.ButtonB -> return back()
+            Key.ButtonL1 -> model.showNext(-1)
+            Key.ButtonR1 -> model.showNext(1)
+            Key.ButtonY, Key.F5 -> model.scan()
+            else -> return false
+        }
+        return true
+    }
+
+    CompositionLocalProvider(LocalInputMode provides mode) {
+        Column(
+            Modifier
+                .fillMaxSize()
+                .background(Palette.background)
+                .safeDrawingPadding()
+                .onPointerUse { mode = InputMode.POINTER }
+                .onPreviewKeyEvent {
+                    mode = inputModeOf(it, mode, keysAreController)
+                    false
+                }.onKeyEvent(::onKey)
+                .onFocusChanged { hasFocus = it.hasFocus }
+                .focusRequester(root)
+                .focusable(),
+        ) {
+            BoxWithConstraints(Modifier.weight(1f)) {
+                val wide = maxWidth >= WIDE
+                val items = libraryItems(state, view.search, view.onlyYourLanguages, view.sort)
+                val selected =
+                    state.library.find { it.id == state.selectedId } ?: items.firstOrNull()?.game.takeIf { wide }
+                val today =
+                    remember(state) {
+                        Clock.System
+                            .now()
+                            .toString()
+                            .take(10)
+                    }
+
+                val library = @Composable {
+                    LibraryScreen(
+                        state,
+                        view,
+                        items,
+                        selected?.id,
+                        onOpen = {
+                            focusDetails = mode.showsFocus
+                            model.open(it)
+                        },
+                        onScan = model::scan,
+                    )
+                }
+                val details = @Composable { game: LibraryGame ->
+                    DetailsScreen(
+                        game,
+                        state,
+                        today,
+                        DetailsActions(::openLink, { qr = it to null }, if (wide) null else ({ back() })),
+                        focusDetails,
+                        onFocused = { focusDetails = false },
+                    )
+                }
+                val content = @Composable {
+                    when (state.section) {
+                        Section.LIBRARY -> {
+                            if (!wide && state.detailsOpen && selected != null) details(selected) else library()
+                        }
+
+                        Section.UNIDENTIFIED -> {
+                            UnidentifiedScreen(state)
+                        }
+
+                        Section.SETTINGS -> {
+                            SettingsScreen(state.settings, model::changeSettings, ::openLink)
+                        }
+                    }
+                }
+
+                if (wide) {
+                    Row {
+                        Sidebar(state, model::show)
+                        Box(Modifier.weight(1f)) { content() }
+                        if (state.section == Section.LIBRARY && selected != null) {
+                            Box(
+                                Modifier.width(430.dp).fillMaxHeight().background(Palette.surface),
+                            ) { details(selected) }
+                        }
+                    }
+                } else {
+                    Column {
+                        TopBar(state, model::show)
+                        content()
+                    }
+                }
             }
+            hintsFor(state).ifEmpty { null }?.let { HintBar(it) }
+        }
+        qr?.let { (url, message) -> QrDialog(url, message) { qr = null } }
+    }
+}
+
+private fun Section.title(state: AppState) =
+    when (this) {
+        Section.LIBRARY -> "Library" to state.library.size
+        Section.UNIDENTIFIED -> "Unidentified" to state.unidentified.size + state.notChecked.size
+        Section.SETTINGS -> "Settings" to null
+    }
+
+@Composable
+private fun Sidebar(
+    state: AppState,
+    onShow: (Section) -> Unit,
+) = Column(
+    verticalArrangement = Arrangement.spacedBy(6.dp),
+    modifier =
+        Modifier
+            .width(
+                210.dp,
+            ).fillMaxHeight()
+            .background(Palette.surface)
+            .padding(horizontal = 14.dp, vertical = 24.dp),
+) {
+    Text(
+        APP_NAME,
+        style = Type.heading,
+        color = Palette.text,
+        modifier = Modifier.padding(start = 14.dp, bottom = 16.dp),
+    )
+    Section.entries.forEach { SectionButton(it, state, onShow, Modifier.fillMaxWidth()) }
+}
+
+@Composable
+private fun TopBar(
+    state: AppState,
+    onShow: (Section) -> Unit,
+) = Row(
+    horizontalArrangement = Arrangement.spacedBy(8.dp),
+    verticalAlignment = Alignment.CenterVertically,
+    modifier = Modifier.fillMaxWidth().background(Palette.surface).padding(horizontal = 24.dp, vertical = 8.dp),
+) {
+    Text(
+        APP_NAME,
+        style = Type.heading,
+        color = Palette.text,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        modifier = Modifier.weight(1f),
+    )
+    Section.entries.forEach { SectionButton(it, state, onShow) }
+}
+
+@Composable
+private fun SectionButton(
+    section: Section,
+    state: AppState,
+    onShow: (Section) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val (title, count) = section.title(state)
+    val current = section == state.section
+    Row(
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+        modifier =
+            modifier
+                .heightIn(min = 44.dp)
+                .widthIn(min = 44.dp)
+                .clip(CornerShape)
+                .background(if (current) Palette.raised else Palette.surface)
+                .focusRing()
+                .semantics { selected = current }
+                .clickable(role = Role.Tab) { onShow(section) }
+                .padding(horizontal = 14.dp, vertical = 10.dp),
+    ) {
+        Text(title, style = Type.strong, color = if (current) Palette.text else Palette.muted)
+        count?.let {
+            Text(
+                "$it",
+                style = Type.label,
+                color = Palette.muted,
+                modifier = Modifier.padding(start = 10.dp),
+            )
         }
     }
 }

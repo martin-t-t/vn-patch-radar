@@ -1,6 +1,7 @@
 package io.github.martintt.vnpatchradar.core.identify
 
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
+import io.github.martintt.vnpatchradar.core.Cover
 import io.github.martintt.vnpatchradar.core.InstalledGame
 import io.github.martintt.vnpatchradar.core.Store
 import io.github.martintt.vnpatchradar.core.db.PatchRadarDatabase
@@ -65,6 +66,10 @@ class VisualNovelIdentifierTest {
             assertEquals("Saya no Uta", identified.visualNovels.single().title)
             val release = identified.releases.single()
             assertEquals("r64727", release.vndbId)
+            assertEquals(
+                Cover("https://t.vndb.org/cv/68/93368.jpg", safe = false),
+                identified.visualNovels.single().cover,
+            )
             assertEquals("Saya no Uta ~ The Song of Saya - Steam Edition", release.title)
             assertEquals(setOf("en", "zh-Hans"), release.languages)
             assertEquals(false, release.adult)
