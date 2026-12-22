@@ -294,8 +294,8 @@ private fun OutOfReachCard(
     Text(
         when (access) {
             FileAccess.MISSING -> {
-                "This works for games on an SD card or USB drive. Android has to allow it access to all files, but it " +
-                    "only uses the games of GameNative, your downloads and the folders you open."
+                "This works for games on an SD card or USB drive. Android has to allow it access to all files, " +
+                    "but it only uses the games of GameNative, your downloads and the folders you open."
             }
 
             FileAccess.ALLOWED -> {
