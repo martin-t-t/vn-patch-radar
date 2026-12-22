@@ -1,5 +1,6 @@
 package io.github.martintt.vnpatchradar.desktop
 
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.toComposeImageBitmap
@@ -22,6 +23,7 @@ import io.github.martintt.vnpatchradar.core.settings.vndbLanguage
 import io.github.martintt.vnpatchradar.core.vndb.VndbClient
 import io.github.martintt.vnpatchradar.core.vndb.VndbPatchSource
 import io.github.martintt.vnpatchradar.desktop.steam.SteamGameDetector
+import io.github.martintt.vnpatchradar.patcher.PatchInstaller
 import io.github.martintt.vnpatchradar.ui.APP_NAME
 import io.github.martintt.vnpatchradar.ui.App
 import io.github.martintt.vnpatchradar.ui.AppModel
@@ -30,6 +32,7 @@ import io.ktor.client.engine.java.Java
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import okio.Path.Companion.toOkioPath
 import org.jetbrains.skia.Image
 import java.awt.Dimension
@@ -47,14 +50,21 @@ fun main() {
     val folder = dataFolder().createDirectories()
     val model = createModel(folder)
     setUpCovers(folder)
+    model.patching?.start()
     model.scan()
     // Steam sets this on the Deck, where it maps the controller to keys.
     val isSteamDeck = System.getenv("SteamDeck") == "1"
 
     val icon = readIcon()
     application {
+        val closing = rememberCoroutineScope()
         Window(
-            onCloseRequest = ::exitApplication,
+            onCloseRequest = {
+                closing.launch {
+                    model.patching?.finish()
+                    exitApplication()
+                }
+            },
             state = rememberWindowState(size = STEAM_DECK_SIZE),
             title = APP_NAME,
             icon = icon,
@@ -83,6 +93,7 @@ private fun createModel(folder: Path): AppModel {
         patchSource = VndbPatchSource(vndb, database, dispatcher = Dispatchers.IO),
         settingsStore = DatabaseSettingsStore(database, vndbLanguage(locale.language, locale.country)),
         scope = CoroutineScope(SupervisorJob() + Dispatchers.Main),
+        patchingService = DesktopPatching(PatchInstaller(folder.resolve("installs"))),
     )
 }
 

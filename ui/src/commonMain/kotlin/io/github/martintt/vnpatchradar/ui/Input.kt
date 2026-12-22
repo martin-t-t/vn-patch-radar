@@ -116,13 +116,15 @@ internal fun hintsFor(
 ): List<Hint> {
     val confirm =
         when {
-            state.matching != null -> "Select"
+            state.matching != null || state.patching != null -> "Select"
             state.detailsOpen -> "Open"
             state.section == Section.SETTINGS -> "Change"
             state.section == Section.LIBRARY -> if (isSetup) "Select" else "View patches"
             else -> "Find on VNDB"
         }
-    val back = if (state.matching != null || state.detailsOpen || state.section != Section.LIBRARY) "Back" else null
+    val isInside = state.detailsOpen || state.section != Section.LIBRARY || state.matching != null
+    val canGoBack = state.patching?.let { !it.step.isBusy } ?: isInside
+    val back = if (canGoBack) "Back" else null
     return when (LocalInputMode.current) {
         InputMode.CONTROLLER -> {
             listOfNotNull(

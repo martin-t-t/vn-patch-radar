@@ -56,7 +56,7 @@ internal class FakeWorld {
             i,
             name,
             ->
-            InstalledGame(Store.STEAM, "${i + 1}", name)
+            InstalledGame(Store.STEAM, "${i + 1}", name, folder = "/games/$name".takeIf { name != "Gamma" })
         }
     var detected = DetectionResult(games)
     val matches = mutableMapOf<String, ManualMatch>()
@@ -85,6 +85,7 @@ internal class FakeWorld {
     var patchProblem: Exception? = null
     var saved: Settings? = null
     val opened = mutableListOf<String>()
+    var patching: FakePatching? = null
 
     private fun identifyByName(game: InstalledGame): Identification {
         val novel = VisualNovel("v${game.storeId ?: 80}", game.title)
@@ -148,5 +149,83 @@ internal class FakeWorld {
                     }
                 },
             scope = scope,
+            patchingService = patching,
         )
+}
+
+/** Has one patch file in the downloads, and one that does not work. */
+internal class FakePatching : PatchingService {
+    val installs = mutableListOf<InstalledPatchInfo>()
+    val browsed = mutableListOf<String?>()
+    val places = mutableListOf<PatchPlace>()
+    var notRecovered = emptyList<String>()
+    var isCertain = true
+    var files = listOf("Data/script.xp3") to listOf("fr/font.ttf")
+    var previewProblem: PatchingProblem? = null
+
+    /** What happens during the install, and the undo. */
+    var whileInstalling: suspend ((Float) -> Unit) -> Unit = {}
+    var undoAnswer: (leaveChanged: Boolean) -> UndoAnswer = { UndoAnswer.Done }
+
+    override suspend fun recover() = notRecovered
+
+    override suspend fun installed() = installs.toList()
+
+    override suspend fun browse(folder: String?): FolderListing {
+        browsed += folder
+        return if (folder == null) {
+            FolderListing(
+                "Downloads",
+                "/home",
+                listOf(
+                    FileEntry("french.zip", "/home/Downloads/french.zip", false, 12_345_678, "2026-12-20"),
+                    FileEntry("broken.rar", "/home/Downloads/broken.rar", false, 10, "2026-12-19"),
+                    FileEntry("old", "/home/Downloads/old", true),
+                ),
+            )
+        } else {
+            FolderListing(folder, null, emptyList())
+        }
+    }
+
+    override suspend fun suggest(
+        file: String,
+        gameFolder: String,
+    ): PlaceSuggestion {
+        if (file.endsWith("rar")) throw PatchingException(PatchingProblem.RAR)
+        return PlaceSuggestion(PatchPlace("patch"), isCertain, listOf("patch", "extras"), listOf("Data", "Save"))
+    }
+
+    override suspend fun preview(
+        file: String,
+        gameFolder: String,
+        place: PatchPlace,
+    ): PatchPreview {
+        places += place
+        previewProblem?.let { throw PatchingException(it, "x") }
+        return PatchPreview(files.second, files.first, skipped = 2)
+    }
+
+    override suspend fun install(
+        preview: PatchPreview,
+        gameKey: String,
+        patchId: String,
+        title: String,
+        onProgress: (Float) -> Unit,
+    ) {
+        whileInstalling(onProgress)
+        installs += InstalledPatchInfo(installs.size + 1, gameKey, patchId, title)
+    }
+
+    override suspend fun undo(
+        id: Int,
+        leaveChanged: Boolean,
+    ): UndoAnswer =
+        undoAnswer(leaveChanged).also {
+            if (it ==
+                UndoAnswer.Done
+            ) {
+                installs.removeAll { patch -> patch.id == id }
+            }
+        }
 }

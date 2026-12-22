@@ -41,6 +41,7 @@ import kotlin.time.Clock
 
 /**
  * @property openLink opens a page in the browser.
+ * @property install starts installing a patch, or one that is not listed. Null where that is not possible.
  * @property changeMatch and [removeMatch] are for games that the user matched.
  */
 internal class DetailsActions(
@@ -49,6 +50,8 @@ internal class DetailsActions(
     val back: (() -> Unit)?,
     val changeMatch: (InstalledGame) -> Unit,
     val removeMatch: (InstalledGame) -> Unit,
+    val install: ((Patch?) -> Unit)? = null,
+    val undo: (InstalledPatchInfo) -> Unit = {},
 )
 
 /** @param focusOnShow moves the focus here, after which [onFocused] is called. */
@@ -71,6 +74,8 @@ internal fun DetailsScreen(
     var showOtherLanguages by remember(game.id) { mutableStateOf(false) }
     val settings = state.settings
     val groups = game.patches?.let { groupPatches(it, settings) }
+    val installed = state.installed.filter { it.gameKey == game.game.key }
+    val installedIds = installed.map { it.patchId }.toSet()
 
     LazyColumn(
         contentPadding = PaddingValues(24.dp),
@@ -78,6 +83,10 @@ internal fun DetailsScreen(
         modifier = Modifier.fillMaxSize(),
     ) {
         item(key = "header") { Header(game, settings, actions, Modifier.focusRequester(first)) }
+        if (installed.isNotEmpty()) {
+            item(key = "installed") { Heading("Installed (${installed.size})", Modifier.padding(top = 6.dp)) }
+            items(installed, key = { "installed ${it.id}" }) { InstalledCard(it, actions) }
+        }
         if (groups == null) {
             item(key = "unknown") {
                 Notice(
@@ -98,14 +107,14 @@ internal fun DetailsScreen(
         if (groups.count == 0) item(key = "none") { Notice("VNDB lists no patches to show for this game.") }
 
         val label = settings.languagesLabel().replaceFirstChar { it.uppercase() }
-        patchGroup(label, Palette.language, groups.yourLanguages, today, actions)
+        patchGroup(label, Palette.language, groups.yourLanguages, installedIds, today, actions)
         if (groups.yourLanguages.isEmpty() && groups.count > 0 && settings.languages.isNotEmpty()) {
             item(key = "none yours") {
                 Text("No patch in ${settings.languagesLabel()}.", style = Type.body, color = Palette.muted)
             }
         }
-        patchGroup("Restoration / 18+", Palette.restoration, groups.restoration, today, actions)
-        patchGroup("Fixes and extras", Palette.other, groups.other, today, actions)
+        patchGroup("Restoration / 18+", Palette.restoration, groups.restoration, installedIds, today, actions)
+        patchGroup("Fixes and extras", Palette.other, groups.other, installedIds, today, actions)
         hiddenMessage(groups)?.let { item(key = "hidden") { Notice(it) } }
         if (groups.otherLanguages.isNotEmpty()) {
             item(key = "other languages") {
@@ -117,7 +126,7 @@ internal fun DetailsScreen(
                 )
             }
             if (showOtherLanguages) {
-                patchGroup("Other languages", Palette.muted, groups.otherLanguages, today, actions)
+                patchGroup("Other languages", Palette.muted, groups.otherLanguages, installedIds, today, actions)
             }
         }
     }
@@ -171,6 +180,7 @@ private fun Header(
             { actions.openLink("https://vndb.org/${game.visualNovel.vndbId}") },
             if (actions.back == null) first else Modifier,
         )
+        actions.install?.let { ActionButton("Install another patch", { it(null) }) }
         if (game.matchedByHand) {
             ActionButton("Change match", { actions.changeMatch(game.game) })
             ActionButton("Remove match", { actions.removeMatch(game.game) })
@@ -191,18 +201,39 @@ private fun LazyListScope.patchGroup(
     title: String,
     color: Color,
     patches: List<Patch>,
+    installed: Set<String>,
     today: String,
     actions: DetailsActions,
 ) {
     if (patches.isEmpty()) return
     item(key = title) { Heading("$title (${patches.size})", Modifier.padding(top = 6.dp), color) }
-    items(patches, key = { "${it.source} ${it.id}" }) { PatchCard(it, today, actions) }
+    items(patches, key = { "${it.source} ${it.id}" }) { PatchCard(it, it.id in installed, today, actions) }
+}
+
+@Composable
+private fun InstalledCard(
+    patch: InstalledPatchInfo,
+    actions: DetailsActions,
+) = Column(
+    verticalArrangement = Arrangement.spacedBy(8.dp),
+    modifier = Modifier.fillMaxWidth().background(Palette.raised, CornerShape).padding(14.dp),
+) {
+    Text(patch.title, style = Type.strong, color = Palette.text)
+    if (patch.halfUndone) {
+        Text(
+            "Undoing it did not finish. Close the game, then undo it again.",
+            style = Type.body,
+            color = Palette.accent,
+        )
+    }
+    ActionButton("Undo patch", { actions.undo(patch) })
 }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun PatchCard(
     patch: Patch,
+    isInstalled: Boolean,
     today: String,
     actions: DetailsActions,
 ) = Column(
@@ -210,6 +241,7 @@ private fun PatchCard(
     modifier = Modifier.fillMaxWidth().background(Palette.raised, CornerShape).padding(14.dp),
 ) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        if (isInstalled) Label("Installed", Palette.accent, filled = true)
         when (patch.editionMatch) {
             EditionMatch.FOR_INSTALLED -> Label("For your version", Palette.text, filled = true)
             EditionMatch.MENTIONS_INSTALLED -> Label("Mentions your version", Palette.text)
@@ -227,6 +259,7 @@ private fun PatchCard(
     Text(listOf(dateText(patch), typeText(patch)).joinToString(". ") + ".", style = Type.body, color = Palette.muted)
     patch.notes?.let { Notes(it) }
     PatchLinks(patch.links.filter { it.url.startsWith("https://") || it.url.startsWith("http://") }, actions)
+    actions.install?.let { ActionButton("Install from a file", { it(patch) }) }
 }
 
 /** The date in the form that VNDB uses, such as 2026-01-31. */

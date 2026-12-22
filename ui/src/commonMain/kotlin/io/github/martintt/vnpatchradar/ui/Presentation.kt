@@ -143,6 +143,10 @@ internal fun problemMessages(state: AppState): List<String> {
             .takeIf { DetectionProblem.FolderAccessLost in state.detectionProblems },
         "The folder has no list from GameNative yet. Check that Frontend Sync uses this same folder, and that a game is installed."
             .takeIf { DetectionProblem.FolderEmpty in state.detectionProblems },
+        "An interrupted install could not be cleaned up: ${state.notRecovered.joinToString()}. Close the game, then start this app again."
+            .takeIf { state.notRecovered.isNotEmpty() },
+        "It is not known which patches are installed, because this app could not read its own files."
+            .takeIf { state.installedUnknown },
         lookup,
     ) +
         state.detectionProblems.filterIsInstance<DetectionProblem.LibraryNotFound>().map {

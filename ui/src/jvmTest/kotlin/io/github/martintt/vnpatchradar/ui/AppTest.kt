@@ -462,6 +462,121 @@ class AppTest {
         }
     }
 
+    @Test
+    fun installsAPatchAndUndoesIt() =
+        patchingApp(WIDE) { patching ->
+            tile("Beta").performClick()
+            onAllNodesWithText("Install from a file")[0].performClick()
+            onNodeWithText("french.zip").performClick()
+            onNodeWithText("Install this patch?").assertIsDisplayed()
+            onNodeWithText("Patch r10, for Beta").assertIsDisplayed()
+            onNodeWithText("Take: patch").assertIsDisplayed()
+            onNodeWithText("Put in: the main folder of the game").assertIsDisplayed()
+            onNodeWithText("Replaced, with a backup (1)").assertIsDisplayed()
+            onNodeWithText("fr/font.ttf").assertIsDisplayed()
+            onNodeWithText("Install").performClick()
+            assertEquals(listOf(InstalledPatchInfo(1, "${world.games[1].key}", "r10", "Patch r10")), patching.installs)
+
+            onNodeWithText("Back to patches").performClick()
+            onNodeWithText("Installed (1)").assertIsDisplayed()
+            onNodeWithText("Installed").assertExists()
+            tile("Alpha").performClick()
+            onNodeWithText("Installed (1)").assertDoesNotExist()
+
+            tile("Beta").performClick()
+            onNodeWithText("Undo patch").performClick()
+            onNodeWithText("Undo this patch?").assertIsDisplayed()
+            onNodeWithText("Undo patch").performClick()
+            assertEquals(emptyList(), patching.installs)
+            onNodeWithText("Back to patches").performClick()
+            onNodeWithText("Installed (1)").assertDoesNotExist()
+        }
+
+    @Test
+    fun asksWhereThePatchBelongs() =
+        patchingApp(SMALL) { patching ->
+            patching.isCertain = false
+            tile("Beta").performClick()
+            onNodeWithText("Install another patch").performClick()
+            onNodeWithText("french.zip").performClick()
+            onNodeWithText("Is this the right place?").assertIsDisplayed()
+            onNodeWithText("Yes, install here").assertIsDisplayed()
+
+            onNodeWithText("Put in: the main folder of the game").performClick()
+            onNodeWithText("Data").performClick()
+            onNodeWithText("Take: patch").performClick()
+            onNodeWithText("Everything in the archive").performClick()
+            assertEquals(PatchPlace("", "Data"), patching.places.last())
+            onNodeWithText("Install").performClick()
+            assertEquals("french.zip", patching.installs.single().title)
+        }
+
+    @Test
+    fun controllerAloneInstallsAPatch() =
+        listOf(WIDE, SMALL).forEach { size ->
+            patchingApp(size) { patching ->
+                focusTile("Beta")
+                press(Key.Enter)
+                pressUntilFocused(Key.DirectionDown, "Install from a file")
+                press(Key.Enter)
+                onNodeWithText("Back").assertIsFocused()
+                pressUntilFocused(Key.DirectionDown, "french.zip")
+                press(Key.Enter)
+                onNodeWithText("Back").assertIsFocused()
+                press(Key.DirectionDown)
+                pressUntilFocused(Key.DirectionDown, "fr/font.ttf")
+                pressUntilFocused(Key.DirectionUp, "Back", "Install")
+                pressUntilFocused(Key.DirectionRight, "Install")
+                press(Key.Enter)
+                assertEquals(1, patching.installs.size)
+                onNodeWithText("Back to patches").assertIsFocused()
+                press(Key.Escape)
+                onNodeWithText("Installed (1)").assertExists()
+                onNodeWithText(if (size == WIDE) "Game on VNDB" else "Back to library").assertIsFocused()
+                patching.installs.clear()
+            }
+        }
+
+    @Test
+    fun problemsAreExplained() =
+        patchingApp(WIDE) { patching ->
+            tile("Beta").performClick()
+            onAllNodesWithText("Install from a file")[0].performClick()
+            onNodeWithText("broken.rar").performClick()
+            onNodeWithText("RAR files do not work yet.", substring = true).assertIsDisplayed()
+
+            patching.previewProblem = PatchingProblem.CONFLICT
+            onNodeWithText("french.zip").performClick()
+            onNodeWithText("Choose another folder.", substring = true).assertIsDisplayed()
+            onNodeWithText("Install").assertDoesNotExist()
+            patching.previewProblem = null
+            onNodeWithText("Put in: the main folder of the game").performClick()
+            onNodeWithText("Save").performClick()
+            onNodeWithText("Install").assertIsDisplayed()
+        }
+
+    @Test
+    fun patchesCanOnlyBeInstalledWhereTheGameIsKnown() {
+        patchingApp(WIDE) {
+            tile("Gamma").performClick()
+            onNodeWithText("Install another patch").assertDoesNotExist()
+        }
+        app(WIDE) {
+            tile("Beta").performClick()
+            onNodeWithText("Install another patch").assertDoesNotExist()
+        }
+    }
+
+    private fun patchingApp(
+        size: Size,
+        test: ComposeUiTest.(FakePatching) -> Unit,
+    ) {
+        val patching = FakePatching()
+        world.patching = patching
+        app(size) { test(patching) }
+        world.patching = null
+    }
+
     private val setup = GameNativeSetup({ world.opened += "picker" }, { world.opened += "GameNative" })
 
     private fun app(
@@ -475,6 +590,7 @@ class AppTest {
         if (secondScreen == SecondScreenState.SHOWN) size.copy(width = size.width + LOWER_WIDTH) else size,
     ) {
         val model = world.model(CoroutineScope(Dispatchers.Unconfined))
+        model.patching?.start()
         model.scan()
         val uriHandler =
             object : UriHandler {

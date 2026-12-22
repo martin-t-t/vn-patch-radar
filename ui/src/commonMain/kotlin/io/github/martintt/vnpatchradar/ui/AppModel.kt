@@ -68,6 +68,10 @@ data class Matching(
  * @property notChecked games that could not be looked up, so they may be visual novels.
  * @property hidden games that are not visual novels, according to the user.
  * @property matching set while the user looks for the visual novel that a game is.
+ * @property patching set while the user installs or undoes a patch.
+ * @property installed the patches that this app installed, for all games.
+ * @property installedUnknown true when that list could not be read.
+ * @property notRecovered titles of patches whose interrupted install or undo could not be cleaned up.
  * @property lookupProblem why VNDB could not be asked about everything.
  * @property selectedId the [LibraryGame] whose patches are shown.
  * @property detailsOpen whether the user went from the library to the patches of the selected game.
@@ -85,9 +89,17 @@ data class AppState(
     val selectedId: String? = null,
     val detailsOpen: Boolean = false,
     val matching: Matching? = null,
+    val patching: Patching? = null,
+    val installed: List<InstalledPatchInfo> = emptyList(),
+    val installedUnknown: Boolean = false,
+    val notRecovered: List<String> = emptyList(),
 )
 
-/** Holds what the screens show, and does what they ask for. */
+/**
+ * Holds what the screens show, and does what they ask for.
+ *
+ * @param patchingService null on devices where patches cannot be installed.
+ */
 class AppModel(
     private val detector: GameDetector,
     private val identify: suspend (List<InstalledGame>) -> IdentificationResult,
@@ -96,9 +108,13 @@ class AppModel(
     private val patchSource: PatchSource,
     private val settingsStore: SettingsStore,
     private val scope: CoroutineScope,
+    patchingService: PatchingService? = null,
 ) {
     private val mutableState = MutableStateFlow(AppState(settingsStore.load()))
     val state: StateFlow<AppState> = mutableState.asStateFlow()
+
+    /** Null on devices where patches cannot be installed. */
+    val patching = patchingService?.let { PatchingModel(it, mutableState, scope) }
 
     private var scan: Job? = null
     private var search: Job? = null
@@ -262,7 +278,9 @@ class AppModel(
         scan(restart = true)
     }
 
+    /** Does nothing while files are being changed. */
     fun show(section: Section) {
+        if (patching?.close() == false) return
         stopMatching()
         mutableState.update { it.copy(section = section, detailsOpen = false) }
     }
@@ -279,6 +297,7 @@ class AppModel(
     fun back(): Boolean {
         val now = state.value
         when {
+            now.patching != null -> patching?.back()
             now.matching != null -> stopMatching()
             now.detailsOpen -> mutableState.update { it.copy(detailsOpen = false) }
             now.section != Section.LIBRARY -> show(Section.LIBRARY)

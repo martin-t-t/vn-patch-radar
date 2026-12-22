@@ -1,0 +1,194 @@
+package io.github.martintt.vnpatchradar.ui
+
+import io.github.martintt.vnpatchradar.core.Patch
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+/** The part of [AppModel] that installs and undoes patches. */
+class PatchingModel internal constructor(
+    private val service: PatchingService,
+    private val state: MutableStateFlow<AppState>,
+    private val scope: CoroutineScope,
+) {
+    private var work: Job? = null
+    private var patchId = ""
+
+    /** To be called once when the app starts, before anything is installed. */
+    fun start() {
+        scope.launch {
+            try {
+                val failed = service.recover()
+                state.update { it.copy(notRecovered = failed) }
+                loadInstalled()
+            } catch (e: PatchingException) {
+                state.update { it.copy(installedUnknown = true) }
+            }
+        }
+    }
+
+    private suspend fun loadInstalled() {
+        val installed = service.installed()
+        state.update { it.copy(installed = installed) }
+    }
+
+    /** @param patch null for one that is not in the list. */
+    fun chooseFile(
+        game: LibraryGame,
+        patch: Patch?,
+    ) {
+        patchId = patch?.id.orEmpty()
+        val title = patch?.title ?: "Another patch"
+        state.update { it.copy(patching = Patching(game, title, PatchingStep.ChoosingFile())) }
+        browse(null)
+    }
+
+    fun browse(folder: String?) {
+        val shown = (step as? PatchingStep.ChoosingFile)?.listing
+        run(onProblem = { PatchingStep.ChoosingFile(shown, it) }) {
+            PatchingStep.ChoosingFile(service.browse(folder))
+        }
+    }
+
+    fun check(file: FileEntry) {
+        val choosing = step as? PatchingStep.ChoosingFile ?: return
+        val folder = gameFolder ?: return
+        if (patchId.isEmpty()) state.update { it.copy(patching = it.patching?.copy(title = file.name)) }
+        show(PatchingStep.Checking)
+        run(onProblem = { choosing.copy(problem = it) }) {
+            val suggestion = service.suggest(file.path, folder)
+            preview(PatchingStep.Previewing(file.path, suggestion), folder)
+        }
+    }
+
+    fun choosePlace(inArchive: Boolean) {
+        (step as? PatchingStep.Previewing)?.let { show(PatchingStep.ChoosingPlace(it, inArchive)) }
+    }
+
+    fun place(folder: String) {
+        val choosing = step as? PatchingStep.ChoosingPlace ?: return
+        val old = choosing.from.place
+        val place = if (choosing.inArchive) old.copy(archiveFolder = folder) else old.copy(gameFolder = folder)
+        val next = choosing.from.copy(place = place, preview = null, problem = null)
+        val game = gameFolder ?: return
+        show(next)
+        run(onProblem = { next.copy(problem = it) }) { preview(next, game) }
+    }
+
+    private suspend fun preview(
+        step: PatchingStep.Previewing,
+        gameFolder: String,
+    ): PatchingStep =
+        try {
+            step.copy(preview = service.preview(step.file, gameFolder, step.place))
+        } catch (e: PatchingException) {
+            // Another folder may work.
+            step.copy(problem = e)
+        }
+
+    fun install() {
+        val previewing = step as? PatchingStep.Previewing ?: return
+        val preview = previewing.preview ?: return
+        val patching = state.value.patching ?: return
+        show(PatchingStep.Installing())
+        work =
+            scope.launch {
+                val next =
+                    try {
+                        service.install(preview, patching.game.game.key, patchId, patching.title) { progress ->
+                            updateStep { if (it is PatchingStep.Installing) it.copy(progress = progress) else it }
+                        }
+                        loadInstalled()
+                        PatchingStep.Finished("The patch is installed. Start the game to see if it works.")
+                    } catch (_: CancellationException) {
+                        previewing
+                    } catch (e: PatchingException) {
+                        previewing.copy(preview = null, problem = e)
+                    }
+                show(next)
+            }
+    }
+
+    /** The screen changes once the game is back as it was. */
+    fun cancelInstall() {
+        updateStep { if (it is PatchingStep.Installing) it.copy(cancelling = true) else it }
+        if (step is PatchingStep.Installing) work?.cancel()
+    }
+
+    fun askUndo(
+        game: LibraryGame,
+        patch: InstalledPatchInfo,
+    ) = state.update { it.copy(patching = Patching(game, patch.title, PatchingStep.AskingUndo(patch))) }
+
+    fun undo() {
+        val asking = step as? PatchingStep.AskingUndo ?: return
+        show(PatchingStep.Undoing)
+        run(onProblem = { asking.copy(problem = it) }) {
+            try {
+                when (val answer = service.undo(asking.patch.id, asking.answer is UndoAnswer.Changed)) {
+                    UndoAnswer.Done -> PatchingStep.Finished("The patch is undone, and the original files are back.")
+                    else -> asking.copy(answer = answer, problem = null)
+                }
+            } finally {
+                loadInstalled()
+            }
+        }
+    }
+
+    /** Goes one step back, unless files are being changed. */
+    internal fun back() {
+        val now = step
+        when {
+            now == null || now.isBusy -> Unit
+            now is PatchingStep.ChoosingPlace -> show(now.from)
+            else -> close()
+        }
+    }
+
+    /** Returns false when files are being changed. */
+    internal fun close(): Boolean {
+        if (step?.isBusy == true) return false
+        work?.cancel()
+        state.update { it.copy(patching = null) }
+        return true
+    }
+
+    /** Stops an install, or waits for an undo, so that the app can be closed. */
+    suspend fun finish() {
+        cancelInstall()
+        if (step?.isBusy == true) work?.join()
+    }
+
+    private val step get() = state.value.patching?.step
+
+    private val gameFolder get() =
+        state.value.patching
+            ?.game
+            ?.game
+            ?.folder
+
+    private fun show(step: PatchingStep) = updateStep { step }
+
+    private fun updateStep(change: (PatchingStep) -> PatchingStep) =
+        state.update { old -> old.copy(patching = old.patching?.let { it.copy(step = change(it.step)) }) }
+
+    private fun run(
+        onProblem: (PatchingException) -> PatchingStep,
+        next: suspend () -> PatchingStep,
+    ) {
+        work?.cancel()
+        work =
+            scope.launch {
+                show(
+                    try {
+                        next()
+                    } catch (e: PatchingException) {
+                        onProblem(e)
+                    },
+                )
+            }
+    }
+}

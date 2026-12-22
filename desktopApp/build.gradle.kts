@@ -18,6 +18,7 @@ java {
 
 dependencies {
     implementation(projects.core)
+    implementation(projects.patcher)
     implementation(projects.ui)
     implementation(compose.desktop.currentOs)
     implementation(libs.coil.compose)

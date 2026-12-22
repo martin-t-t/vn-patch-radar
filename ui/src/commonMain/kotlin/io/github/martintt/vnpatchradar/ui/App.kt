@@ -89,6 +89,7 @@ fun App(
         val wentBack = model.back()
         when {
             !wentBack || !mode.showsFocus -> Unit
+            before.patching != null -> focusDetails = model.state.value.patching == null
             before.matching != null && before.detailsOpen -> focusDetails = true
             before.matching != null -> unidentified.toFocus = unidentified.opened
             before.detailsOpen -> view.focusSelected = true
@@ -99,7 +100,7 @@ fun App(
     /** The first arrow press has nowhere to start from, so it goes to the games, or else to the first button. */
     fun moveFocus(direction: FocusDirection): Boolean {
         if (!nothingChosen) return focusManager.moveFocus(direction)
-        val onList = !state.detailsOpen && state.matching == null
+        val onList = !state.detailsOpen && state.matching == null && state.patching == null
         val firstUnidentified = firstUnidentified(state)
         when {
             onList && state.section == Section.LIBRARY && items.isNotEmpty() -> {
@@ -186,6 +187,11 @@ fun App(
                                 view.focusSelected = mode.showsFocus
                                 model.forget(it)
                             },
+                            install =
+                                model.patching
+                                    ?.takeIf { game.game.folder != null }
+                                    ?.let { patching -> { patch -> patching.chooseFile(game, patch) } },
+                            undo = { model.patching?.askUndo(game, it) },
                         ),
                         focusDetails,
                         onFocused = { focusDetails = false },
@@ -232,15 +238,31 @@ fun App(
                 }
 
                 val matchOr = @Composable { other: @Composable () -> Unit ->
-                    state.matching?.let { MatchScreen(it, state, matchActions, focusOnShow = mode.showsFocus) }
-                        ?: other()
+                    val matching = state.matching
+                    val patching = state.patching
+                    val patchingModel = model.patching
+                    when {
+                        patching != null && patchingModel != null -> {
+                            PatchingScreen(patching, patchingModel, { back() }, focusOnShow = mode.showsFocus)
+                        }
+
+                        matching != null -> {
+                            MatchScreen(matching, state, matchActions, focusOnShow = mode.showsFocus)
+                        }
+
+                        else -> {
+                            other()
+                        }
+                    }
                 }
 
                 if (wide) {
                     Row {
                         Sidebar(state, model::show)
                         Box(Modifier.weight(1f)) { matchOr(content) }
-                        if (state.section == Section.LIBRARY && selected != null && state.matching == null) {
+                        if (state.section == Section.LIBRARY && selected != null && state.matching == null &&
+                            state.patching == null
+                        ) {
                             Box(
                                 Modifier.width(430.dp).fillMaxHeight().background(Palette.surface),
                             ) { details(selected) }

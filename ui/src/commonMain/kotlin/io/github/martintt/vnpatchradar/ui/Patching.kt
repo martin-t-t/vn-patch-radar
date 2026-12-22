@@ -1,0 +1,283 @@
+package io.github.martintt.vnpatchradar.ui
+
+/** Installs patches on this device. Every function can throw a [PatchingException]. */
+interface PatchingService {
+    /**
+     * Cleans up after an install or undo that was interrupted.
+     *
+     * @return the titles of patches for which that did not work.
+     */
+    suspend fun recover(): List<String>
+
+    suspend fun installed(): List<InstalledPatchInfo>
+
+    /** @param folder a path from an earlier listing, or null for the folder with downloads. */
+    suspend fun browse(folder: String?): FolderListing
+
+    suspend fun suggest(
+        file: String,
+        gameFolder: String,
+    ): PlaceSuggestion
+
+    suspend fun preview(
+        file: String,
+        gameFolder: String,
+        place: PatchPlace,
+    ): PatchPreview
+
+    /**
+     * Leaves the game as it was when this fails or is cancelled.
+     *
+     * @param onProgress gets a value from 0 to 1.
+     */
+    suspend fun install(
+        preview: PatchPreview,
+        gameKey: String,
+        patchId: String,
+        title: String,
+        onProgress: (Float) -> Unit,
+    )
+
+    suspend fun undo(
+        id: Int,
+        leaveChanged: Boolean,
+    ): UndoAnswer
+}
+
+/** @property halfUndone true when undoing it was started but did not finish. */
+data class InstalledPatchInfo(
+    val id: Int,
+    val gameKey: String,
+    val patchId: String,
+    val title: String,
+    val halfUndone: Boolean = false,
+)
+
+/**
+ * @property parent the path to go up to, or null at the top.
+ * @property entries folders, and files that may be patches.
+ */
+data class FolderListing(
+    val name: String,
+    val parent: String?,
+    val entries: List<FileEntry>,
+)
+
+/** @property date in the form `2026-12-22`. */
+data class FileEntry(
+    val name: String,
+    val path: String,
+    val isFolder: Boolean,
+    val size: Long = 0,
+    val date: String? = null,
+)
+
+/** Which folder of the archive goes into which folder of the game. Empty for the main folder. */
+data class PatchPlace(
+    val archiveFolder: String = "",
+    val gameFolder: String = "",
+)
+
+/** @property isCertain false when the user has to check it. */
+data class PlaceSuggestion(
+    val place: PatchPlace,
+    val isCertain: Boolean,
+    val archiveFolders: List<String>,
+    val gameFolders: List<String>,
+)
+
+/**
+ * What installing would change.
+ *
+ * @property skipped how many files of the archive are left out.
+ * @property plan for the [PatchingService] itself.
+ */
+data class PatchPreview(
+    val added: List<String>,
+    val replaced: List<String>,
+    val skipped: Int,
+    val plan: Any? = null,
+)
+
+sealed interface UndoAnswer {
+    data object Done : UndoAnswer
+
+    /** Nothing was done, because these files are no longer those of the patch. */
+    data class Changed(
+        val files: List<String>,
+    ) : UndoAnswer
+
+    /** Nothing was done, because these patches have to be undone first. */
+    data class Covered(
+        val titles: List<String>,
+    ) : UndoAnswer
+}
+
+class PatchingException(
+    val problem: PatchingProblem,
+    val detail: String? = null,
+    cause: Throwable? = null,
+) : Exception("$problem: $detail", cause)
+
+enum class PatchingProblem {
+    RAR,
+    PROGRAM,
+    UNKNOWN_FILE,
+    PASSWORD,
+    COMPRESSION,
+    DAMAGED,
+    UNSAFE,
+    CONFLICT,
+    NOTHING_TO_INSTALL,
+    ALREADY_THERE,
+    GAME_MISSING,
+    NO_SPACE,
+    OUTDATED,
+    BACKUP_DAMAGED,
+    BUSY,
+    NOT_INSTALLED,
+
+    /** Something went wrong, and so did putting the game back. */
+    NOT_PUT_BACK,
+    FOLDER_UNREADABLE,
+    FILES,
+}
+
+internal fun messageFor(problem: PatchingException): String {
+    val detail = problem.detail.orEmpty()
+    return when (problem.problem) {
+        PatchingProblem.RAR -> {
+            "RAR files do not work yet. If you can, extract it and pack the files as a ZIP."
+        }
+
+        PatchingProblem.PROGRAM -> {
+            "This is a program, not an archive. This app cannot run installers yet."
+        }
+
+        PatchingProblem.UNKNOWN_FILE -> {
+            "This is not a ZIP or 7Z file. If it should be one, download it again."
+        }
+
+        PatchingProblem.PASSWORD -> {
+            "The archive needs a password. Extract it yourself and pack the files as a ZIP without one."
+        }
+
+        PatchingProblem.COMPRESSION -> {
+            "The archive uses a compression that this app cannot read. Extract it yourself and pack the files as a ZIP."
+        }
+
+        PatchingProblem.DAMAGED -> {
+            "The file is damaged or incomplete. Download it again."
+        }
+
+        PatchingProblem.UNSAFE -> {
+            "The archive tries to write to a place it should not: $detail. It was not installed."
+        }
+
+        PatchingProblem.CONFLICT -> {
+            "The files do not fit in this folder, because of $detail. Choose another folder."
+        }
+
+        PatchingProblem.NOTHING_TO_INSTALL -> {
+            "There are no files in this folder of the archive. Choose another folder."
+        }
+
+        PatchingProblem.ALREADY_THERE -> {
+            "The game already has all files of this patch."
+        }
+
+        PatchingProblem.GAME_MISSING -> {
+            "The folder of the game is not there. If it is on a drive or SD card, connect it."
+        }
+
+        PatchingProblem.NO_SPACE -> {
+            "There is not enough free space. Free up $detail, then try again."
+        }
+
+        PatchingProblem.OUTDATED -> {
+            "The game or the patch changed in the meantime. Go back and choose the file again."
+        }
+
+        PatchingProblem.BACKUP_DAMAGED -> {
+            "The patch cannot be undone, because the backup of $detail is damaged. " +
+                "Steam can repair the game: open its properties and verify the installed files."
+        }
+
+        PatchingProblem.BUSY -> {
+            "Another window of this app is changing files. Wait until it is done."
+        }
+
+        PatchingProblem.NOT_INSTALLED -> {
+            "This patch is not installed any more."
+        }
+
+        PatchingProblem.NOT_PUT_BACK -> {
+            "Something went wrong, and the game could not be put back completely. " +
+                "Close the game, then start this app again to finish that."
+        }
+
+        PatchingProblem.FOLDER_UNREADABLE -> {
+            "This folder cannot be opened."
+        }
+
+        PatchingProblem.FILES -> {
+            "A file could not be read or changed. Close the game, then try again."
+        }
+    }
+}
+
+/** What the user is doing with a patch of the [game]. */
+data class Patching(
+    val game: LibraryGame,
+    val title: String,
+    val step: PatchingStep,
+)
+
+sealed interface PatchingStep {
+    /** @property listing null while the folder is read. */
+    data class ChoosingFile(
+        val listing: FolderListing? = null,
+        val problem: PatchingException? = null,
+    ) : PatchingStep
+
+    data object Checking : PatchingStep
+
+    /** @property preview null while it is made, or when there is a [problem]. */
+    data class Previewing(
+        val file: String,
+        val suggestion: PlaceSuggestion,
+        val place: PatchPlace = suggestion.place,
+        val preview: PatchPreview? = null,
+        val problem: PatchingException? = null,
+    ) : PatchingStep {
+        /** False when neither this app nor the user has decided about the place. */
+        val isCertain get() = suggestion.isCertain || place != suggestion.place
+    }
+
+    /** @property inArchive whether a folder of the archive is chosen, or else one of the game. */
+    data class ChoosingPlace(
+        val from: Previewing,
+        val inArchive: Boolean,
+    ) : PatchingStep
+
+    data class Installing(
+        val progress: Float = 0f,
+        val cancelling: Boolean = false,
+    ) : PatchingStep
+
+    /** @property answer why it could not be done at once. */
+    data class AskingUndo(
+        val patch: InstalledPatchInfo,
+        val answer: UndoAnswer? = null,
+        val problem: PatchingException? = null,
+    ) : PatchingStep
+
+    data object Undoing : PatchingStep
+
+    data class Finished(
+        val message: String,
+    ) : PatchingStep
+}
+
+/** While this is so, the user cannot leave. */
+internal val PatchingStep.isBusy get() = this is PatchingStep.Installing || this == PatchingStep.Undoing
