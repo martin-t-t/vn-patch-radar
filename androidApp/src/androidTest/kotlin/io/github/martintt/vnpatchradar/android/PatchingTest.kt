@@ -99,14 +99,7 @@ class PatchingTest {
             DownloadableFile("vn-patch-radar-test.$extension", "https://example.com/patch", archive.size.toLong())
         val file = patching.download(link) { _, _ -> }
         saved += File(file.path)
-        assertEquals(
-            file.name,
-            patching
-                .browse(null)
-                .entries
-                .first { !it.isFolder }
-                .name,
-        )
+        assertContains(patching.browse(null).entries, file)
 
         val suggestion = patching.suggest(file.path, folder)
         assertEquals(PatchPlace("French"), suggestion.place)
