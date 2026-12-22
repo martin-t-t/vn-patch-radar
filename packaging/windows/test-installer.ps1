@@ -56,3 +56,22 @@ if (Test-Path $exe) { throw 'The app is still there after uninstalling' }
 if (@(Get-Entry).Count -ne 0) { throw 'The entry is still there after uninstalling' }
 if (-not (Test-Path $data) -or -not (Test-Path (Join-Path (Split-Path $data) 'marker.txt'))) { throw 'Uninstalling removed the data' }
 "Installed $oldVersion, updated to $($entries[0].DisplayVersion), uninstalled. The data was kept."
+
+# The account of a CI machine is an administrator, so install once more as a user who is not.
+$user = 'vn-test'
+$password = ConvertTo-SecureString "Aa1!$([guid]::NewGuid())" -AsPlainText -Force
+New-LocalUser $user -Password $password | Out-Null
+Add-LocalGroupMember (Get-LocalGroup -SID 'S-1-5-32-545') $user
+$shared = Join-Path $env:PUBLIC 'vn-test'
+New-Item -ItemType Directory $shared -Force | Out-Null
+icacls $shared /grant "${user}:(OI)(CI)M" | Out-Null
+Copy-Item $New (Join-Path $shared 'app.msi')
+$result = Start-Process msiexec -ArgumentList '/i', "$shared\app.msi", '/qn', '/l*v', "$shared\msi.log" -WorkingDirectory $shared `
+    -Credential ([pscredential]::new($user, $password)) -LoadUserProfile -Wait -PassThru
+if ($result.ExitCode -ne 0) { Get-Content "$shared\msi.log" -Tail 60; throw "Installing without administrator rights failed: $($result.ExitCode)" }
+$profileFolder = "C:\Users\$user\AppData"
+if (-not (Test-Path "$profileFolder\Local\VN Patch Radar\VN Patch Radar.exe")) { throw 'Not installed for the standard user' }
+if (-not (Get-ChildItem "$profileFolder\Roaming\Microsoft\Windows\Start Menu\Programs" -Recurse -Filter 'VN Patch Radar.lnk')) {
+    throw 'No Start menu entry for the standard user'
+}
+'Installed by a user without administrator rights.'
