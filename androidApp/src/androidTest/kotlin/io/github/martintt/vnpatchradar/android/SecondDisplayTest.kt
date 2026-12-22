@@ -2,13 +2,16 @@ package io.github.martintt.vnpatchradar.android
 
 import android.os.ParcelFileDescriptor
 import android.view.KeyEvent
+import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.printToString
 import androidx.lifecycle.Lifecycle
 import androidx.test.platform.app.InstrumentationRegistry
 import io.github.martintt.vnpatchradar.ui.SecondScreenState
@@ -29,6 +32,7 @@ class SecondDisplayTest {
     fun connect() {
         shell("settings put global overlay_display_devices 1240x1080/320")
         waitFor(SecondScreenState.SHOWN)
+        waitUntil("the library") { compose.onAllNodes(isTile("Beta")).fetchSemanticsNodes().isNotEmpty() }
     }
 
     @After
@@ -77,10 +81,10 @@ class SecondDisplayTest {
         waitForText("Patch for Beta")
 
         press(KeyEvent.KEYCODE_SLEEP)
-        waitUntil { compose.activityRule.scenario.state == Lifecycle.State.CREATED }
+        waitUntil("sleep") { compose.activityRule.scenario.state == Lifecycle.State.CREATED }
         press(KeyEvent.KEYCODE_WAKEUP)
         shell("wm dismiss-keyguard")
-        waitUntil { compose.activityRule.scenario.state == Lifecycle.State.RESUMED }
+        waitUntil("waking up") { compose.activityRule.scenario.state == Lifecycle.State.RESUMED }
         waitForText("Patch for Beta")
 
         shell("settings delete global overlay_display_devices")
@@ -102,19 +106,32 @@ class SecondDisplayTest {
         compose.onNodeWithText("Settings").performClick()
         compose.onNodeWithText("Use both screens").performClick()
         waitFor(SecondScreenState.UNUSED)
-        waitUntil { compose.onAllNodesWithText("Patch for Beta").fetchSemanticsNodes().isEmpty() }
+        waitUntil("no patches") { compose.onAllNodesWithText("Patch for Beta").fetchSemanticsNodes().isEmpty() }
         assertEquals(false, model.state.value.settings.useSecondScreen)
     }
 
-    private fun tile(title: String) =
-        compose.onNode(hasClickAction() and hasText(title) and hasText("in all", substring = true))
+    private fun tile(title: String) = compose.onNode(isTile(title))
 
-    private fun waitFor(state: SecondScreenState) = waitUntil { compose.activity.secondDisplay.state == state }
+    private fun isTile(title: String) = hasClickAction() and hasText(title) and hasText("in all", substring = true)
+
+    private fun waitFor(state: SecondScreenState) =
+        waitUntil("second screen $state") { compose.activity.secondDisplay.state == state }
 
     private fun waitForText(text: String) =
-        waitUntil { compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
+        waitUntil(text) { compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
 
-    private fun waitUntil(condition: () -> Boolean) = compose.waitUntil(timeoutMillis = 15_000, condition)
+    private fun waitUntil(
+        what: String,
+        condition: () -> Boolean,
+    ) = try {
+        compose.waitUntil(timeoutMillis = 15_000, condition)
+    } catch (e: ComposeTimeoutException) {
+        shell("screencap -p /data/local/tmp/failure.png")
+        val shown = compose.onAllNodes(isRoot()).printToString()
+        val state =
+            "${compose.activityRule.scenario.state}, ${compose.activity.secondDisplay.state}, ${model.state.value}"
+        throw AssertionError("Never saw: $what\n$state\n$shown", e)
+    }
 
     private fun press(key: Int) = shell("input keyevent $key")
 
