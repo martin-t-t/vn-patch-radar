@@ -22,6 +22,7 @@ private data class Version(
 /**
  * Looks at the names, sizes and dates in the [folder] again and again, and never into a file.
  *
+ * @param onStarted called once it knows which files are not new.
  * @return files that are new or changed since the start, once they are complete.
  */
 internal fun <T> newDownloads(
@@ -29,6 +30,7 @@ internal fun <T> newDownloads(
     extensions: Set<String>,
     toEntry: (File) -> T,
     pause: Duration = 2.seconds,
+    onStarted: () -> Unit = {},
 ): Flow<T> =
     flow {
         val directory = folder().toFile()
@@ -45,6 +47,7 @@ internal fun <T> newDownloads(
         }
 
         val known = look().toMutableMap()
+        onStarted()
         var previous = emptyMap<File, Version>()
         while (true) {
             delay(pause)

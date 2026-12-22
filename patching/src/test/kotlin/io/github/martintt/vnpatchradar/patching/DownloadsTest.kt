@@ -1,5 +1,6 @@
 package io.github.martintt.vnpatchradar.patching
 
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -104,12 +105,13 @@ class DownloadsTest {
     ) = runBlocking {
         before()
         val found = Channel<String>(Channel.UNLIMITED)
+        val started = CompletableDeferred<Unit>()
         val watching =
             launch {
-                newDownloads({ folder.toPath() }, setOf("zip", "7z"), { it.name }, pause = PAUSE).collect(found::send)
+                newDownloads({ folder.toPath() }, setOf("zip", "7z"), { it.name }, PAUSE) { started.complete(Unit) }
+                    .collect(found::send)
             }
-        // Until it has seen what was there.
-        delay(PAUSE)
+        started.await()
         test(found)
         watching.cancel()
     }
