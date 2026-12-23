@@ -8,8 +8,10 @@ import io.github.martintt.vnpatchradar.patching.LocalPatching
 import io.github.martintt.vnpatchradar.ui.PatchingException
 import io.github.martintt.vnpatchradar.ui.PatchingProblem
 import io.github.martintt.vnpatchradar.ui.ProgramResult
+import io.github.martintt.vnpatchradar.ui.ProgramStep
 import io.github.martintt.vnpatchradar.ui.UndoAnswer
 import io.ktor.client.engine.java.Java
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.runBlocking
 import org.junit.Assume.assumeTrue
 import org.junit.Rule
@@ -94,7 +96,16 @@ class ProtonProgramsTest {
                 programs,
             )
         runBlocking {
-            val result = patching.runProgram("$setup", game, "r1", "French", {}, {})
+            val ended = CompletableDeferred<Unit>()
+            val result =
+                patching.runProgram(
+                    "$setup",
+                    game,
+                    "r1",
+                    "French",
+                    onStep = { if (it == ProgramStep.Ended) ended.complete(Unit) },
+                    confirmDone = ended::await,
+                )
             assertEquals(ProgramResult(added = 1, replaced = 1, removed = 1), result)
             assertEquals("french", (folder / "script.txt").readText())
             assertEquals("new", (folder / "data/new.txt").readText())
