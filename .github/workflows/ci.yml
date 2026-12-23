@@ -88,7 +88,11 @@ jobs:
   wine:
     name: Scripts for GameNative in Wine
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 15
+    env:
+      WINEDEBUG: -all
+      # Otherwise it asks in a window whether to install these.
+      WINEDLLOVERRIDES: mscoree,mshtml=
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-java@v6
@@ -96,15 +100,19 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: gradle/actions/setup-gradle@v6
-      - run: |
+      - name: Install Wine
+        timeout-minutes: 6
+        run: |
           sudo apt-get update -q
-          sudo apt-get install -yq --no-install-recommends wine wine64
+          sudo apt-get install -yq --no-install-recommends wine wine64 xvfb xauth
           wine --version
-          wineboot --init
-      - run: ./gradlew :patcher:test --tests '*GuestPatchesTest' -i
+      - name: Prepare Wine
+        timeout-minutes: 3
+        run: xvfb-run -a wineboot --init
+      - run: xvfb-run -a ./gradlew :patcher:test --tests '*GuestPatchesTest' -i
+        timeout-minutes: 6
         env:
           WINE_TEST: wine
-          WINEDEBUG: -all
 
   proton:
     name: Installer through Proton

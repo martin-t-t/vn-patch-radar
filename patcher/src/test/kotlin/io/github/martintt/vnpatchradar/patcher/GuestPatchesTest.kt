@@ -48,15 +48,19 @@ class GuestPatchesTest {
         assumeTrue("Needs Windows or Wine", ON_WINDOWS || WINE != null)
         val file = folder / patch.folder / script
         val command = listOfNotNull(WINE, "cmd", "/c", windows(file))
+        val output = root / "output.txt"
         val process =
             ProcessBuilder(command)
                 .redirectErrorStream(true)
+                // Not a pipe, because background programs of Wine would keep it open.
+                .redirectOutput(output.toFile())
                 .redirectInput(ProcessBuilder.Redirect.from((root / "empty").also { it.writeText("") }.toFile()))
                 .apply { environment()["VNPR_TEST"] = "1" }
                 .start()
-        val output = process.inputStream.bufferedReader().readText()
-        assertTrue(process.waitFor(2, TimeUnit.MINUTES))
-        println(output)
+        val ended = process.waitFor(1, TimeUnit.MINUTES)
+        if (!ended) process.destroyForcibly()
+        println(output.toFile().readText())
+        assertTrue(ended, "The script did not end")
         return patches.find(patch.id)!!.status
     }
 
