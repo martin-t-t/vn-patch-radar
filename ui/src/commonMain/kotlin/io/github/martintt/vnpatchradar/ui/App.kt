@@ -184,6 +184,7 @@ fun App(
                 val details = @Composable { game: LibraryGame ->
                     val outOfReach =
                         gameNative?.fileAccess?.takeIf { model.patching != null && game.game.folder == null }
+                    val canPrepare = outOfReach == FileAccess.ALLOWED && model.patching?.canPrepare == true
                     val forGameNative = outOfReach != null && outOfReach != FileAccess.UNSUPPORTED
                     DetailsScreen(
                         game,
@@ -200,7 +201,7 @@ fun App(
                             },
                             install =
                                 model.patching
-                                    ?.takeIf { game.game.folder != null }
+                                    ?.takeIf { game.game.folder != null || canPrepare }
                                     ?.let { patching -> { patch -> patching.chooseFile(game, patch) } },
                             get =
                                 model.patching

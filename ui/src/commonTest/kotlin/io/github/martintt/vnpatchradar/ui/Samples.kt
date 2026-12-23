@@ -268,6 +268,27 @@ internal class FakePatching : PatchingService {
         installs += InstalledPatchInfo(installs.size + 1, gameKey, patchId, title)
     }
 
+    override var canPrepare = false
+    var prepareProblem: PatchingProblem? = null
+
+    /** What the scripts in GameNative do. */
+    var status = PreparedStatus.WAITING
+
+    override suspend fun prepare(
+        file: String,
+        game: InstalledGame,
+        patchId: String,
+        title: String,
+        onProgress: (Float) -> Unit,
+    ): PreparedPatch {
+        onProgress(0.5f)
+        prepareProblem?.let { throw PatchingException(it) }
+        val program = "Setup.exe".takeIf { file.endsWith("exe") }
+        return PreparedPatch(1, listOf("VN Patches", "1-Gamma"), program)
+    }
+
+    override suspend fun prepared(id: Int) = PreparedPatch(id, listOf("VN Patches", "1-Gamma"), status = status)
+
     var programProblem: PatchingProblem? = null
     var programInArchive: String? = null
     var whileBackingUp: suspend () -> Unit = {}

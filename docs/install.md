@@ -31,10 +31,12 @@ again. Your settings and matches are kept.
 2. Android asks to allow installing apps from this source. Allow it, then go back and install.
 3. Start the app on the upper screen. It explains how to connect GameNative.
 
-For games on the internal storage, only GameNative can install patches. The app downloads the file where it can, and shows
-the steps.
+For games on the internal storage, only programs inside GameNative can change the files. The app puts the patch and a
+script in the folder `VN Patches` of your downloads. You start `install.bat` there with **Open container** in GameNative,
+and the app notices when it is done. `undo.bat` puts the original files back, so keep that folder. This needs “Allow access”
+in this app, and the edition of GameNative from its GitHub page. It has not been tested on a Thor yet.
 
-To install patches with this app, the game has to be on an SD card or USB drive: in GameNative's settings, turn on “Write to external
+Without that script, the game has to be on an SD card or USB drive: in GameNative's settings, turn on “Write to external
 storage” before you install the game there. Then open the game in this app and choose “Allow access”. Android 11 or newer
 is needed, and the edition of GameNative from its GitHub page.
 

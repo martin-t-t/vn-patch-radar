@@ -1,15 +1,15 @@
 package io.github.martintt.vnpatchradar.patcher
 
 /** What changes files instead of replacing them. Without the program that reads them, they do nothing. */
-private val DIFFERENCES = setOf("xdelta", "xdelta3", "vcdiff", "bsdiff", "hdiff")
+internal val DIFFERENCES = setOf("xdelta", "xdelta3", "vcdiff", "bsdiff", "hdiff")
 
 /** Tools that the real program uses. */
 private val TOOL = Regex("""(xdelta|bspatch|hpatch|7z|unrar|ffmpeg|vc_?redist|unins).*""", RegexOption.IGNORE_CASE)
 private val INSTALLER = Regex(""".*(setup|install|patcher|patcheur).*""", RegexOption.IGNORE_CASE)
 private val LINUX_ENDINGS = setOf("", "sh", "appimage", "x86_64")
-private val DOCUMENTS = setOf("txt", "md", "pdf", "url", "htm", "html", "rtf", "nfo", "jpg", "png")
+internal val DOCUMENTS = setOf("txt", "md", "pdf", "url", "htm", "html", "rtf", "nfo", "jpg", "png")
 
-private val String.ending get() = substringAfterLast('.', "").lowercase()
+internal val String.ending get() = substringAfterLast('.', "").lowercase()
 
 /**
  * Finds out whether the patch has to be installed by a program in the archive, rather than by copying its files.

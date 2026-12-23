@@ -114,6 +114,16 @@ internal fun PatchingScreen(
         UseGameNative(patching, step, onBack, openGameNative, openLink, focusOnShow)
     }
 
+    is PatchingStep.Preparing -> {
+        Page("Getting the patch ready", patching, focusOnShow, listOf(PageButton("Cancel", onBack))) {
+            item(key = "progress") { Progress(step.progress) }
+        }
+    }
+
+    is PatchingStep.InGameNative -> {
+        RunScript(patching, step, onBack, openGameNative, focusOnShow)
+    }
+
     is PatchingStep.AskingProgram -> {
         AskProgram(patching, step, model, onBack, focusOnShow)
     }
@@ -475,6 +485,81 @@ private fun UseGameNative(
     item(key = "undo") {
         Text(
             "To undo it, disable the patch in the “Mods” tab there.",
+            style = Type.body,
+            color = Palette.muted,
+        )
+    }
+}
+
+private fun problemOf(status: PreparedStatus) =
+    when (status) {
+        PreparedStatus.NO_GAME, PreparedStatus.UNDO_NO_GAME -> {
+            "The files of the game were not found there. Open the container of this game, not of another one."
+        }
+
+        PreparedStatus.FAILED -> {
+            "It did not work, and the game is as it was. The patch may be for another version of the game, or there " +
+                "is not enough free space."
+        }
+
+        PreparedStatus.UNDO_FAILED -> {
+            "Not all original files could be put back. Close the game, then start undo.bat."
+        }
+
+        else -> {
+            null
+        }
+    }
+
+/** For games that only programs inside GameNative can change. */
+@Composable
+private fun RunScript(
+    patching: Patching,
+    step: PatchingStep.InGameNative,
+    onBack: () -> Unit,
+    openGameNative: (() -> Unit)?,
+    focusOnShow: Boolean,
+) = Page(
+    if (step.undo) "Undo in GameNative" else "Ready to install",
+    patching,
+    focusOnShow,
+    listOfNotNull(
+        openGameNative?.let { PageButton("Open GameNative", it, main = true) },
+        PageButton("Back", onBack),
+    ),
+) {
+    problemOf(step.patch.status)?.let { item(key = "problem") { Notice(it) } }
+    val script = if (step.undo) "undo.bat" else "install.bat"
+    val path = (listOf("D:") + step.patch.place).joinToString(", then ")
+    val steps =
+        listOfNotNull(
+            "In GameNative, open the menu of ${patching.game.title} and choose “Open container”.",
+            "In the window that appears, open $path.",
+            "Double-tap $script and wait until it says “Done”.",
+            step.patch.program?.takeIf { !step.undo }?.let {
+                "The program of the patch, $it, starts after a backup. The black window tells the folder of the game."
+            },
+            "Close it and come back here.",
+        )
+    itemsIndexed(steps) { index, text ->
+        Text("${index + 1}. $text", style = Type.body, color = Palette.text)
+    }
+    (step.patch.program ?: step.patch.tool)?.takeIf { !step.undo }?.let {
+        item(key = "trust") {
+            Text(
+                "This runs a program of the patch ($it), so only go on if you trust it.",
+                style = Type.body,
+                color = Palette.muted,
+            )
+        }
+    }
+    item(key = "keep") {
+        Text(
+            if (step.undo && step.patch.program != null) {
+                "This puts the original files back. Files that the program added stay."
+            } else {
+                "Keep the folder “${step.patch.place.first()}” in your downloads: undoing needs it."
+            },
             style = Type.body,
             color = Palette.muted,
         )

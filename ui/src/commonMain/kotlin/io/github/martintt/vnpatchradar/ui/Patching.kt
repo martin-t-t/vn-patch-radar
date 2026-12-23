@@ -88,7 +88,59 @@ interface PatchingService {
         id: Int,
         leaveChanged: Boolean,
     ): UndoAnswer
+
+    /** Whether [prepare] works on this device, for games that only GameNative can change. */
+    val canPrepare: Boolean get() = false
+
+    /**
+     * Unpacks a patch where programs in GameNative can find it, with a script that installs it. Nothing is left of it
+     * when this fails or is cancelled.
+     *
+     * @param onProgress gets a value from 0 to 1.
+     */
+    suspend fun prepare(
+        file: String,
+        game: InstalledGame,
+        patchId: String,
+        title: String,
+        onProgress: (Float) -> Unit,
+    ): PreparedPatch = throw PatchingException(PatchingProblem.GAME_MISSING)
+
+    /** @return how it is now, or null when it is gone. */
+    suspend fun prepared(id: Int): PreparedPatch? = null
 }
+
+/** What the scripts of a [PreparedPatch] did last. */
+enum class PreparedStatus {
+    WAITING,
+    INSTALLED,
+
+    /** Nothing in the game had the name of a file of the patch. */
+    ONLY_ADDED,
+
+    /** The program of the patch reported a problem, which does not have to mean much. */
+    UNCERTAIN,
+    NO_GAME,
+    FAILED,
+    UNDONE,
+    UNDO_NO_GAME,
+    UNDO_FAILED,
+}
+
+/**
+ * A patch that the user installs or undoes by starting a script in GameNative.
+ *
+ * @property place the folders to open on drive D, one after the other.
+ * @property program the one that the user has to go through, or null when there is none.
+ * @property tool the program of the patch that the script uses by itself.
+ */
+data class PreparedPatch(
+    val id: Int,
+    val place: List<String>,
+    val program: String? = null,
+    val tool: String? = null,
+    val status: PreparedStatus = PreparedStatus.WAITING,
+)
 
 /**
  * @property gameFolder the folder of the game as the program sees it.
@@ -189,6 +241,11 @@ sealed interface UndoAnswer {
     data class Covered(
         val titles: List<String>,
     ) : UndoAnswer
+
+    /** Only GameNative can undo it. */
+    data class InGameNative(
+        val patch: PreparedPatch,
+    ) : UndoAnswer
 }
 
 class PatchingException(
@@ -208,6 +265,9 @@ enum class PatchingProblem {
     COMPRESSION,
     DAMAGED,
     UNSAFE,
+
+    /** The script for GameNative cannot have the name of a file in it. */
+    NAMES,
     CONFLICT,
     NOTHING_TO_INSTALL,
     ALREADY_THERE,
@@ -267,6 +327,10 @@ internal fun messageFor(problem: PatchingException): String {
 
         PatchingProblem.UNSAFE -> {
             "The archive tries to write to a place it should not: $detail. It was not installed."
+        }
+
+        PatchingProblem.NAMES -> {
+            "GameNative cannot install this patch, because of the name of a file in it: $detail."
         }
 
         PatchingProblem.CONFLICT -> {
@@ -429,6 +493,17 @@ sealed interface PatchingStep {
      */
     data class UsingGameNative(
         val file: String? = null,
+    ) : PatchingStep
+
+    /** The patch is unpacked for GameNative. */
+    data class Preparing(
+        val progress: Float = 0f,
+    ) : PatchingStep
+
+    /** Tells how to start the script in GameNative, and waits for its result. */
+    data class InGameNative(
+        val patch: PreparedPatch,
+        val undo: Boolean = false,
     ) : PatchingStep
 
     data class Installing(

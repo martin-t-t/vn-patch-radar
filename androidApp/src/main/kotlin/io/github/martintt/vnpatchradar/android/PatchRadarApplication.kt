@@ -15,10 +15,12 @@ import io.github.martintt.vnpatchradar.core.settings.DatabaseSettingsStore
 import io.github.martintt.vnpatchradar.core.settings.vndbLanguage
 import io.github.martintt.vnpatchradar.core.vndb.VndbClient
 import io.github.martintt.vnpatchradar.core.vndb.VndbPatchSource
+import io.github.martintt.vnpatchradar.patcher.GuestPatches
 import io.github.martintt.vnpatchradar.patcher.PatchInstaller
 import io.github.martintt.vnpatchradar.patching.GameNativeFolders
 import io.github.martintt.vnpatchradar.patching.LocalPatching
 import io.github.martintt.vnpatchradar.ui.AppModel
+import io.github.martintt.vnpatchradar.ui.FileAccess
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.android.Android
 import kotlinx.coroutines.CoroutineScope
@@ -49,6 +51,8 @@ open class PatchRadarApplication : Application() {
                     DownloadClient(Android.create()),
                     storage::downloads,
                     storage::volumes,
+                    guests = GuestPatches { storage.downloads().resolve(LocalPatching.GUESTS) },
+                    guestsAllowed = { storage.access() == FileAccess.ALLOWED },
                 ),
         )
     }

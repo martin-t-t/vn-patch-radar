@@ -803,6 +803,21 @@ class AppTest {
     }
 
     @Test
+    fun explainsTheScriptForGameNative() {
+        world.patches = mapOf("Gamma" to listOf(patch("r10", link = "https://github.com/me/patch")))
+        patchingApp(SMALL, setupWith(FileAccess.ALLOWED)) { patching ->
+            patching.canPrepare = true
+            tile("Gamma").performClick()
+            onNodeWithText("Install").performScrollTo().performClick()
+            onNodeWithText("choose “Open container”", substring = true).assertIsDisplayed()
+            onNodeWithText("open D:, then VN Patches, then 1-Gamma", substring = true).assertIsDisplayed()
+            onNodeWithText("Double-tap install.bat", substring = true).assertIsDisplayed()
+            onNodeWithText("Open GameNative").performClick()
+            assertEquals(listOf("GameNative"), world.opened)
+        }
+    }
+
+    @Test
     fun offersGameNativeOnlyWhereItHelps() {
         fun count(
             game: String,

@@ -316,8 +316,8 @@ private fun OutOfReachCard(
             }
 
             FileAccess.ALLOWED -> {
-                "This app shows you how. If the game is on an SD card or USB drive, start it once in " +
-                    "GameNative, then scan again."
+                "This app gets the patch ready and shows you how. If the game is on an SD card or USB drive, start " +
+                    "it once in GameNative, then scan again."
             }
 
             FileAccess.PRIVATE_GAMES -> {

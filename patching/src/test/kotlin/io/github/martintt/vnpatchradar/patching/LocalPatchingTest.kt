@@ -1,11 +1,15 @@
 package io.github.martintt.vnpatchradar.patching
 
+import io.github.martintt.vnpatchradar.core.InstalledGame
+import io.github.martintt.vnpatchradar.core.Store
 import io.github.martintt.vnpatchradar.core.download.DownloadClient
+import io.github.martintt.vnpatchradar.patcher.GuestPatches
 import io.github.martintt.vnpatchradar.patcher.PatchInstaller
 import io.github.martintt.vnpatchradar.ui.InstalledPatchInfo
 import io.github.martintt.vnpatchradar.ui.PatchPlace
 import io.github.martintt.vnpatchradar.ui.PatchingException
 import io.github.martintt.vnpatchradar.ui.PatchingProblem
+import io.github.martintt.vnpatchradar.ui.PreparedStatus
 import io.github.martintt.vnpatchradar.ui.UndoAnswer
 import io.ktor.client.engine.java.Java
 import kotlinx.coroutines.runBlocking
@@ -26,6 +30,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertIs
 
 class LocalPatchingTest {
     @get:Rule
@@ -34,14 +39,44 @@ class LocalPatchingTest {
     private val root by lazy { temporary.root.toPath() }
     private val downloads by lazy { (root / "Downloads").createDirectories() }
     private val game by lazy { (root / "game/data").createDirectories().parent }
+    private var mayPrepare = true
     private val patching by lazy {
         LocalPatching(
             PatchInstaller(root / "installs"),
             DownloadClient(Java.create()),
             { downloads },
             { listOf(root, downloads, root / "gone") },
+            guests = GuestPatches { downloads / LocalPatching.GUESTS },
+            guestsAllowed = { mayPrepare },
         )
     }
+
+    /** The test plays the scripts. */
+    @Test
+    fun preparesPatchesForGameNative() =
+        runBlocking {
+            val game = InstalledGame(Store.STEAM, "1", "A Game", null)
+            val file = zip("patch.zip", "a.xp3" to "french")
+            val progress = mutableListOf<Float>()
+            val patch = patching.prepare("$file", game, "r1", "French") { progress += it }
+            assertEquals(1f, progress.last())
+            assertEquals(listOf("VN Patches", "1-A-Game"), patch.place)
+            assertEquals(emptyList(), patching.installed())
+
+            val folder = downloads / "VN Patches/1-A-Game"
+            (folder / "backup.txt").writeText("A:\r\n")
+            (folder / "status.txt").writeText("installed\r\n")
+            assertEquals(PreparedStatus.INSTALLED, patching.prepared(1)?.status)
+            val installed = patching.installed().single()
+            assertEquals(InstalledPatchInfo(-1, game.key, "r1", "French"), installed)
+            assertEquals(1, assertIs<UndoAnswer.InGameNative>(patching.undo(-1, leaveChanged = false)).patch.id)
+
+            (folder / "backup.txt").toFile().delete()
+            assertEquals(UndoAnswer.Done, patching.undo(-1, leaveChanged = false))
+            assertEquals(emptyList(), patching.installed())
+            mayPrepare = false
+            assertFalse(patching.canPrepare)
+        }
 
     @Test
     fun installsAndUndoes() =

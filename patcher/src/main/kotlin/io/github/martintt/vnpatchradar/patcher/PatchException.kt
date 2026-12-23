@@ -36,6 +36,11 @@ sealed class PatchException(
         val path: String,
     ) : PatchException("Cannot be placed: $path")
 
+    /** The scripts for GameNative cannot have this name in them. */
+    class UnsupportedName(
+        val path: String,
+    ) : PatchException("Cannot be used in a script: $path")
+
     class NothingToInstall : PatchException("The archive has no files for this folder")
 
     class AlreadyThere : PatchException("The game has all files of the patch already")

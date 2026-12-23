@@ -1,6 +1,7 @@
 package io.github.martintt.vnpatchradar.ui
 
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.launch
@@ -13,6 +14,7 @@ import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class PatchingModelTest {
     private val service = FakePatching()
     private val world = FakeWorld().also { it.patching = service }
@@ -47,6 +49,51 @@ class PatchingModelTest {
             testScheduler.advanceUntilIdle()
             assertIs<PatchingStep.Previewing>(model.step)
             assertEquals(emptyList(), model.state.value.installed)
+        }
+
+    @Test
+    fun installsAndUndoesInGameNative() =
+        test { model, patching ->
+            service.canPrepare = true
+            val game = game(model).let { it.copy(game = it.game.copy(folder = null)) }
+            val patch = patch("r1", link = "https://github.com/me/patch")
+            patching.get(game, patch)
+            testScheduler.advanceTimeBy(1_000)
+            assertEquals(listOf("VN Patches", "1-Gamma"), assertIs<PatchingStep.InGameNative>(model.step).patch.place)
+
+            // The user can try again after a mistake.
+            service.status = PreparedStatus.NO_GAME
+            testScheduler.advanceTimeBy(3_000)
+            assertEquals(PreparedStatus.NO_GAME, assertIs<PatchingStep.InGameNative>(model.step).patch.status)
+            service.status = PreparedStatus.INSTALLED
+            service.installs += InstalledPatchInfo(-1, game.game.key, "r1", "French")
+            testScheduler.advanceUntilIdle()
+            assertIs<PatchingStep.Finished>(model.step)
+            assertEquals(1, model.state.value.installed.size)
+
+            service.undoAnswer = { UndoAnswer.InGameNative(PreparedPatch(1, listOf("VN Patches", "1-Gamma"))) }
+            patching.askUndo(game, service.installs.single())
+            patching.undo()
+            // It is still installed until the other script ran.
+            testScheduler.advanceTimeBy(5_000)
+            assertTrue(assertIs<PatchingStep.InGameNative>(model.step).undo)
+            service.status = PreparedStatus.UNDONE
+            service.installs.clear()
+            testScheduler.advanceUntilIdle()
+            assertIs<PatchingStep.Finished>(model.step)
+            assertEquals(emptyList(), model.state.value.installed)
+        }
+
+    @Test
+    fun stopsWaitingForGameNativeWhenTheUserLeaves() =
+        test { model, patching ->
+            service.canPrepare = true
+            val game = game(model).let { it.copy(game = it.game.copy(folder = null)) }
+            patching.get(game, patch("r1", link = "https://github.com/me/patch"))
+            testScheduler.advanceTimeBy(1_000)
+            assertTrue(model.back())
+            testScheduler.advanceUntilIdle()
+            assertNull(model.state.value.patching)
         }
 
     @Test

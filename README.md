@@ -7,7 +7,7 @@ shows the translations, restoration patches and fixes that exist for them, with 
 patches, and undo that. It downloads patches itself from GitHub and from links to a file. For all others, it opens the
 page and notices the file that you download there. On the Deck and PC, it can start the installer of a patch as well,
 also when that is in an archive. On the Thor, it patches games that GameNative keeps on an SD card or USB drive. For
-others, it downloads the patch and shows how to install it with GameNative.
+others, it gets the patch ready with a script that GameNative runs, and shows how to start it.
 
 See [how to install it](docs/install.md). It has not been tested on a Steam Deck or Ayn Thor yet; the
 [epic](https://github.com/martin-t-t/vn-patch-radar/issues/1) has the plan.

@@ -6,6 +6,9 @@ import io.github.martintt.vnpatchradar.core.download.DownloadException
 import io.github.martintt.vnpatchradar.core.download.DownloadSource
 import io.github.martintt.vnpatchradar.core.download.DownloadableFile
 import io.github.martintt.vnpatchradar.patcher.ArchiveFormat
+import io.github.martintt.vnpatchradar.patcher.GuestPatch
+import io.github.martintt.vnpatchradar.patcher.GuestPatches
+import io.github.martintt.vnpatchradar.patcher.GuestStatus
 import io.github.martintt.vnpatchradar.patcher.InstallPlan
 import io.github.martintt.vnpatchradar.patcher.Layout
 import io.github.martintt.vnpatchradar.patcher.PatchException
@@ -20,6 +23,8 @@ import io.github.martintt.vnpatchradar.ui.PatchingException
 import io.github.martintt.vnpatchradar.ui.PatchingProblem
 import io.github.martintt.vnpatchradar.ui.PatchingService
 import io.github.martintt.vnpatchradar.ui.PlaceSuggestion
+import io.github.martintt.vnpatchradar.ui.PreparedPatch
+import io.github.martintt.vnpatchradar.ui.PreparedStatus
 import io.github.martintt.vnpatchradar.ui.ProgramInfo
 import io.github.martintt.vnpatchradar.ui.ProgramResult
 import io.github.martintt.vnpatchradar.ui.ProgramStep
@@ -43,6 +48,8 @@ import kotlin.io.path.isDirectory
  *
  * @param downloads the folder where browsers save files.
  * @param programs null where Windows programs cannot run.
+ * @param guests for games that only GameNative can change, or null on other devices.
+ * @param guestsAllowed whether this app may write to the downloads, and GameNative may read there.
  * @param places other folders to start looking from, such as drives.
  */
 class LocalPatching(
@@ -51,15 +58,62 @@ class LocalPatching(
     private val downloads: () -> Path,
     private val places: () -> List<Path>,
     private val programs: ProgramRunner? = null,
+    private val guests: GuestPatches? = null,
+    private val guestsAllowed: () -> Boolean = { true },
 ) : PatchingService {
     override suspend fun recover() = translating { installer.recover() }
 
     override suspend fun installed() =
         translating {
-            withContext(Dispatchers.IO) { installer.installed() }.map {
-                InstalledPatchInfo(it.id, it.gameKey, it.patchId, it.title, it.halfUndone)
+            withContext(Dispatchers.IO) {
+                installer.installed().map {
+                    InstalledPatchInfo(it.id, it.gameKey, it.patchId, it.title, it.halfUndone)
+                } +
+                    guestPatches().filter { it.mayBeInstalled }.map {
+                        val isHalf = it.status == GuestStatus.UNDO_FAILED || it.status == GuestStatus.WAITING
+                        // The other ones are never below zero.
+                        InstalledPatchInfo(-it.id, it.gameKey, it.patchId, it.title, isHalf)
+                    }
             }
         }
+
+    private fun guestPatches() = guests?.takeIf { guestsAllowed() }?.all().orEmpty()
+
+    override val canPrepare get() = guests != null && guestsAllowed()
+
+    override suspend fun prepare(
+        file: String,
+        game: InstalledGame,
+        patchId: String,
+        title: String,
+        onProgress: (Float) -> Unit,
+    ) = translating {
+        val guests = guests ?: throw PatchingException(PatchingProblem.GAME_MISSING)
+        withContext(Dispatchers.IO) {
+            toPrepared(
+                guests.prepare(Paths.get(file), game.title, game.key, patchId, title) { done, total ->
+                    onProgress(if (total == 0L) 1f else done.toFloat() / total)
+                },
+            )
+        }
+    }
+
+    override suspend fun prepared(id: Int) =
+        translating { withContext(Dispatchers.IO) { guestPatches().find { it.id == id }?.let(::toPrepared) } }
+
+    private fun toPrepared(patch: GuestPatch) =
+        PreparedPatch(
+            patch.id,
+            listOf(GUESTS, patch.folder),
+            patch.program,
+            patch.tool,
+            PreparedStatus.valueOf(patch.status.name),
+        )
+
+    private fun undoGuest(id: Int): UndoAnswer {
+        val patch = guestPatches().find { it.id == id } ?: throw PatchingException(PatchingProblem.NOT_INSTALLED)
+        return if (patch.mayBeInstalled) UndoAnswer.InGameNative(toPrepared(patch)) else UndoAnswer.Done
+    }
 
     override suspend fun browse(folder: String?) =
         translating {
@@ -234,6 +288,7 @@ class LocalPatching(
         leaveChanged: Boolean,
     ): UndoAnswer =
         translating {
+            if (id < 0) return@translating withContext(Dispatchers.IO) { undoGuest(-id) }
             when (val result = installer.undo(id, leaveChanged)) {
                 UndoResult.Done -> UndoAnswer.Done
                 is UndoResult.ChangedSince -> UndoAnswer.Changed(result.files)
@@ -304,6 +359,10 @@ class LocalPatching(
                     PatchingProblem.UNSAFE to e.path
                 }
 
+                is PatchException.UnsupportedName -> {
+                    PatchingProblem.NAMES to e.path
+                }
+
                 is PatchException.Conflict -> {
                     PatchingProblem.CONFLICT to e.path
                 }
@@ -343,11 +402,14 @@ class LocalPatching(
         return PatchingException(problem, detail, e)
     }
 
-    private companion object {
+    companion object {
+        /** The folder in the downloads for the [GuestPatches]. */
+        const val GUESTS = "VN Patches"
+
         /** Stands for the list of drives and other places. */
-        const val PLACES = ""
+        private const val PLACES = ""
 
         /** RAR files cannot be installed yet, but choosing one tells why. */
-        val EXTENSIONS = setOf("zip", "7z", "rar", "exe")
+        private val EXTENSIONS = setOf("zip", "7z", "rar", "exe")
     }
 }

@@ -101,7 +101,12 @@ data class AppState(
     val updateCheck: UpdateCheck? = null,
 ) {
     /** While this is so, the device should stay awake. */
-    val isChangingFiles get() = patching?.step?.let { it.isBusy || it is PatchingStep.Downloading } == true
+    val isChangingFiles get() =
+        patching?.step?.let {
+            it.isBusy || it is PatchingStep.Downloading ||
+                it is PatchingStep.Preparing
+        } ==
+            true
 }
 
 /**
