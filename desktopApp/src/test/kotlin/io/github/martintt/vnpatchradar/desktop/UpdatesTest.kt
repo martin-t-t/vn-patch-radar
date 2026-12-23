@@ -1,6 +1,9 @@
 package io.github.martintt.vnpatchradar.desktop
 
 import io.github.martintt.vnpatchradar.core.download.DownloadClient
+import io.github.martintt.vnpatchradar.patching.Installation
+import io.github.martintt.vnpatchradar.patching.ReleaseUpdater
+import io.github.martintt.vnpatchradar.patching.isNewer
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.http.HttpHeaders
@@ -43,7 +46,7 @@ class UpdatesTest {
                 prepared++
             }
 
-            override fun restartWhenClosed() {
+            override suspend fun restartWhenClosed() {
                 restarts++
             }
         }

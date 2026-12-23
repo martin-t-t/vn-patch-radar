@@ -44,10 +44,12 @@ The lower screen shows the patches of the game that is selected on the upper one
 D-pad, or touch a game. The controller always works on the upper screen: press A to open the patches there too. To keep
 the lower screen for something else, turn off **Use both screens** in the settings.
 
-**Update:** the app cannot update itself here yet. Install the new APK over the old one. Your settings and matches are kept.
+**Update:** choose **Update** when the app says that there is a new version. The first time, Android asks to allow this app
+to install updates, and it may ask you to confirm each one. The app closes, and you open it again. Your settings and
+matches are kept.
 
-If Android refuses because of a conflict with an existing package, you have a test build (`-debug.apk`). Uninstall that
-one first. This removes its settings and matches.
+If Android refuses because of a conflict with an existing package, you have a test build. It never offers updates.
+Undo its patches, then uninstall it first. This removes its settings and matches.
 
 ## Windows
 

@@ -3,7 +3,7 @@
 A tag such as `v0.1.0` starts the workflow [`release.yml`](../.github/workflows/release.yml). It builds and tests the
 packages, then creates a **draft** release that only maintainers see. Nothing is public until you publish the draft.
 
-The app on Windows and Linux looks for the newest published release when it starts. So publishing the draft offers the
+The app looks for the newest published release when it starts. So publishing the draft offers the
 update to everyone. Drafts and pre-releases are not offered.
 
 ## Once: the Android signing key

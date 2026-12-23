@@ -931,6 +931,30 @@ class AppTest {
     }
 
     @Test
+    fun theSystemMayAskBeforeAnUpdate() {
+        val updater = FakeUpdater()
+        updater.opensAgain = false
+        val answer = CompletableDeferred<Unit>()
+        updater.whileRestarting = {
+            answer.await()
+            throw UpdateRefused()
+        }
+        world.updater = updater
+        app(SMALL) {
+            onNodeWithText("Update").performClick()
+            onNodeWithText("you can open it again", substring = true).assertIsDisplayed()
+            // The question can disappear without an answer.
+            onNodeWithText("Ask again").performClick()
+            assertEquals(2, updater.restarts)
+            answer.complete(Unit)
+            waitForIdle()
+            onNodeWithText("Version 0.3.0 is ready.").assertIsDisplayed()
+            onNodeWithText("Install").performClick()
+            assertEquals(3, updater.restarts)
+        }
+    }
+
+    @Test
     fun looksForUpdatesInTheSettings() {
         val updater = FakeUpdater()
         updater.newer = null

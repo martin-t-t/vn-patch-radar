@@ -33,9 +33,18 @@ interface AppUpdater {
     /** Downloads the version that was found last. The progress goes from 0 to 1. */
     suspend fun download(onProgress: (Float) -> Unit)
 
-    /** Closes the app, installs what was downloaded and starts the app again. */
-    fun restart()
+    /** False where the user has to open the app again after an update. */
+    val opensAgain: Boolean get() = true
+
+    /**
+     * Closes the app, installs what was downloaded and starts the app again.
+     *
+     * @throws UpdateRefused when the user said no to a question of the system.
+     */
+    suspend fun restart()
 }
+
+class UpdateRefused : Exception("The user did not want the update")
 
 enum class UpdateStep { OFFERED, DOWNLOADING, READY, RESTARTING, FAILED }
 
@@ -56,6 +65,7 @@ class UpdateModel internal constructor(
 ) {
     val version get() = updater.version
     val page get() = updater.page
+    internal val opensAgain get() = updater.opensAgain
 
     private var work: Job? = null
 
@@ -82,8 +92,13 @@ class UpdateModel internal constructor(
     /** Downloads the new version and restarts the app, unless the user began to patch a game meanwhile. */
     fun install() {
         val update = state.value.update ?: return
+        // The question of the system may be gone without an answer.
+        if (update.step == UpdateStep.RESTARTING && !updater.opensAgain) work?.cancel()
         if (work?.isActive == true) return
-        if (update.step == UpdateStep.READY) return restart()
+        if (update.step == UpdateStep.READY || update.step == UpdateStep.RESTARTING) {
+            work = scope.launch { restart() }
+            return
+        }
         show { it.copy(step = UpdateStep.DOWNLOADING, progress = 0f) }
         work =
             scope.launch {
@@ -98,10 +113,14 @@ class UpdateModel internal constructor(
             }
     }
 
-    private fun restart() {
+    private suspend fun restart() {
         show { it.copy(step = UpdateStep.RESTARTING) }
         try {
             updater.restart()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: UpdateRefused) {
+            show { it.copy(step = UpdateStep.READY) }
         } catch (_: Exception) {
             show { it.copy(step = UpdateStep.FAILED) }
         }
@@ -112,6 +131,22 @@ class UpdateModel internal constructor(
 
     private fun show(change: (AvailableUpdate) -> AvailableUpdate) =
         state.update { it.copy(update = it.update?.let(change)) }
+}
+
+private fun updateText(
+    update: AvailableUpdate,
+    opensAgain: Boolean,
+): String {
+    val version = "Version ${update.version}"
+    return when (update.step) {
+        UpdateStep.OFFERED -> "$version is out."
+        UpdateStep.DOWNLOADING if opensAgain -> "Getting version ${update.version}. The app restarts by itself."
+        UpdateStep.DOWNLOADING -> "Getting version ${update.version}. Then your device may ask you to confirm it."
+        UpdateStep.READY -> "$version is ready."
+        UpdateStep.RESTARTING if opensAgain -> "Restarting."
+        UpdateStep.RESTARTING -> "Installing. The app closes, then you can open it again."
+        UpdateStep.FAILED -> "The update did not work. Your version is still there."
+    }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -130,13 +165,7 @@ internal fun UpdateBar(
         itemVerticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            when (update.step) {
-                UpdateStep.OFFERED -> "Version ${update.version} is out."
-                UpdateStep.DOWNLOADING -> "Getting version ${update.version}. The app restarts by itself."
-                UpdateStep.READY -> "Version ${update.version} is ready."
-                UpdateStep.RESTARTING -> "Restarting."
-                UpdateStep.FAILED -> "The update did not work. Your version is still there."
-            },
+            updateText(update, model.opensAgain),
             style = Type.strong,
             color = Palette.text,
             modifier = Modifier.weight(1f),
@@ -148,7 +177,7 @@ internal fun UpdateBar(
             }
 
             UpdateStep.READY -> {
-                ActionButton("Restart", model::install, main = true)
+                ActionButton(if (model.opensAgain) "Restart" else "Install", model::install, main = true)
             }
 
             UpdateStep.FAILED -> {
@@ -157,7 +186,11 @@ internal fun UpdateBar(
                 ActionButton("Later", model::dismiss)
             }
 
-            UpdateStep.DOWNLOADING, UpdateStep.RESTARTING -> {}
+            UpdateStep.RESTARTING -> {
+                if (!model.opensAgain) ActionButton("Ask again", model::install)
+            }
+
+            UpdateStep.DOWNLOADING -> {}
         }
     }
     if (update.step == UpdateStep.DOWNLOADING) Progress(update.progress)

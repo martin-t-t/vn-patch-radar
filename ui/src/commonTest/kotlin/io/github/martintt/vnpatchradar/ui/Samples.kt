@@ -177,8 +177,12 @@ internal class FakeUpdater : AppUpdater {
         whileDownloading()
     }
 
-    override fun restart() {
+    override var opensAgain = true
+    var whileRestarting: suspend () -> Unit = {}
+
+    override suspend fun restart() {
         restarts++
+        whileRestarting()
     }
 }
 

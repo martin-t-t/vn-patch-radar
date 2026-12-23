@@ -19,7 +19,9 @@ import io.github.martintt.vnpatchradar.patcher.GuestPatches
 import io.github.martintt.vnpatchradar.patcher.PatchInstaller
 import io.github.martintt.vnpatchradar.patching.GameNativeFolders
 import io.github.martintt.vnpatchradar.patching.LocalPatching
+import io.github.martintt.vnpatchradar.patching.ReleaseUpdater
 import io.github.martintt.vnpatchradar.ui.AppModel
+import io.github.martintt.vnpatchradar.ui.AppUpdater
 import io.github.martintt.vnpatchradar.ui.FileAccess
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.android.Android
@@ -54,13 +56,24 @@ open class PatchRadarApplication : Application() {
                     guests = GuestPatches { storage.downloads().resolve(LocalPatching.GUESTS) },
                     guestsAllowed = { storage.access() == FileAccess.ALLOWED },
                 ),
+            updater = if (isTestBuild) null else updater(),
         )
+    }
+
+    private fun updater(): AppUpdater {
+        val version = packageManager.getPackageInfo(packageName, 0).versionName.orEmpty()
+        val releases = ReleaseUpdater(version, ApkInstallation(this), DownloadClient(Android.create())) {}
+        return object : AppUpdater by releases {
+            // Android does not let an app open itself.
+            override val opensAgain = false
+        }
     }
 
     @OptIn(ExperimentalCoilApi::class)
     override fun onCreate() {
         super.onCreate()
         model.patching?.start()
+        model.updates?.check()
         SingletonImageLoader.setSafe { context ->
             ImageLoader.Builder(context).components { add(KtorNetworkFetcherFactory(HttpClient(Android))) }.build()
         }

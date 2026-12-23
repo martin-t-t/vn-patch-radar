@@ -26,7 +26,9 @@ import io.github.martintt.vnpatchradar.core.vndb.VndbPatchSource
 import io.github.martintt.vnpatchradar.desktop.steam.ProtonPrograms
 import io.github.martintt.vnpatchradar.desktop.steam.SteamGameDetector
 import io.github.martintt.vnpatchradar.patcher.PatchInstaller
+import io.github.martintt.vnpatchradar.patching.Installation
 import io.github.martintt.vnpatchradar.patching.LocalPatching
+import io.github.martintt.vnpatchradar.patching.ReleaseUpdater
 import io.github.martintt.vnpatchradar.ui.APP_NAME
 import io.github.martintt.vnpatchradar.ui.App
 import io.github.martintt.vnpatchradar.ui.AppModel
