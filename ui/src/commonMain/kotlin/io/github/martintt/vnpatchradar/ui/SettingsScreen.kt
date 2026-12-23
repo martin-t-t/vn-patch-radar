@@ -33,6 +33,8 @@ internal fun SettingsScreen(
     openLink: (String) -> Unit,
     gameNative: GameNativeSetup?,
     secondScreen: SecondScreenState,
+    updates: UpdateModel?,
+    updateCheck: UpdateCheck?,
 ) = Column(
     verticalArrangement = Arrangement.spacedBy(12.dp),
     modifier =
@@ -78,6 +80,21 @@ internal fun SettingsScreen(
         Heading("Where games come from", Modifier.padding(top = 14.dp))
         Text("The folder that you chose in GameNative under Frontend Sync.", style = Type.body, color = Palette.muted)
         ActionButton("Choose another folder", it.chooseFolder)
+    }
+
+    updates?.let {
+        Heading("Version ${it.version}", Modifier.padding(top = 14.dp))
+        Text(
+            when (updateCheck) {
+                UpdateCheck.CHECKING -> "Looking for a newer version."
+                UpdateCheck.NEWEST -> "This is the newest version."
+                UpdateCheck.FAILED -> "GitHub did not answer. Try again later."
+                null -> "The app asks GitHub for a newer version when it starts."
+            },
+            style = Type.body,
+            color = Palette.muted,
+        )
+        ActionButton("Check for updates", { it.check(asked = true) })
     }
 
     Heading("About", Modifier.padding(top = 14.dp))

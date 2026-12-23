@@ -1,6 +1,6 @@
 package io.github.martintt.vnpatchradar.desktop
 
-import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.toComposeImageBitmap
@@ -35,7 +35,8 @@ import io.ktor.client.engine.java.Java
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import okio.Path.Companion.toOkioPath
 import org.jetbrains.skia.Image
 import java.awt.Dimension
@@ -49,25 +50,35 @@ internal val STEAM_DECK_SIZE = DpSize(1280.dp, 800.dp)
 
 private val MINIMUM_SIZE = Dimension(1024, 640)
 
-fun main() {
+/** Installs the file after it as an update, the way the app itself does. Used to test the packages. */
+private const val INSTALL_UPDATE = "--install-update"
+
+fun main(arguments: Array<String>) {
     val folder = dataFolder().createDirectories()
-    val model = createModel(folder)
+    val installation = installation(folder)
+    if (arguments.firstOrNull() == INSTALL_UPDATE) {
+        installUpdate(Path.of(arguments[1]), checkNotNull(installation) { "Only the packaged app can update itself" })
+        return
+    }
+
+    val shouldClose = MutableStateFlow(false)
+    val model = createModel(folder, installation) { shouldClose.value = true }
     setUpCovers(folder)
     model.patching?.start()
     model.scan()
+    model.updates?.check()
     // Steam sets this on the Deck, where it maps the controller to keys.
     val isSteamDeck = System.getenv("SteamDeck") == "1"
 
     val icon = readIcon()
     application {
-        val closing = rememberCoroutineScope()
+        LaunchedEffect(Unit) {
+            shouldClose.first { it }
+            model.patching?.finish()
+            exitApplication()
+        }
         Window(
-            onCloseRequest = {
-                closing.launch {
-                    model.patching?.finish()
-                    exitApplication()
-                }
-            },
+            onCloseRequest = { shouldClose.value = true },
             state = rememberWindowState(size = STEAM_DECK_SIZE),
             title = APP_NAME,
             icon = icon,
@@ -83,7 +94,11 @@ private fun readIcon(): Painter {
     return BitmapPainter(Image.makeFromEncoded(bytes).toComposeImageBitmap())
 }
 
-private fun createModel(folder: Path): AppModel {
+private fun createModel(
+    folder: Path,
+    installation: Installation?,
+    close: () -> Unit,
+): AppModel {
     val driver = JdbcSqliteDriver("jdbc:sqlite:${folder.resolve("data.db")}", Properties(), PatchRadarDatabase.Schema)
     val database = PatchRadarDatabase(driver)
     val vndb = VndbClient(Java.create())
@@ -104,6 +119,10 @@ private fun createModel(folder: Path): AppModel {
                 ::storagePlaces,
                 if (IS_WINDOWS) WindowsPrograms else ProtonPrograms(),
             ),
+        updater =
+            System.getProperty("jpackage.app-version")?.let { version ->
+                installation?.let { ReleaseUpdater(version, it, DownloadClient(Java.create()), close) }
+            },
     )
 }
 

@@ -30,6 +30,7 @@ dependencies {
     implementation(libs.sqldelight.sqlite.driver)
     runtimeOnly(libs.slf4j.nop)
     testImplementation(libs.kotlin.test.junit)
+    testImplementation(libs.ktor.client.mock)
 }
 
 val isWindows = System.getProperty("os.name").startsWith("Windows")

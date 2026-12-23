@@ -152,6 +152,10 @@ fun App(
                 }.focusRequester(root)
                 .focusable(),
         ) {
+            val update = state.update
+            val updates = model.updates
+            // Nothing should distract while a game is being patched.
+            if (update != null && updates != null && state.patching == null) UpdateBar(update, updates, links::open)
             BoxWithConstraints(Modifier.weight(1f)) {
                 val wide = maxWidth >= WIDE && !hasSecondScreen
                 val selected =
@@ -254,7 +258,15 @@ fun App(
                         }
 
                         Section.SETTINGS -> {
-                            SettingsScreen(state.settings, model::changeSettings, links::open, gameNative, secondScreen)
+                            SettingsScreen(
+                                state.settings,
+                                model::changeSettings,
+                                links::open,
+                                gameNative,
+                                secondScreen,
+                                model.updates,
+                                state.updateCheck,
+                            )
                         }
                     }
                 }

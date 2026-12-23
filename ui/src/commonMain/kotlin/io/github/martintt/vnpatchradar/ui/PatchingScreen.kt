@@ -146,7 +146,7 @@ internal fun PatchingScreen(
 
 /** @param value from 0 to 1, or null when it is not known. */
 @Composable
-private fun Progress(value: Float?) =
+internal fun Progress(value: Float?) =
     if (value == null) {
         LinearProgressIndicator(Modifier.fillMaxWidth(), color = Palette.accent, trackColor = Palette.raised)
     } else {

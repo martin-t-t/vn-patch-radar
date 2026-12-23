@@ -858,6 +858,80 @@ class AppTest {
         }
     }
 
+    @Test
+    fun controllerAloneUpdatesTheApp() =
+        listOf(WIDE, SMALL).forEach { size ->
+            val updater = FakeUpdater()
+            val downloaded = CompletableDeferred<Unit>()
+            updater.whileDownloading = { downloaded.await() }
+            world.updater = updater
+            app(size, keysAreController = true) {
+                onNodeWithText("Version 0.3.0 is out.").assertIsDisplayed()
+                pressUntilFocused(Key.DirectionUp, "Update", "Later")
+                pressUntilFocused(Key.DirectionLeft, "Update")
+                press(Key.Enter)
+                onNodeWithText("The app restarts by itself.", substring = true).assertIsDisplayed()
+                assertEquals(0, updater.restarts)
+                downloaded.complete(Unit)
+                waitForIdle()
+                assertEquals(1, updater.restarts)
+            }
+        }
+
+    @Test
+    fun anUpdateWaitsForThePatch() {
+        val updater = FakeUpdater()
+        val downloaded = CompletableDeferred<Unit>()
+        updater.whileDownloading = { downloaded.await() }
+        world.updater = updater
+        patchingApp(WIDE) {
+            onNodeWithText("Update").performClick()
+            tile("Beta").performClick()
+            fromAFile()
+            onNodeWithText("0.3.0", substring = true).assertDoesNotExist()
+            downloaded.complete(Unit)
+            waitForIdle()
+            assertEquals(0, updater.restarts)
+            onNodeWithText("Back").performClick()
+            onNodeWithText("Version 0.3.0 is ready.").assertIsDisplayed()
+            onNodeWithText("Restart").performClick()
+            assertEquals(1, updater.restarts)
+        }
+    }
+
+    @Test
+    fun saysWhenAnUpdateFailsAndCanBePutOff() {
+        val updater = FakeUpdater()
+        updater.whileDownloading = { error("no connection") }
+        world.updater = updater
+        app(SMALL) {
+            onNodeWithText("Update").performClick()
+            onNodeWithText("The update did not work.", substring = true).assertIsDisplayed()
+            onNodeWithText("Open the site").performClick()
+            assertEquals(updater.page, world.opened.last())
+            onNodeWithText("Later").performClick()
+            onNodeWithText("Try again").assertDoesNotExist()
+            assertEquals(0, updater.restarts)
+        }
+    }
+
+    @Test
+    fun looksForUpdatesInTheSettings() {
+        val updater = FakeUpdater()
+        updater.newer = null
+        world.updater = updater
+        app(WIDE) {
+            onNodeWithText("is out", substring = true).assertDoesNotExist()
+            onNodeWithText("Settings").performClick()
+            onNodeWithText("Version 0.2.0").performScrollTo().assertIsDisplayed()
+            onNodeWithText("Check for updates").performScrollTo().performClick()
+            onNodeWithText("This is the newest version.").assertIsDisplayed()
+            updater.newer = "0.3.0"
+            onNodeWithText("Check for updates").performClick()
+            onNodeWithText("Version 0.3.0 is out.").assertIsDisplayed()
+        }
+    }
+
     private fun ComposeUiTest.fromAFile() {
         onAllNodesWithText("More")[0].performClick()
         onNodeWithText("Install from a file").performScrollTo().performClick()
@@ -896,6 +970,7 @@ class AppTest {
         val model = world.model(CoroutineScope(Dispatchers.Unconfined))
         model.patching?.start()
         model.scan()
+        model.updates?.check()
         val uriHandler =
             object : UriHandler {
                 override fun openUri(uri: String) = openUri(uri)

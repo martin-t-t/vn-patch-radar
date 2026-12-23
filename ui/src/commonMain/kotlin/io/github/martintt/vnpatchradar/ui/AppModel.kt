@@ -73,6 +73,8 @@ data class Matching(
  * @property installed the patches that this app installed, for all games.
  * @property installedUnknown true when that list could not be read.
  * @property notRecovered titles of patches whose interrupted install or undo could not be cleaned up.
+ * @property update a newer version of this app.
+ * @property updateCheck set after the user asked for a newer version.
  * @property lookupProblem why VNDB could not be asked about everything.
  * @property selectedId the [LibraryGame] whose patches are shown.
  * @property detailsOpen whether the user went from the library to the patches of the selected game.
@@ -95,6 +97,8 @@ data class AppState(
     val installed: List<InstalledPatchInfo> = emptyList(),
     val installedUnknown: Boolean = false,
     val notRecovered: List<String> = emptyList(),
+    val update: AvailableUpdate? = null,
+    val updateCheck: UpdateCheck? = null,
 ) {
     /** While this is so, the device should stay awake. */
     val isChangingFiles get() = patching?.step?.let { it.isBusy || it is PatchingStep.Downloading } == true
@@ -104,6 +108,7 @@ data class AppState(
  * Holds what the screens show, and does what they ask for.
  *
  * @param patchingService null on devices where patches cannot be installed.
+ * @param updater null where the app cannot update itself.
  */
 class AppModel(
     private val detector: GameDetector,
@@ -114,12 +119,16 @@ class AppModel(
     private val settingsStore: SettingsStore,
     private val scope: CoroutineScope,
     patchingService: PatchingService? = null,
+    updater: AppUpdater? = null,
 ) {
     private val mutableState = MutableStateFlow(AppState(settingsStore.load()))
     val state: StateFlow<AppState> = mutableState.asStateFlow()
 
     /** Null on devices where patches cannot be installed. */
     val patching = patchingService?.let { PatchingModel(it, mutableState, scope) }
+
+    /** Null where the app cannot update itself. */
+    val updates = updater?.let { UpdateModel(it, mutableState, scope) }
 
     private var scan: Job? = null
     private var search: Job? = null

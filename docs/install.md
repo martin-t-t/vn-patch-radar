@@ -20,7 +20,8 @@ Download the file for your device from the [releases](https://github.com/martin-
 The app uses the D-pad, A and B. If they do nothing, open the controller settings of the app in Steam and choose a
 template that sends keyboard keys: arrows for the D-pad, Enter for A and Escape for B.
 
-**Update:** replace the file with the new one. Give it the same name, so that Steam still finds it.
+**Update:** choose **Update** when the app says that there is a new version. It replaces the file, keeps its name and starts
+again. Your settings and matches are kept.
 
 **Remove:** delete the file, and the folder `~/.local/share/vn-patch-radar` with your settings and matches.
 
@@ -41,7 +42,7 @@ The lower screen shows the patches of the game that is selected on the upper one
 D-pad, or touch a game. The controller always works on the upper screen: press A to open the patches there too. To keep
 the lower screen for something else, turn off **Use both screens** in the settings.
 
-**Update:** install the new APK over the old one. Your settings and matches are kept.
+**Update:** the app cannot update itself here yet. Install the new APK over the old one. Your settings and matches are kept.
 
 If Android refuses because of a conflict with an existing package, you have a test build (`-debug.apk`). Uninstall that
 one first. This removes its settings and matches.
@@ -53,7 +54,8 @@ one first. This removes its settings and matches.
    then **Run anyway**. To check the file first, see below.
 3. The app is in the Start menu. It is installed for your account only, without administrator rights.
 
-**Update:** open the new MSI file. Your settings and matches are kept.
+**Update:** choose **Update** when the app says that there is a new version. It closes, installs it in the same folder and
+starts again. Your settings and matches are kept.
 
 **Remove:** uninstall it in the Windows settings. Your settings and matches stay in `%LOCALAPPDATA%\vn-patch-radar`, which
 you can then delete.

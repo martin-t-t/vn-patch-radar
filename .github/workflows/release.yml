@@ -54,7 +54,7 @@ jobs:
       - run: >
           pacman -Syu --noconfirm --needed
           libx11 libxext libxi libxrender libxtst mesa fontconfig ttf-dejavu
-          xorg-server-xvfb xorg-xwininfo imagemagick
+          xorg-server-xvfb xorg-xwininfo imagemagick diffutils
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
         with:
@@ -118,8 +118,12 @@ jobs:
           ANDROID_KEYSTORE_FILE: ${{ runner.temp }}/release.jks
         run: |
           if [ -z "$KEYSTORE" ] || [ -z "$ANDROID_KEYSTORE_PASSWORD" ] || [ -z "$ANDROID_KEY_ALIAS" ]; then
-            echo "::error::The signing secrets are missing. See docs/releasing.md."
-            exit 1
+            if [ -n "$KEYSTORE$ANDROID_KEYSTORE_PASSWORD$ANDROID_KEY_ALIAS" ]; then
+              echo "::error::Some of the signing secrets are missing. See docs/releasing.md."
+              exit 1
+            fi
+            echo "::warning::This release has no APK, as there is no signing key. See docs/releasing.md."
+            exit 0
           fi
           trap 'rm -f "$ANDROID_KEYSTORE_FILE"' EXIT
           printf %s "$KEYSTORE" | base64 --decode > "$ANDROID_KEYSTORE_FILE"
@@ -133,7 +137,7 @@ jobs:
         with:
           name: package-android
           path: build/packages/*.apk
-          if-no-files-found: error
+          if-no-files-found: ignore
 
   release:
     name: Draft release

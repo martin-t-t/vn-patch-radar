@@ -53,6 +53,24 @@ class DownloadClientTest {
     }
 
     @Test
+    fun findsTheLatestReleaseWithAllItsFiles() =
+        runTest {
+            val client =
+                client {
+                    respond(
+                        """{"tag_name":"v1.2.3","assets":[
+                        {"name":"a.msi","browser_download_url":"https://x/a","size":5,"digest":"sha256:AB"}]}""",
+                        headers = json,
+                    )
+                }
+            assertEquals(
+                ProjectRelease("v1.2.3", listOf(DownloadableFile("a.msi", "https://x/a", 5, "ab"))),
+                client.findLatestRelease("me", "patch"),
+            )
+            assertNull(client { respond("", HttpStatusCode.NotFound) }.findLatestRelease("me", "patch"))
+        }
+
+    @Test
     fun findsTheFilesOfARelease() =
         runTest {
             val client =

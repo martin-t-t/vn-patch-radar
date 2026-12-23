@@ -94,6 +94,7 @@ internal class FakeWorld {
     var saved: Settings? = null
     val opened = mutableListOf<String>()
     var patching: FakePatching? = null
+    var updater: FakeUpdater? = null
 
     private fun identifyByName(game: InstalledGame): Identification {
         val novel = VisualNovel("v${game.storeId ?: 80}", game.title)
@@ -158,7 +159,27 @@ internal class FakeWorld {
                 },
             scope = scope,
             patchingService = patching,
+            updater = updater,
         )
+}
+
+internal class FakeUpdater : AppUpdater {
+    override val version = "0.2.0"
+    override val page = "https://example.org/releases"
+    var newer: String? = "0.3.0"
+    var whileDownloading: suspend () -> Unit = {}
+    var restarts = 0
+
+    override suspend fun findNewer() = newer
+
+    override suspend fun download(onProgress: (Float) -> Unit) {
+        onProgress(0.5f)
+        whileDownloading()
+    }
+
+    override fun restart() {
+        restarts++
+    }
 }
 
 /** Has one patch file in the downloads, and one that does not work. */

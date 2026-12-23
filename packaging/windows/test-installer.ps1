@@ -57,6 +57,31 @@ if (@(Get-Entry).Count -ne 0) { throw 'The entry is still there after uninstalli
 if (-not (Test-Path $data) -or -not (Test-Path (Join-Path (Split-Path $data) 'marker.txt'))) { throw 'Uninstalling removed the data' }
 "Installed $oldVersion, updated to $($entries[0].DisplayVersion), uninstalled. The data was kept."
 
+# The app updates itself, here in a folder that the user chose.
+$chosen = Join-Path $env:RUNNER_TEMP 'My apps\VN Patch Radar'
+$log = Join-Path $env:RUNNER_TEMP 'msi.log'
+$result = Start-Process msiexec -ArgumentList '/i', "`"$Old`"", "INSTALLDIR=`"$chosen`"", '/qn', '/l*v', "`"$log`"" -Wait -PassThru
+if ($result.ExitCode -ne 0) { Get-Content $log -Tail 60; throw "Installing in a chosen folder failed: $($result.ExitCode)" }
+$chosenExe = Join-Path $chosen 'VN Patch Radar.exe'
+if (-not (Test-Path $chosenExe)) { throw 'Not installed in the chosen folder' }
+Start-Process $chosenExe -ArgumentList '--install-update', "`"$New`""
+$deadline = (Get-Date).AddMinutes(3)
+do {
+    Start-Sleep 2
+    $entries = @(Get-Entry)
+    $updated = $entries.Count -eq 1 -and $entries[0].DisplayVersion -ne $oldVersion
+    $running = @(Get-Process 'VN Patch Radar' -ErrorAction SilentlyContinue | Where-Object MainWindowTitle -eq 'VN Patch Radar')
+} until (($updated -and $running.Count -gt 0) -or (Get-Date) -gt $deadline)
+$entries | Format-List | Out-String | Write-Host
+Get-Process 'VN Patch Radar', powershell, msiexec -ErrorAction SilentlyContinue | Format-Table Id, Name, Path | Out-String | Write-Host
+if (-not $updated) { throw 'The app did not update itself' }
+if ($running.Count -eq 0) { throw 'The app did not start again after the update' }
+if ($running[0].Path -ne $chosenExe) { throw "The update went to another folder: $($running[0].Path)" }
+Get-Process 'VN Patch Radar' | Stop-Process -Force
+Start-Sleep 2
+Invoke-Installer '/x' $New
+"Updated itself to $($entries[0].DisplayVersion) in $chosen and started again."
+
 # The account of a CI machine is an administrator, so install once more as a user who is not.
 # Windows Server, which CI uses, lets only administrators install MSI files. Use the default of Windows 10 and 11.
 $policy = 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\Installer'

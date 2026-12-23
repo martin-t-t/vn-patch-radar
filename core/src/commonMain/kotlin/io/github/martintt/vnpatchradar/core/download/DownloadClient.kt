@@ -37,6 +37,12 @@ data class DownloadableFile(
     val sha256: String? = null,
 )
 
+/** @property files everything that can be downloaded from it. */
+data class ProjectRelease(
+    val tag: String,
+    val files: List<DownloadableFile>,
+)
+
 sealed class DownloadException(
     message: String,
     cause: Throwable? = null,
@@ -82,16 +88,29 @@ class DownloadClient(
     suspend fun findFiles(source: DownloadSource): List<DownloadableFile> =
         when (source) {
             is DownloadSource.DirectFile -> listOf(DownloadableFile(source.name, source.url))
-            is DownloadSource.GitHubProject -> findFiles(source)
+            is DownloadSource.GitHubProject -> findRelease(source)?.let(::filesOf).orEmpty()
         }
 
-    private suspend fun findFiles(source: DownloadSource.GitHubProject): List<DownloadableFile> {
+    /**
+     * Returns the newest published release of a project on GitHub, or null when there is none.
+     *
+     * @throws DownloadException
+     */
+    suspend fun findLatestRelease(
+        owner: String,
+        project: String,
+    ): ProjectRelease? =
+        findRelease(DownloadSource.GitHubProject(owner, project))?.let { release ->
+            ProjectRelease(release.tag, release.assets.map(::fileOf))
+        }
+
+    private suspend fun findRelease(source: DownloadSource.GitHubProject): ReleaseDto? {
         val project = "${source.owner}/${source.project}"
         val release = source.tag?.let { "tags/$it" } ?: "latest"
         val response = connecting { http.get("https://api.github.com/repos/$project/releases/$release") }
         return when {
             response.status == HttpStatusCode.NotFound -> {
-                emptyList()
+                null
             }
 
             response.status in listOf(HttpStatusCode.Forbidden, HttpStatusCode.TooManyRequests) -> {
@@ -103,13 +122,11 @@ class DownloadClient(
             }
 
             else -> {
-                val found =
-                    try {
-                        connecting { response.body<ReleaseDto>() }
-                    } catch (e: ContentConvertException) {
-                        throw DownloadException.Refused("GitHub sent an answer that cannot be read: ${e.message}")
-                    }
-                filesOf(found)
+                try {
+                    connecting { response.body<ReleaseDto>() }
+                } catch (e: ContentConvertException) {
+                    throw DownloadException.Refused("GitHub sent an answer that cannot be read: ${e.message}")
+                }
             }
         }
     }
@@ -118,14 +135,16 @@ class DownloadClient(
         release.assets
             .filter { asset -> extensions.any { asset.name.endsWith(it, ignoreCase = true) } }
             .filterNot { OTHER_SYSTEMS.containsMatchIn(it.name) }
-            .map { asset ->
-                val hash =
-                    asset.digest
-                        ?.takeIf { it.startsWith(SHA256) }
-                        ?.removePrefix(SHA256)
-                        ?.lowercase()
-                DownloadableFile(asset.name, asset.url, asset.size, hash)
-            }
+            .map(::fileOf)
+
+    private fun fileOf(asset: AssetDto): DownloadableFile {
+        val hash =
+            asset.digest
+                ?.takeIf { it.startsWith(SHA256) }
+                ?.removePrefix(SHA256)
+                ?.lowercase()
+        return DownloadableFile(asset.name, asset.url, asset.size, hash)
+    }
 
     /**
      * @param onStart gets the size, when the site tells it.
@@ -209,6 +228,7 @@ class DownloadClient(
 
 @Serializable
 private data class ReleaseDto(
+    @SerialName("tag_name") val tag: String = "",
     val assets: List<AssetDto> = emptyList(),
 )
 

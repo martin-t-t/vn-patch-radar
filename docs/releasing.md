@@ -3,7 +3,12 @@
 A tag such as `v0.1.0` starts the workflow [`release.yml`](../.github/workflows/release.yml). It builds and tests the
 packages, then creates a **draft** release that only maintainers see. Nothing is public until you publish the draft.
 
+The app on Windows and Linux looks for the newest published release when it starts. So publishing the draft offers the
+update to everyone. Drafts and pre-releases are not offered.
+
 ## Once: the Android signing key
+
+Without this key, a release has no APK and the rest works.
 
 Android only updates an app when the new version is signed with the same key. **If you lose the key or its password,
 nobody can update the app anymore.** Keep a copy of both somewhere safe, outside this repository.
@@ -26,7 +31,7 @@ gh secret set ANDROID_KEYSTORE_PASSWORD --repo martin-t-t/vn-patch-radar
 
 ## Before the first public release
 
-- [ ] Choose a licence and add it as `LICENSE`.
+- [ ] Optional: choose a licence and add it as `LICENSE`. Without one, others may not reuse the code.
 - [ ] Read the [VNDB data licence](https://vndb.org/d17#4) and check that the app meets its terms.
 
 ## Each release
