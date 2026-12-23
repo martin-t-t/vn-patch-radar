@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Updates the app on an emulator like it does itself: first without any question of Android, then with them.
+# Updates the app on an emulator like it does itself: first Android asks to allow that, then nothing.
 # Usage: test-update.sh <old.apk> <new.apk> <newest.apk>, all signed with the same key.
 set -euo pipefail
 
@@ -64,19 +64,19 @@ adb install "$1" > /dev/null
 old=$(version)
 adb shell "run-as $app sh -c 'mkdir -p files && echo kept > files/test.txt'"
 
-# Android asks when it started, or updated the app like this, less than 30 seconds ago.
-while [ "$(adb shell cat /proc/uptime | cut -d. -f1)" -lt 45 ]; do sleep 2; done
-
 new=$(basename "$2" .apk)
 update_to "$2"
-wait_for_version "$new"
-echo "Updated from $old to $new without a question"
+wait_for_version "$new" answer
+[ -n "$allowed" ]
+echo "Updated from $old to $new after a question"
+
+# Android asks again when it updated the app without a question less than 30 seconds ago.
+sleep 40
 
 newest=$(basename "$3" .apk)
 update_to "$3"
-wait_for_version "$newest" answer
-[ -n "$allowed" ]
-echo "Updated to $newest after a question"
+wait_for_version "$newest"
+echo "Updated to $newest without a question"
 
 [ "$(adb shell "run-as $app cat files/test.txt" | tr -d '\r')" = kept ]
 adb shell am start -W -n "$app/.android.MainActivity" | grep -q 'Status: ok'

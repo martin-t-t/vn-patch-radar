@@ -44,8 +44,8 @@ The lower screen shows the patches of the game that is selected on the upper one
 D-pad, or touch a game. The controller always works on the upper screen: press A to open the patches there too. To keep
 the lower screen for something else, turn off **Use both screens** in the settings.
 
-**Update:** choose **Update** when the app says that there is a new version. Android may ask you to allow this
-app to install updates, and to confirm the update. The app closes, and you open it again. Your settings and
+**Update:** choose **Update** when the app says that there is a new version. The first time, Android asks you
+to allow this app to install updates. It may also ask you to confirm an update. The app closes, and you open it again. Your settings and
 matches are kept.
 
 If Android refuses because of a conflict with an existing package, you have a test build. It never offers updates.
