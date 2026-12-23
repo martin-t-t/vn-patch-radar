@@ -45,7 +45,7 @@ class WindowsProgramsTest {
 
         runBlocking { WindowsPrograms.run(program.toPath(), game) }
         assertEquals("done", folder.resolve("result.txt").readText())
-        assertEquals("${temporary.root}", WindowsPrograms.folderFor(game))
+        assertEquals("${temporary.root}", WindowsPrograms.folderFor(game, "Setup.exe"))
     }
 
     @Test

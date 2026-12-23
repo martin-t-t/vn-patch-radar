@@ -30,6 +30,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.IOException
 import java.nio.file.Path
 import java.nio.file.Paths
 import java.time.Instant
@@ -145,7 +146,41 @@ class LocalPatching(
         game: InstalledGame,
     ) = translating {
         val runner = programs ?: throw PatchingException(PatchingProblem.PROGRAM)
-        ProgramInfo(runner.folderFor(game), installer.sizeOf(folderOf(game)))
+        val inArchive = programIn(file, game, runner)
+        ProgramInfo(
+            runner.folderFor(game, inArchive ?: file),
+            installer.sizeOf(folderOf(game)),
+            inArchive?.substringAfterLast('/'),
+        )
+    }
+
+    /** Null when the [file] is a program itself. */
+    private suspend fun programIn(
+        file: String,
+        game: InstalledGame,
+        runner: ProgramRunner,
+    ): String? =
+        try {
+            installer.suggest(Paths.get(file), folderOf(game))
+            // Its files are to be copied.
+            throw PatchingException(PatchingProblem.OUTDATED)
+        } catch (e: PatchException.NeedsProgram) {
+            runner.choose(e.programs) ?: throw PatchingException(PatchingProblem.NEEDS_TOOL, cause = e)
+        } catch (e: PatchException.UnsupportedFile) {
+            if (e.format == ArchiveFormat.EXE) null else throw e
+        }
+
+    /** Windows warns about programs from the internet, also when they come out of an archive. */
+    private fun keepOrigin(
+        archive: String,
+        program: Path,
+    ) {
+        try {
+            val origin = File("$archive:Zone.Identifier").readBytes()
+            File("$program:Zone.Identifier").writeBytes(origin)
+        } catch (_: IOException) {
+            // Only files that were downloaded with a browser on Windows have it.
+        }
     }
 
     private fun folderOf(game: InstalledGame) =
@@ -162,22 +197,27 @@ class LocalPatching(
         translating {
             val runner = programs ?: throw PatchingException(PatchingProblem.PROGRAM)
             // Before the long backup.
-            runner.folderFor(game)
+            val inArchive = programIn(file, game, runner)
+            runner.folderFor(game, inArchive ?: file)
             val changes =
                 installer.installWith(
                     folderOf(game),
                     game.key,
                     patchId,
                     title,
+                    archive = Paths.get(file).takeIf { inArchive != null },
                     onProgress = { done, total ->
                         onStep(ProgramStep.BackingUp(if (total == 0L) 1f else done.toFloat() / total))
                     },
-                ) {
+                ) { unpacked ->
+                    val program =
+                        if (unpacked != null && inArchive != null) unpacked.resolve(inArchive) else Paths.get(file)
+                    if (unpacked != null) keepOrigin(file, program)
                     onStep(ProgramStep.Running)
                     coroutineScope {
                         val running =
                             launch {
-                                runner.run(Paths.get(file), game)
+                                runner.run(program, game)
                                 onStep(ProgramStep.Ended)
                             }
                         // The user may be first, because not every version of Proton notices the end.
@@ -241,6 +281,11 @@ class LocalPatching(
                         ArchiveFormat.EXE -> PatchingProblem.PROGRAM
                         else -> PatchingProblem.UNKNOWN_FILE
                     } to null
+                }
+
+                is PatchException.NeedsProgram -> {
+                    val problem = if (e.programs.isEmpty()) PatchingProblem.NEEDS_TOOL else PatchingProblem.PROGRAM
+                    problem to null
                 }
 
                 is PatchException.PasswordProtected -> {

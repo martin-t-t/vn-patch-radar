@@ -54,7 +54,7 @@ class ProtonProgramsTest {
                 listOf("$proton/proton", "waitforexitandrun", "$setup"),
             programs.commandFor(setup, game),
         )
-        assertEquals("Z:$folder".replace('/', '\\'), programs.folderFor(game))
+        assertEquals("Z:$folder".replace('/', '\\'), programs.folderFor(game, "Setup.exe"))
     }
 
     @Test
@@ -62,10 +62,23 @@ class ProtonProgramsTest {
         onlyOnLinux()
         assertEquals(PatchingProblem.NO_PROTON, problemOf(game))
         proton()
-        programs.folderFor(game)
+        programs.folderFor(game, "Setup.exe")
         assertEquals(PatchingProblem.NO_PROTON, problemOf(game.copy(storeId = "11")))
         assertEquals(PatchingProblem.NOT_FROM_STEAM, problemOf(InstalledGame(Store.OTHER, null, "Other", "$folder")))
         assertEquals(PatchingProblem.GAME_MISSING, problemOf(game.copy(folder = null)))
+    }
+
+    @Test
+    fun startsLinuxProgramsWithoutProton() {
+        onlyOnLinux()
+        assertEquals("Patcher-Linux", programs.choose(listOf("Patcher.exe", "Patcher-Linux")))
+        assertEquals("Patcher.exe", programs.choose(listOf("Patcher.exe")))
+        assertEquals("$folder", programs.folderFor(game, "Patcher-Linux"))
+        val program = root / "Patcher-Linux"
+        program.writeText("#!/bin/sh\necho french > result.txt\n")
+        program.toFile().setExecutable(true)
+        runBlocking { programs.run(program, game) }
+        assertEquals("french\n", (root / "result.txt").readText())
     }
 
     /** In CI, with the real Proton and runtime. The installer changes the folder that is named in `target.txt`. */
@@ -85,7 +98,7 @@ class ProtonProgramsTest {
         (folder / "removed.txt").writeText("old")
         val downloads = (root / "Downloads").createDirectories()
         val setup = (real / "Setup.exe").copyTo(downloads / "My Setup.exe")
-        (downloads / "target.txt").writeText(programs.folderFor(game))
+        (downloads / "target.txt").writeText(programs.folderFor(game, "Setup.exe"))
 
         val patching =
             LocalPatching(
@@ -119,7 +132,10 @@ class ProtonProgramsTest {
 
     private fun onlyOnLinux() = assumeTrue(!System.getProperty("os.name").startsWith("Windows"))
 
-    private fun problemOf(game: InstalledGame) = assertFailsWith<PatchingException> { programs.folderFor(game) }.problem
+    private fun problemOf(game: InstalledGame) =
+        assertFailsWith<PatchingException> {
+            programs.folderFor(game, "Setup.exe")
+        }.problem
 
     private fun proton(): Path {
         val proton = (steam / "steamapps/common/Proton 9.0 (Beta)").createDirectories()

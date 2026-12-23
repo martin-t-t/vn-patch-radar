@@ -32,6 +32,14 @@ private fun messageFor(result: ProgramResult?): String {
         "If not, undo it here instead of uninstalling it."
 }
 
+private fun messageFor(preview: PatchPreview) =
+    if (preview.replaced.isEmpty()) {
+        "The files of the patch are in the game, but they replaced nothing. Start the game to see if it works. If " +
+            "nothing changed, the page of the patch may name more steps."
+    } else {
+        "The patch is installed. Start the game to see if it works."
+    }
+
 /** The part of [AppModel] that installs and undoes patches. */
 class PatchingModel internal constructor(
     private val service: PatchingService,
@@ -291,7 +299,7 @@ class PatchingModel internal constructor(
                         }
                         forgetDownload(previewing.file)
                         loadInstalled()
-                        PatchingStep.Finished("The patch is installed. Start the game to see if it works.")
+                        PatchingStep.Finished(messageFor(preview))
                     } catch (_: CancellationException) {
                         previewing
                     } catch (e: PatchingException) {

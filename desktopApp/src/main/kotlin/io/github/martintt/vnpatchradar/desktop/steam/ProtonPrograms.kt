@@ -37,8 +37,20 @@ internal class ProtonPrograms(
         val proton: Path,
     )
 
+    /** One for Linux does not depend on what Proton can do. */
+    override fun choose(programs: List<String>) = programs.find { !isWindows(it) } ?: programs.firstOrNull()
+
+    private fun isWindows(program: String) = program.endsWith(".exe", ignoreCase = true)
+
     /** Proton shows the whole system as drive Z. */
-    override fun folderFor(game: InstalledGame) = "Z:" + "${placeOf(game).game}".replace('/', '\\')
+    override fun folderFor(
+        game: InstalledGame,
+        program: String,
+    ) = if (isWindows(program)) {
+        "Z:" + "${placeOf(game).game}".replace('/', '\\')
+    } else {
+        game.folder ?: throw PatchingException(PatchingProblem.GAME_MISSING)
+    }
 
     private fun placeOf(game: InstalledGame): Place {
         val folder = game.folder?.let(::toPathOrNull) ?: throw PatchingException(PatchingProblem.GAME_MISSING)
@@ -119,9 +131,9 @@ internal class ProtonPrograms(
         program: Path,
         game: InstalledGame,
     ) = withContext(Dispatchers.IO) {
-        val place = placeOf(game)
+        val place = if (isWindows("$program")) placeOf(game) else null
         val builder =
-            ProcessBuilder(commandFor(program, place))
+            ProcessBuilder(place?.let { commandFor(program, it) } ?: listOf("$program"))
                 .directory(program.parent.toFile())
                 .redirectErrorStream(true)
                 .redirectOutput(ProcessBuilder.Redirect.DISCARD)
@@ -130,14 +142,16 @@ internal class ProtonPrograms(
             keys -= setOf("LD_LIBRARY_PATH", "LD_PRELOAD", "APPDIR", "APPIMAGE", "ARGV0", "OWD")
             // Says that a game runs. Proton then stops with an error when it does not reach Steam.
             keys -= "SteamGameId"
-            this["STEAM_COMPAT_DATA_PATH"] = "${place.prefix}"
-            this["STEAM_COMPAT_CLIENT_INSTALL_PATH"] = "${place.steam}"
-            this["STEAM_COMPAT_INSTALL_PATH"] = "${place.game}"
-            this["STEAM_COMPAT_LIBRARY_PATHS"] = place.libraries.joinToString(":") { "$it/steamapps" }
-            // The runtime hides everything else.
-            this["STEAM_COMPAT_MOUNTS"] = "${program.parent}"
-            this["STEAM_COMPAT_APP_ID"] = place.appId
-            this["SteamAppId"] = place.appId
+            if (place != null) {
+                this["STEAM_COMPAT_DATA_PATH"] = "${place.prefix}"
+                this["STEAM_COMPAT_CLIENT_INSTALL_PATH"] = "${place.steam}"
+                this["STEAM_COMPAT_INSTALL_PATH"] = "${place.game}"
+                this["STEAM_COMPAT_LIBRARY_PATHS"] = place.libraries.joinToString(":") { "$it/steamapps" }
+                // The runtime hides everything else.
+                this["STEAM_COMPAT_MOUNTS"] = "${program.parent}"
+                this["STEAM_COMPAT_APP_ID"] = place.appId
+                this["SteamAppId"] = place.appId
+            }
         }
         val process =
             try {

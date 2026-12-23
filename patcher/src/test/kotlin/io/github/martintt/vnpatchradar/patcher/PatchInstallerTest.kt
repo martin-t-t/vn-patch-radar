@@ -14,6 +14,7 @@ import java.nio.file.StandardOpenOption
 import kotlin.io.path.deleteExisting
 import kotlin.io.path.exists
 import kotlin.io.path.readBytes
+import kotlin.io.path.readText
 import kotlin.io.path.writeBytes
 import kotlin.io.path.writeText
 import kotlin.test.AfterTest
@@ -429,7 +430,7 @@ class PatchInstallerTest {
     private suspend fun runProgram(
         installer: PatchInstaller,
         run: suspend () -> Unit = ::actAsProgram,
-    ) = installer.installWith(game, "STEAM/id/1", "r1", "French", run = run)
+    ) = installer.installWith(game, "STEAM/id/1", "r1", "French") { run() }
 
     @Test
     fun undoesWhatAProgramChanged() =
@@ -437,7 +438,14 @@ class PatchInstallerTest {
             assertEquals(21, installer.sizeOf(game))
             val progress = mutableListOf<Pair<Long, Long>>()
             val changes =
-                installer.installWith(game, "STEAM/id/1", "r1", "French", { done, all -> progress += done to all }) {
+                installer.installWith(
+                    game,
+                    "STEAM/id/1",
+                    "r1",
+                    "French",
+                    null,
+                    { done, all -> progress += done to all },
+                ) {
                     // Everything is backed up by now.
                     assertEquals(21L to 21L, progress.last())
                     actAsProgram()
@@ -452,6 +460,30 @@ class PatchInstallerTest {
             assertEquals(original, game.content())
             assertEquals(setOf("lock"), storage.content().keys)
         }
+
+    @Test
+    fun unpacksAnArchiveForItsProgram() {
+        val patch = zip(temp.resolve("program.zip"), "Patcher.exe" to "MZ", "patch/a.xdelta" to "difference")
+
+        suspend fun run(installer: PatchInstaller) =
+            installer.installWith(game, "g", "p", "t", patch) { folder ->
+                assertEquals("MZ", checkNotNull(folder).resolve("Patcher.exe").readText())
+                assertEquals("difference", folder.resolve("patch/a.xdelta").readText())
+                actAsProgram()
+            }
+        runBlocking { run(installer) }
+        assertEquals(changedByProgram, game.content())
+        assertEquals(emptyList(), storage.content().keys.filter { "unpacked" in it })
+        assertEquals(UndoResult.Done, undo(installer.installed().single()))
+        assertEquals(original, game.content())
+
+        atEachStep({ run(it) }) { step ->
+            runBlocking { installer.recover() }
+            installer.installed().forEach { assertEquals(UndoResult.Done, undo(it), "step $step") }
+            assertEquals(original, game.content(), "step $step")
+            assertEquals(setOf("lock"), storage.content().keys, "step $step")
+        }
+    }
 
     @Test
     fun undoesAProgramThatWritesNamesInAnotherCase() =
@@ -518,7 +550,7 @@ class PatchInstallerTest {
             lateinit var running: Job
             running =
                 launch(start = CoroutineStart.LAZY) {
-                    installer.installWith(game, "g", "p", "t", { _, _ -> running.cancel() }) { error("started") }
+                    installer.installWith(game, "g", "p", "t", null, { _, _ -> running.cancel() }) { error("started") }
                 }
             running.join()
         }

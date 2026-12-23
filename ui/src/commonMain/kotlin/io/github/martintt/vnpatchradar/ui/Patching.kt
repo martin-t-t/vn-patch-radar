@@ -61,7 +61,7 @@ interface PatchingService {
         onProgress: (Float) -> Unit,
     )
 
-    /** To be asked when [suggest] says that the file is a program. */
+    /** To be asked when [suggest] says that the file is a program, or has one that installs the patch. */
     suspend fun inspectProgram(
         file: String,
         game: InstalledGame,
@@ -93,10 +93,12 @@ interface PatchingService {
 /**
  * @property gameFolder the folder of the game as the program sees it.
  * @property backupSize how many bytes are copied before the program starts.
+ * @property inArchive the name of the program, when the file is an archive with it.
  */
 data class ProgramInfo(
     val gameFolder: String,
     val backupSize: Long,
+    val inArchive: String? = null,
 )
 
 sealed interface ProgramStep {
@@ -198,6 +200,9 @@ class PatchingException(
 enum class PatchingProblem {
     RAR,
     PROGRAM,
+
+    /** It changes files of the game, but nothing that could do that was found. */
+    NEEDS_TOOL,
     UNKNOWN_FILE,
     PASSWORD,
     COMPRESSION,
@@ -236,7 +241,12 @@ internal fun messageFor(problem: PatchingException): String {
         }
 
         PatchingProblem.PROGRAM -> {
-            "This is a program. Installers can only be started on a PC or Steam Deck."
+            "This patch is installed by a program. That only works on a PC or Steam Deck."
+        }
+
+        PatchingProblem.NEEDS_TOOL -> {
+            "This patch needs a program to change the game, and this app found none for this device in it. The page " +
+                "of the patch may say what to use. Nothing was installed."
         }
 
         PatchingProblem.UNKNOWN_FILE -> {

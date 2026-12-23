@@ -90,7 +90,11 @@ class PatchInstaller internal constructor(
             PatchArchive.open(archive).use { planInstall(archive, it.files, game, layout) }
         }
 
-    /** Finds out where the archive probably belongs in the game. */
+    /**
+     * Finds out where the archive probably belongs in the game.
+     *
+     * @throws PatchException.NeedsProgram when its files are not to be copied.
+     */
     suspend fun suggest(
         archive: Path,
         game: Path,
@@ -113,6 +117,9 @@ class PatchInstaller internal constructor(
                 }
             }
             val (layout, isCertain) = suggestLayout(patch, gameFiles, gameFolders)
+            val gameNames = gameFiles.filter { it.size == 1 }.map { it.single().lowercase() }.toSet()
+            programsNeeded(patch.map { it.joinToString("/") }, gameNames, isCertain)
+                ?.let { throw PatchException.NeedsProgram(it) }
             LayoutSuggestion(
                 layout,
                 isCertain,
@@ -206,8 +213,9 @@ class PatchInstaller internal constructor(
      *
      * When this is cancelled while the installer runs, [recover] does the rest.
      *
+     * @param archive is unpacked into a folder of its own until the installer is done.
      * @param onProgress gets the number of copied bytes and the total.
-     * @param run starts the installer and returns once it is done.
+     * @param run starts the installer and returns once it is done. Gets the folder with the unpacked [archive].
      * @return what changed, or null when nothing did.
      */
     suspend fun installWith(
@@ -215,21 +223,30 @@ class PatchInstaller internal constructor(
         gameKey: String,
         patchId: String,
         title: String,
+        archive: Path? = null,
         onProgress: (Long, Long) -> Unit = { _, _ -> },
-        run: suspend () -> Unit,
+        run: suspend (Path?) -> Unit,
     ): ProgramChanges? =
         exclusively {
             if (!game.isDirectory()) throw PatchException.GameFolderMissing()
             val realGame = game.toRealPath()
             val content = contentOf(realGame)
-            val total = content.files.sumOf { Files.size(realGame.resolve(it)) }
+            val unpackedSize = archive?.let { file -> PatchArchive.open(file).use { it.files.sumOf { it.size } } } ?: 0
+            val total = content.files.sumOf { Files.size(realGame.resolve(it)) } + unpackedSize
             val missing = total - storage.toFile().usableSpace
             if (missing > 0) throw PatchException.NotEnoughSpace(missing)
             var record =
                 InstallRecord(records.nextNumber(), gameKey, "$realGame", patchId, title, InstallState.PREPARING)
+            val unpacked = archive?.let { records.backup(record, UNPACKED) }
             try {
                 records.save(record)
                 var done = 0L
+                if (archive != null && unpacked != null) {
+                    unpackAll(archive, unpacked) {
+                        done += it
+                        onProgress(done, total)
+                    }
+                }
                 val originals =
                     content.files.mapIndexed { index, path ->
                         onStep()
@@ -254,7 +271,7 @@ class PatchInstaller internal constructor(
                 throw e
             }
             try {
-                run()
+                run(unpacked)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -264,6 +281,25 @@ class PatchInstaller internal constructor(
             }
             keepChanges(record)
         }
+
+    private suspend fun unpackAll(
+        archive: Path,
+        folder: Path,
+        onBlock: (Int) -> Unit,
+    ) = PatchArchive.open(archive).use { opened ->
+        Files.createDirectories(folder)
+        val targets = planInstall(archive, opened.files, folder, Layout()).files.associate { it.source to it.target }
+        opened.read { file, input ->
+            onStep()
+            val target = folder.resolve(targets.getValue(file.name))
+            Files.createDirectories(target.parent)
+            Files.newOutputStream(target).use { output ->
+                unpackTo(output, file, input) { _, count -> onBlock(count) }
+            }
+            // Archives made on Windows do not say which files are programs.
+            target.toFile().setExecutable(true)
+        }
+    }
 
     private class GameContent(
         val files: List<String>,
@@ -296,6 +332,8 @@ class PatchInstaller internal constructor(
     private suspend fun keepChanges(record: InstallRecord): ProgramChanges? {
         val game = Paths.get(record.game)
         if (!game.isDirectory()) throw PatchException.GameFolderMissing()
+        // What is still in use stays until the patch is undone.
+        records.backup(record, UNPACKED).toFile().deleteRecursively()
         val content = contentOf(game)
         val originals = record.originals.associateBy { it.path }
         val listed = content.files.toSet()
@@ -604,6 +642,9 @@ class PatchInstaller internal constructor(
             }
         }
 }
+
+/** Next to the backups, which have numbers. */
+private const val UNPACKED = "unpacked"
 
 /** Writes the content of the [file] and returns its hash. Throws when it is not what the archive promised. */
 internal suspend fun unpackTo(

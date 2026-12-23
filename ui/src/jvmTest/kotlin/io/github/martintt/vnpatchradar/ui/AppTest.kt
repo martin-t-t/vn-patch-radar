@@ -651,6 +651,29 @@ class AppTest {
         }
 
     @Test
+    fun offersTheProgramInAnArchive() =
+        patchingApp(WIDE) { patching ->
+            patching.programInArchive = "Patcher.exe"
+            tile("Beta").performClick()
+            onAllNodesWithText("Install from a file")[0].performClick()
+            onNodeWithText("french.zip").performClick()
+            onNodeWithText("Patcher.exe is a program.", substring = true).assertIsDisplayed()
+            onNodeWithText("It is in french.zip", substring = true).assertIsDisplayed()
+            onNodeWithText("Back up and start").assertIsDisplayed()
+        }
+
+    @Test
+    fun saysWhenAPatchReplacedNothing() =
+        patchingApp(WIDE) { patching ->
+            patching.files = emptyList<String>() to listOf("patch.bin")
+            tile("Beta").performClick()
+            onAllNodesWithText("Install from a file")[0].performClick()
+            onNodeWithText("french.zip").performClick()
+            onNodeWithText("Install").performClick()
+            onNodeWithText("they replaced nothing", substring = true).assertIsDisplayed()
+        }
+
+    @Test
     fun explainsWhyAnInstallerCannotRun() =
         patchingApp(WIDE) { patching ->
             patching.programProblem = PatchingProblem.NO_PROTON

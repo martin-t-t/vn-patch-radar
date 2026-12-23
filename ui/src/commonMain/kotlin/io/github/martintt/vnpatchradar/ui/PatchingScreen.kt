@@ -454,9 +454,18 @@ private fun AskProgram(
     step.problem?.let { item(key = "problem") { Notice(messageFor(it)) } }
     item(key = "risk") {
         Notice(
-            "${step.file.name} is a program. It can change anything on this device that you can, and this app cannot " +
-                "check it. Only start it if you trust where it comes from.",
+            "${step.info.inArchive ?: step.file.name} is a program. It can change anything on this " +
+                "device that you can, and this app cannot check it. Only start it if you trust where it comes from.",
         )
+    }
+    if (step.info.inArchive != null) {
+        item(key = "archive") {
+            Text(
+                "It is in ${step.file.name}, and changes the game itself. Copying the files would do nothing.",
+                style = Type.body,
+                color = Palette.text,
+            )
+        }
     }
     item(key = "backup") {
         Text(

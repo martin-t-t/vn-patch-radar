@@ -222,7 +222,7 @@ internal class FakePatching : PatchingService {
         gameFolder: String,
     ): PlaceSuggestion {
         if (file.endsWith("rar")) throw PatchingException(PatchingProblem.RAR)
-        if (file.endsWith("exe")) throw PatchingException(PatchingProblem.PROGRAM)
+        if (file.endsWith("exe") || programInArchive != null) throw PatchingException(PatchingProblem.PROGRAM)
         return PlaceSuggestion(PatchPlace("patch"), isCertain, listOf("patch", "extras"), listOf("Data", "Save"))
     }
 
@@ -248,6 +248,7 @@ internal class FakePatching : PatchingService {
     }
 
     var programProblem: PatchingProblem? = null
+    var programInArchive: String? = null
     var whileBackingUp: suspend () -> Unit = {}
     var whileRunning: suspend () -> Unit = {}
     var programResult: ProgramResult? = ProgramResult(added = 3, replaced = 2, removed = 0)
@@ -257,7 +258,7 @@ internal class FakePatching : PatchingService {
         game: InstalledGame,
     ): ProgramInfo {
         programProblem?.let { throw PatchingException(it) }
-        return ProgramInfo("Z:\\games\\${game.title}", 1_500_000_000)
+        return ProgramInfo("Z:\\games\\${game.title}", 1_500_000_000, programInArchive)
     }
 
     override suspend fun runProgram(

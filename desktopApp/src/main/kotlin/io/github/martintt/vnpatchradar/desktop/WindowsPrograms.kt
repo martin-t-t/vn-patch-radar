@@ -23,7 +23,10 @@ private const val SEE_MASK_FLAG_NO_UI = 0x400
 
 /** Starts programs like the Explorer does, so that Windows shows its warnings and asks for administrator rights. */
 internal object WindowsPrograms : ProgramRunner {
-    override fun folderFor(game: InstalledGame) = game.folder ?: throw PatchingException(PatchingProblem.GAME_MISSING)
+    override fun folderFor(
+        game: InstalledGame,
+        program: String,
+    ) = game.folder ?: throw PatchingException(PatchingProblem.GAME_MISSING)
 
     override suspend fun run(
         program: Path,

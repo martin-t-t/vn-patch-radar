@@ -10,6 +10,11 @@ sealed class PatchException(
         val format: ArchiveFormat?,
     ) : PatchException("Not a file that can be installed: $format")
 
+    /** @property programs those in the archive that may do it, the best one first. Copying the files does nothing. */
+    class NeedsProgram(
+        val programs: List<String>,
+    ) : PatchException("The patch has to be installed by a program")
+
     class PasswordProtected : PatchException("The archive needs a password")
 
     /** The archive uses a rare compression method. */
