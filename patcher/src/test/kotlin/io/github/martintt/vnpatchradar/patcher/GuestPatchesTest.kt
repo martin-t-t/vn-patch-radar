@@ -34,7 +34,12 @@ class GuestPatchesTest {
     /** Wine shows the files of Linux as drive Z. */
     private fun windows(path: Path) = (if (WINE == null) "" else "Z:") + path.absolutePathString().replace('/', '\\')
 
-    private val patches by lazy { GuestPatches({ folder }, listOf(windows(root / "missing"), windows(game))) }
+    /** Installers need a place without spaces, which a drive always is. */
+    private val plainGame by lazy { (root / "game").createDirectories() }
+
+    private val patches by lazy {
+        GuestPatches({ folder }, listOf(root / "missing", game, plainGame).map(::windows))
+    }
 
     private fun prepare(
         file: Path,
@@ -120,6 +125,7 @@ class GuestPatchesTest {
     fun saysWhenThereIsNoGame() {
         val patch = prepare(zip(root / "p.zip", "a.xp3" to "french"))
         game.deleteExisting()
+        plainGame.deleteExisting()
         assertEquals(GuestStatus.NO_GAME, run(patch, "install.bat"))
     }
 
@@ -169,7 +175,10 @@ class GuestPatchesTest {
 
     @Test
     fun startsTheProgramOfAPatch() {
-        game.put("a.txt", "japanese")
+        game.deleteExisting()
+        plainGame.put("a.txt", "japanese")
+        plainGame.put("my data/b (1).txt", "japanese")
+        val before = plainGame.content()
         val file = root / "Setup French.exe"
         file.writeText("MZ")
         val patch = prepare(file)
@@ -182,9 +191,10 @@ class GuestPatchesTest {
         val system = windows / "system32" / "whoami.exe"
         system.copyTo(folder / patch.folder / "patch/setup.exe", overwrite = true)
         assertEquals(GuestStatus.INSTALLED, run(patch, "install.bat"))
-        game.put("a.txt", "french")
+        plainGame.put("a.txt", "french")
+        plainGame.put("my data/b (1).txt", "french")
         assertEquals(GuestStatus.UNDONE, run(patch, "undo.bat"))
-        assertEquals("japanese", (game / "a.txt").readText())
+        assertEquals(before, plainGame.content())
     }
 
     @Test

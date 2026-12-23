@@ -105,7 +105,8 @@ internal class GuestScripts(
                 }
 
                 is GuestWork.Program -> {
-                    line("""xcopy "%HERE%backup\*" "%GAME%\." /e /i /h /r /y /q""")
+                    line("""cd /d "%HERE%"""")
+                    line("""xcopy backup\* "%GAME%\." /e /i /h /r /y /q""")
                     line("if errorlevel 1 set BAD=1")
                 }
             }
@@ -197,7 +198,9 @@ internal class GuestScripts(
         places.forEach { line("""if not defined GAME if exist "$it\*" set "GAME=$it"""") }
         line("if not defined GAME goto nogame")
         line("echo Backing up the whole game. This can take a while...")
-        line("""xcopy "%GAME%\*" "%HERE%backup" /e /i /h /y /q""")
+        // The xcopy of Wine splits paths at spaces, also between quotes. The folder of the script has one.
+        line("""cd /d "%HERE%"""")
+        line("""xcopy "%GAME%\*" backup /e /i /h /y /q""")
         line("if errorlevel 1 goto failed")
         line("""if not exist "%HERE%backup\*" goto failed""")
         mark()
