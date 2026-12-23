@@ -12,6 +12,7 @@ import androidx.compose.ui.composed
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
@@ -96,12 +97,15 @@ internal fun Modifier.onPointerUse(onUse: () -> Unit): Modifier =
     }
 
 /** Outlines the element while it has the focus, unless the mouse or touch is used. Goes before `clickable`. */
-internal fun Modifier.focusRing(shape: Shape = CornerShape): Modifier =
+internal fun Modifier.focusRing(
+    shape: Shape = CornerShape,
+    color: Color = Palette.accent,
+): Modifier =
     composed {
         var focused by remember { mutableStateOf(false) }
         val visible = focused && LocalInputMode.current.showsFocus
         onFocusChanged { focused = it.isFocused }
-            .then(if (visible) Modifier.border(3.dp, Palette.accent, shape) else Modifier)
+            .then(if (visible) Modifier.border(3.dp, color, shape) else Modifier)
     }
 
 internal data class Hint(

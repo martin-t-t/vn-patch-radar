@@ -45,6 +45,8 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import io.github.martintt.vnpatchradar.core.InstalledGame
+import io.github.martintt.vnpatchradar.core.Store
 
 const val APP_NAME = "VN Patch Radar"
 
@@ -56,6 +58,7 @@ private val WIDE = 1100.dp
  *
  * @param keysAreController true on devices such as the Steam Deck, where a controller is mapped to keys.
  * @param gameNative how to connect GameNative, on devices where games come from there.
+ * @param canPlay whether games of Steam can be started from here.
  * @param secondScreen whether [SecondScreen] is shown on another display.
  */
 @Composable
@@ -64,6 +67,7 @@ fun App(
     keysAreController: Boolean = false,
     gameNative: GameNativeSetup? = null,
     secondScreen: SecondScreenState = SecondScreenState.NONE,
+    canPlay: Boolean = false,
 ) = AppTheme {
     val state by model.state.collectAsState()
     var mode by remember {
@@ -194,14 +198,10 @@ fun App(
                                 model.patching
                                     ?.takeIf { game.game.folder != null }
                                     ?.let { patching -> { patch -> patching.chooseFile(game, patch) } },
-                            download =
+                            get =
                                 model.patching
                                     ?.takeIf { game.game.folder != null || forGameNative }
-                                    ?.let { patching -> { patch -> patching.download(game, patch) } },
-                            useGameNative =
-                                model.patching
-                                    ?.takeIf { forGameNative }
-                                    ?.let { patching -> { patch -> patching.useGameNative(game, patch) } },
+                                    ?.let { patching -> { patch -> patching.get(game, patch) } },
                             undo = { model.patching?.askUndo(game, it) },
                             openPatchLink = { patch, url ->
                                 model.patching?.expectDownload(game, patch)
@@ -271,13 +271,10 @@ fun App(
                                 onBack = { back() },
                                 openGameNative = gameNative?.openGameNative,
                                 openLink = { url ->
-                                    // Only the page of the patch is opened from there.
-                                    patching.game.patches
-                                        ?.find { it.id == patchingModel.patchId }
-                                        ?.let { patchingModel.expectDownload(patching.game, it) }
                                     links.open(url)
-                                    back()
+                                    patchingModel.openedPage(url)
                                 },
+                                play = playUrl(patching.game.game).takeIf { canPlay }?.let { { links.open(it) } },
                                 focusOnShow = mode.showsFocus,
                             )
                         }
@@ -401,3 +398,7 @@ private fun SectionButton(
         }
     }
 }
+
+/** Null for games that Steam does not know. */
+private fun playUrl(game: InstalledGame) =
+    game.storeId?.takeIf { game.store == Store.STEAM }?.let { "steam://rungameid/$it" }

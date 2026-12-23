@@ -73,7 +73,7 @@ fun main() {
             icon = icon,
         ) {
             window.minimumSize = MINIMUM_SIZE
-            App(model, keysAreController = isSteamDeck)
+            App(model, keysAreController = isSteamDeck, canPlay = true)
         }
     }
 }

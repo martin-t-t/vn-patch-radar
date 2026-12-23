@@ -368,9 +368,20 @@ data class Patching(
     val game: LibraryGame,
     val title: String,
     val step: PatchingStep,
+    val patch: Patch? = null,
 )
 
 sealed interface PatchingStep {
+    /**
+     * The user has to download the file in the browser.
+     *
+     * @property opened whether they went there, so that the file may come.
+     */
+    data class GettingFile(
+        val link: String,
+        val opened: Boolean = false,
+    ) : PatchingStep
+
     /** @property listing null while the folder is read. */
     data class ChoosingFile(
         val listing: FolderListing? = null,
@@ -446,13 +457,19 @@ sealed interface PatchingStep {
 
     data object Undoing : PatchingStep
 
+    /** @property canPlay whether it makes sense to start the game now. */
     data class Finished(
         val message: String,
+        val title: String = "Done",
+        val canPlay: Boolean = false,
     ) : PatchingStep
 }
 
 /** The first link of the patch that this app can download from. */
 internal val Patch.downloadLink get() = links.firstOrNull { downloadSourceOf(it.url) != null }?.url
+
+/** The page of the patch, or null when it is not in the list. */
+internal val Patching.link get() = patch?.links?.firstOrNull()?.url
 
 /** While this is so, the user cannot leave. */
 internal val PatchingStep.isBusy get() =

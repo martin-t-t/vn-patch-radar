@@ -58,6 +58,9 @@ class SecondDisplayTest {
         Thread.sleep(1000)
         shell("screencap -p /data/local/tmp/second-display.png")
 
+        compose.onNodeWithText("More").performClick()
+        waitForText("QR code")
+
         // A real touch, which Android itself sends to the window.
         val display = compose.activity.secondDisplay.displayId
         val button =

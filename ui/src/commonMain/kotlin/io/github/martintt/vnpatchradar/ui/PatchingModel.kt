@@ -19,25 +19,23 @@ private val DOWNLOAD_TIME = 1.hours
 /** Leaves enough of the name of the file. */
 private const val MAX_TITLE = 40
 
-private fun messageFor(result: ProgramResult?): String {
+private fun finished(result: ProgramResult?) =
     if (result == null) {
-        return "The installer changed nothing in the folder of the game. It may have been closed, or used another. " +
-            "On Steam Deck, it can help to choose another version of Proton for the game."
-    }
-    val parts =
-        listOf(result.added to "added", result.replaced to "changed", result.removed to "removed")
-            .filter { (count, _) -> count > 0 }
-            .map { (count, what) -> "$count $what" }
-    return "Files in the folder of the game: ${parts.joinToString()}. Start the game to see if the patch works. " +
-        "If not, undo it here instead of uninstalling it."
-}
-
-private fun messageFor(preview: PatchPreview) =
-    if (preview.replaced.isEmpty()) {
-        "The files of the patch are in the game, but they replaced nothing. Start the game to see if it works. If " +
-            "nothing changed, the page of the patch may name more steps."
+        PatchingStep.Finished(
+            "The patch did not change the game. On Steam Deck, another version of Proton can help.",
+            title = "Nothing changed",
+        )
     } else {
-        "The patch is installed. Start the game to see if it works."
+        installed
+    }
+
+private val installed = PatchingStep.Finished("The patch is installed. You can undo it at any time.", canPlay = true)
+
+private fun finished(preview: PatchPreview) =
+    if (preview.replaced.isEmpty()) {
+        installed.copy("The patch is installed, but it only added files. If the game looks the same, see its page.")
+    } else {
+        installed
     }
 
 /** The part of [AppModel] that installs and undoes patches. */
@@ -79,7 +77,7 @@ class PatchingModel internal constructor(
     ) {
         patchId = patch?.id.orEmpty()
         val title = patch?.title ?: "Another patch"
-        state.update { it.copy(patching = Patching(game, title, PatchingStep.ChoosingFile())) }
+        state.update { it.copy(patching = Patching(game, title, PatchingStep.ChoosingFile(), patch)) }
         browse(null)
     }
 
@@ -98,6 +96,35 @@ class PatchingModel internal constructor(
         run(onProblem = { choosing.copy(problem = it) }) {
             look(file, folder)
         }
+    }
+
+    /** Starts installing the [patch] in the way that asks the least of the user. */
+    fun get(
+        game: LibraryGame,
+        patch: Patch,
+    ) {
+        val page = patch.links.firstOrNull()?.url
+        when {
+            patch.downloadLink != null -> download(game, patch)
+            game.game.folder == null -> useGameNative(game, patch)
+            page == null -> chooseFile(game, patch)
+            else -> begin(game, patch, PatchingStep.GettingFile(page))
+        }
+    }
+
+    /** To be called when the user opens the page of the patch from one of the steps. */
+    fun openedPage(link: String) {
+        val patching = state.value.patching ?: return
+        val patch = patching.patch ?: return
+        if (patching.game.game.folder == null) return
+        show(PatchingStep.GettingFile(link, opened = true))
+        expectDownload(patching.game, patch)
+    }
+
+    /** To be called when the user has the file already. */
+    fun chooseFile() {
+        state.update { it.copy(patching = it.patching?.copy(step = PatchingStep.ChoosingFile())) }
+        browse(null)
     }
 
     /** To be called when the user opens a page from where the [patch] can be downloaded. */
@@ -119,6 +146,8 @@ class PatchingModel internal constructor(
                     withTimeoutOrNull(DOWNLOAD_TIME) {
                         service.newDownloads().collect { file ->
                             state.update { it.copy(download = it.download?.copy(file = file)) }
+                            // The user waits for it. Nothing is installed without asking.
+                            if (step is PatchingStep.GettingFile) checkDownload()
                         }
                     }
                 } catch (_: PatchingException) {
@@ -240,7 +269,7 @@ class PatchingModel internal constructor(
         step: PatchingStep,
     ) {
         patchId = patch.id
-        state.update { it.copy(patching = Patching(game, patch.title, step)) }
+        state.update { it.copy(patching = Patching(game, patch.title, step, patch)) }
     }
 
     /** It was another file. The right one may still come. */
@@ -299,7 +328,7 @@ class PatchingModel internal constructor(
                         }
                         forgetDownload(previewing.file)
                         loadInstalled()
-                        PatchingStep.Finished(messageFor(preview))
+                        finished(preview)
                     } catch (_: CancellationException) {
                         previewing
                     } catch (e: PatchingException) {
@@ -332,7 +361,7 @@ class PatchingModel internal constructor(
                             )
                         if (result != null) forgetDownload(asking.file.path)
                         loadInstalled()
-                        PatchingStep.Finished(messageFor(result))
+                        finished(result)
                     } catch (_: CancellationException) {
                         asking
                     } catch (e: PatchingException) {
@@ -370,7 +399,7 @@ class PatchingModel internal constructor(
         run(onProblem = { asking.copy(problem = it) }) {
             try {
                 when (val answer = service.undo(asking.patch.id, asking.answer is UndoAnswer.Changed)) {
-                    UndoAnswer.Done -> PatchingStep.Finished("The patch is undone, and the original files are back.")
+                    UndoAnswer.Done -> PatchingStep.Finished("The original files are back.")
                     else -> asking.copy(answer = answer, problem = null)
                 }
             } finally {

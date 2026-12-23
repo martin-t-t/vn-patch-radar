@@ -44,9 +44,9 @@ import kotlin.time.Clock
 /**
  * @property openLink opens a page in the browser.
  * @property openPatchLink does the same for a page of a patch.
- * @property install starts installing a patch, or one that is not listed. Null where that is not possible.
- * @property download downloads a patch that has a [downloadLink], and then starts installing it.
- * @property useGameNative tells how to install a patch with GameNative. Null where this app can do it, or neither can.
+ * @property install lets the user choose a file to install, for a patch or one that is not listed. Null where that is
+ * not possible.
+ * @property get starts installing a patch in the easiest way. Null where that is not possible.
  * @property changeMatch and [removeMatch] are for games that the user matched.
  */
 internal class DetailsActions(
@@ -56,8 +56,7 @@ internal class DetailsActions(
     val changeMatch: (InstalledGame) -> Unit,
     val removeMatch: (InstalledGame) -> Unit,
     val install: ((Patch?) -> Unit)? = null,
-    val download: ((Patch) -> Unit)? = null,
-    val useGameNative: ((Patch) -> Unit)? = null,
+    val get: ((Patch) -> Unit)? = null,
     val undo: (InstalledPatchInfo) -> Unit = {},
     val openPatchLink: (Patch, String) -> Unit = { _, url -> openLink(url) },
     val checkDownload: () -> Unit = {},
@@ -213,17 +212,21 @@ private fun Header(
             )
         }
     }
+    var showsOptions by remember(game.id) { mutableStateOf(false) }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         actions.back?.let { ActionButton("Back to library", it, first) }
         ActionButton(
-            "Game on VNDB",
-            { actions.openLink("https://vndb.org/${game.visualNovel.vndbId}") },
+            if (showsOptions) "Fewer options" else "Options",
+            { showsOptions = !showsOptions },
             if (actions.back == null) first else Modifier,
         )
-        actions.install?.let { ActionButton("Install another patch", { it(null) }) }
-        if (game.matchedByHand) {
-            ActionButton("Change match", { actions.changeMatch(game.game) })
-            ActionButton("Remove match", { actions.removeMatch(game.game) })
+        if (showsOptions) {
+            ActionButton("Game on VNDB", { actions.openLink("https://vndb.org/${game.visualNovel.vndbId}") })
+            actions.install?.let { ActionButton("Install another patch", { it(null) }) }
+            if (game.matchedByHand) {
+                ActionButton("Change match", { actions.changeMatch(game.game) })
+                ActionButton("Remove match", { actions.removeMatch(game.game) })
+            }
         }
     }
 }
@@ -248,8 +251,16 @@ private fun LazyListScope.patchGroup(
 ) {
     if (patches.isEmpty()) return
     item(key = title) { Heading("$title (${patches.size})", Modifier.padding(top = 6.dp), color) }
+    val names = patches.groupingBy(::shortName).eachCount()
     items(patches, key = { "${it.source} ${it.id}" }) {
-        PatchCard(it, it.id in installed, isExpected = it.id == expected, today, actions)
+        PatchCard(
+            it,
+            names.getValue(shortName(it)) > 1,
+            it.id in installed,
+            isExpected = it.id == expected,
+            today,
+            actions,
+        )
     }
 }
 
@@ -274,7 +285,7 @@ private fun DownloadCard(
     Text("${file.name}, ${sizeText(file.size)}", style = Type.strong, color = Palette.text)
     Text("Is this the file of “${patch.title}”?", style = Type.body, color = Palette.muted)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        ActionButton("Yes, check it", actions.checkDownload, first, Palette.accent)
+        ActionButton("Yes", actions.checkDownload, first, main = true)
         ActionButton("No", actions.dismissDownload)
     }
 }
@@ -290,9 +301,9 @@ private fun OutOfReachCard(
 ) {
     Text(
         when (access) {
-            FileAccess.MISSING -> "Install patches with this app"
+            FileAccess.MISSING -> "Let this app install patches"
             FileAccess.UNSUPPORTED -> "Patches cannot be installed here"
-            else -> "Install patches with GameNative"
+            else -> "GameNative installs the patches of this game"
         },
         style = Type.strong,
         color = Palette.text,
@@ -300,19 +311,17 @@ private fun OutOfReachCard(
     Text(
         when (access) {
             FileAccess.MISSING -> {
-                "This works for games on an SD card or USB drive. Android has to allow it access to all files, " +
-                    "but it only uses the games of GameNative, your downloads and the folders you open. For games on " +
-                    "the internal storage, GameNative can install patches itself."
+                "For games on an SD card or USB drive, allow it access to all files. It only uses games of " +
+                    "GameNative, your downloads and folders that you open."
             }
 
             FileAccess.ALLOWED -> {
-                "This app cannot change this game, but GameNative can. Each patch below has the steps. If the game " +
-                    "is on an SD card or USB drive, this app can do it: start the game once in GameNative, then scan again."
+                "This app shows you how. If the game is on an SD card or USB drive, start it once in " +
+                    "GameNative, then scan again."
             }
 
             FileAccess.PRIVATE_GAMES -> {
-                "This edition of GameNative keeps its games private, so only GameNative can change them. Each patch " +
-                    "below has the steps."
+                "This edition of GameNative keeps its games private. This app shows you how."
             }
 
             FileAccess.UNSUPPORTED -> {
@@ -322,7 +331,7 @@ private fun OutOfReachCard(
         style = Type.body,
         color = Palette.muted,
     )
-    if (access == FileAccess.MISSING) ActionButton("Allow access", onAllow, color = Palette.accent)
+    if (access == FileAccess.MISSING) ActionButton("Allow access", onAllow, main = true)
 }
 
 @Composable
@@ -344,10 +353,11 @@ private fun InstalledCard(
     ActionButton("Undo patch", { actions.undo(patch) })
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+/** @param hasTwin whether another patch has the same short name. */
 @Composable
 private fun PatchCard(
     patch: Patch,
+    hasTwin: Boolean,
     isInstalled: Boolean,
     isExpected: Boolean,
     today: String,
@@ -356,42 +366,101 @@ private fun PatchCard(
     verticalArrangement = Arrangement.spacedBy(8.dp),
     modifier = Modifier.fillMaxWidth().background(Palette.raised, CornerShape).padding(14.dp),
 ) {
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        if (isInstalled) Label("Installed", Palette.accent, filled = true)
-        when (patch.editionMatch) {
-            EditionMatch.FOR_INSTALLED -> Label("For your version", Palette.text, filled = true)
-            EditionMatch.MENTIONS_INSTALLED -> Label("Mentions your version", Palette.text)
-            EditionMatch.UNKNOWN -> Label("Edition unknown", Palette.muted)
+    var showsMore by remember { mutableStateOf(false) }
+    val name = shortName(patch)
+    val links = patch.links.filter { it.url.startsWith("https://") || it.url.startsWith("http://") }
+    val get = actions.get?.takeUnless { isInstalled }
+    val page = links.firstOrNull().takeIf { actions.get == null }
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp), modifier = Modifier.weight(1f)) {
+            Text(name, style = Type.strong, color = Palette.text)
+            if (hasTwin && name != patch.title) Text(patch.title, style = Type.body, color = Palette.text)
+            Text(summary(patch, isInstalled, today), style = Type.body, color = Palette.muted)
         }
-        patch.languages.forEach { Label(languageName(it), Palette.language) }
-        if (!patch.isOut(today)) Label("Not out yet", Palette.accent)
-        if (patch.completeness == Completeness.PARTIAL) Label("Partial", Palette.accent)
-        if (patch.completeness == Completeness.TRIAL) Label("Trial", Palette.accent)
-        if (patch.machineTranslated) Label("Machine translated", Palette.accent)
-        if (patch.adult) Label("18+", Palette.restoration)
-        Label(if (patch.official) "Official" else "Fan-made", Palette.muted)
+        get?.let { ActionButton("Install", { it(patch) }, main = true) }
+        page?.let { ActionButton(pageName(it), { actions.openPatchLink(patch, it.url) }, main = true) }
+        ActionButton(if (showsMore) "Less" else "More", { showsMore = !showsMore })
     }
-    Text(patch.title, style = Type.strong, color = Palette.text)
-    Text(listOf(dateText(patch), typeText(patch)).joinToString(". ") + ".", style = Type.body, color = Palette.muted)
-    patch.notes?.let { Notes(it) }
-    PatchLinks(patch.links.filter { it.url.startsWith("https://") || it.url.startsWith("http://") }, patch, actions)
     if (isExpected) {
-        Text(
-            "Download the file in your browser. This app will then offer to install it.",
-            style = Type.body,
-            color = Palette.accent,
-        )
+        Text("Waiting for your download.", style = Type.body, color = Palette.accent)
     }
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        val withGameNative = actions.useGameNative
-        actions.download?.takeIf { patch.downloadLink != null }?.let {
-            val text = if (withGameNative == null) "Download and install" else "Download for GameNative"
-            ActionButton(text, { it(patch) }, color = Palette.accent)
+    if (showsMore) PatchDetails(patch, links, actions, showsTitle = !hasTwin && name != patch.title)
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun PatchDetails(
+    patch: Patch,
+    links: List<PatchLink>,
+    actions: DetailsActions,
+    showsTitle: Boolean,
+) {
+    val first = remember { FocusRequester() }
+    val showsFocus = LocalInputMode.current.showsFocus
+    // From the button above, the arrows would skip these.
+    LaunchedEffect(Unit) { if (showsFocus && (links.isNotEmpty() || actions.install != null)) first.requestFocus() }
+    if (showsTitle) Text(patch.title, style = Type.body, color = Palette.text)
+    val edition =
+        when (patch.editionMatch) {
+            EditionMatch.FOR_INSTALLED -> "For your version"
+            EditionMatch.MENTIONS_INSTALLED -> "Mentions your version"
+            EditionMatch.UNKNOWN -> "Edition unknown"
         }
-        withGameNative?.let { ActionButton("How to install", { it(patch) }) }
-        actions.install?.let { ActionButton("Install from a file", { it(patch) }) }
+    Text("${dateText(patch)}. ${typeText(patch)}. $edition.", style = Type.body, color = Palette.muted)
+    patch.notes?.let { Text(it, style = Type.body, color = Palette.text) }
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        val buttons =
+            buildList<Pair<String, () -> Unit>> {
+                actions.install?.let { add("Install from a file" to { it(patch) }) }
+                links.forEachIndexed { index, link ->
+                    // Without a way to install, the card itself has the first link.
+                    if (index > 0 || actions.get != null) {
+                        val name = if (index == 0) pageName(link) else link.label
+                        add(name to { actions.openPatchLink(patch, link.url) })
+                    }
+                }
+                links.firstOrNull()?.let { link -> add("QR code" to { actions.showQr(link.url) }) }
+            }
+        buttons.forEachIndexed { index, (name, onClick) ->
+            ActionButton(name, onClick, if (index == 0) Modifier.focusRequester(first) else Modifier)
+        }
     }
 }
+
+private fun pageName(link: PatchLink) = if (link.archived) "Open patch page (archived)" else "Open patch page"
+
+/** Says what the patch is for. The title of a patch is mostly that of the game. */
+internal fun shortName(patch: Patch): String =
+    when (patch.type) {
+        PatchType.LANGUAGE -> {
+            val languages = patch.languages.map(::languageName).sorted()
+            if (languages.isEmpty()) patch.title else "${languages.joinToString()} translation"
+        }
+
+        PatchType.RESTORATION -> {
+            "Restoration patch"
+        }
+
+        PatchType.OTHER -> {
+            patch.title
+        }
+    }
+
+private fun summary(
+    patch: Patch,
+    isInstalled: Boolean,
+    today: String,
+) = listOfNotNull(
+    "Installed".takeIf { isInstalled },
+    if (patch.official) "Official" else "Fan-made",
+    if (patch.isOut(today)) patch.released?.take(YEAR_LENGTH) else "Not out yet",
+    "Partial".takeIf { patch.completeness == Completeness.PARTIAL },
+    "Trial".takeIf { patch.completeness == Completeness.TRIAL },
+    "Machine translated".takeIf { patch.machineTranslated },
+    "18+".takeIf { patch.adult },
+).joinToString(" · ")
+
+private const val YEAR_LENGTH = 4
 
 /** The date in the form that VNDB uses, such as 2026-01-31. */
 internal fun today() =
@@ -414,40 +483,4 @@ private fun typeText(patch: Patch): String {
         TypeBasis.INFERRED -> "Probably a $type"
         TypeBasis.GUESSED -> "Possibly a $type"
     }
-}
-
-@Composable
-private fun Notes(notes: String) {
-    var expanded by remember { mutableStateOf(false) }
-    var isCut by remember { mutableStateOf(false) }
-    Text(
-        notes,
-        style = Type.body,
-        color = Palette.text,
-        maxLines = if (expanded) Int.MAX_VALUE else 3,
-        overflow = TextOverflow.Ellipsis,
-        onTextLayout = { if (!expanded) isCut = it.hasVisualOverflow },
-    )
-    if (isCut) ActionButton(if (expanded) "Show less" else "Show all notes", { expanded = !expanded })
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun PatchLinks(
-    links: List<PatchLink>,
-    patch: Patch,
-    actions: DetailsActions,
-) = FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-    // The source's own page always comes last.
-    val pages = links.dropLast(1)
-    pages.forEachIndexed { index, link ->
-        val name = if (index == 0) "Open patch page" else link.label
-        ActionButton(
-            if (link.archived) "$name (archived)" else name,
-            { actions.openPatchLink(patch, link.url) },
-            color = if (index == 0) Palette.accent else Palette.text,
-        )
-    }
-    links.lastOrNull()?.let { link -> ActionButton(link.label, { actions.openPatchLink(patch, link.url) }) }
-    links.firstOrNull()?.let { link -> ActionButton("QR code", { actions.showQr(link.url) }) }
 }

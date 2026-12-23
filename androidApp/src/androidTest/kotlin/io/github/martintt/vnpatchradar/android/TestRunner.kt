@@ -97,7 +97,8 @@ class TestApplication : PatchRadarApplication() {
                 released = "2020-01-02",
                 languages = setOf("fr"),
                 machineTranslated = false,
-                type = PatchType.LANGUAGE,
+                // Only these show their title.
+                type = PatchType.OTHER,
                 typeBasis = TypeBasis.STATED,
                 editionMatch = EditionMatch.FOR_INSTALLED,
                 completeness = Completeness.COMPLETE,

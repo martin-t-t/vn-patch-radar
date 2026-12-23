@@ -75,6 +75,7 @@ internal fun CoverImage(
     }
 }
 
+/** @param main for the one thing that most people want to do here. */
 @Composable
 internal fun ActionButton(
     text: String,
@@ -82,18 +83,29 @@ internal fun ActionButton(
     modifier: Modifier = Modifier,
     color: Color = Palette.text,
     enabled: Boolean = true,
+    main: Boolean = false,
 ) = Box(
     contentAlignment = Alignment.Center,
     modifier =
         modifier
             .heightIn(min = 44.dp)
             .clip(CornerShape)
-            .border(1.dp, Palette.line, CornerShape)
-            .focusRing()
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .then(
+                if (main) {
+                    Modifier.background(Palette.accent, CornerShape).focusRing(color = Palette.text)
+                } else {
+                    Modifier.border(1.dp, Palette.line, CornerShape).focusRing()
+                },
+            ).clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 10.dp),
 ) {
-    Text(text, style = Type.strong, color = if (enabled) color else Palette.muted, textAlign = TextAlign.Center)
+    val shown =
+        when {
+            main -> Palette.background
+            enabled -> color
+            else -> Palette.muted
+        }
+    Text(text, style = Type.strong, color = shown, textAlign = TextAlign.Center)
 }
 
 /** @param onSearch called for the Enter key and the search button of a touch keyboard. */
