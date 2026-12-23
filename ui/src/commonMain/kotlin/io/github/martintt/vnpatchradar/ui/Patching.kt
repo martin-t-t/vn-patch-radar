@@ -401,6 +401,15 @@ sealed interface PatchingStep {
         val inArchive: Boolean,
     ) : PatchingStep
 
+    /**
+     * Tells how to install a patch with GameNative, for games that only GameNative can change.
+     *
+     * @property file the name of the file in the downloads, or null when the user has to get it.
+     */
+    data class UsingGameNative(
+        val file: String? = null,
+    ) : PatchingStep
+
     data class Installing(
         val progress: Float = 0f,
         val cancelling: Boolean = false,

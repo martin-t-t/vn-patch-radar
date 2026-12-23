@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -48,6 +49,7 @@ internal fun PatchingScreen(
     model: PatchingModel,
     onBack: () -> Unit,
     openLink: (String) -> Unit,
+    openGameNative: (() -> Unit)?,
     focusOnShow: Boolean,
 ) = when (val step = patching.step) {
     is PatchingStep.ChoosingFile -> {
@@ -104,6 +106,10 @@ internal fun PatchingScreen(
                 }
             }
         }
+    }
+
+    is PatchingStep.UsingGameNative -> {
+        UseGameNative(patching, step, onBack, openGameNative, focusOnShow)
     }
 
     is PatchingStep.AskingProgram -> {
@@ -380,6 +386,55 @@ private fun ChoosePlace(
             val main = if (step.inArchive) "Everything in the archive" else "The main folder of the game"
             ChoiceRow(folder.ifEmpty { main }, if (folder == current) "Chosen now" else null) { model.place(folder) }
         }
+    }
+}
+
+/** The names are those of GameNative 1.4.2 in English. */
+@Composable
+private fun UseGameNative(
+    patching: Patching,
+    step: PatchingStep.UsingGameNative,
+    onBack: () -> Unit,
+    openGameNative: (() -> Unit)?,
+    focusOnShow: Boolean,
+) = Page(
+    "Install with GameNative",
+    patching,
+    focusOnShow,
+    listOfNotNull(
+        openGameNative?.let { PageButton("Open GameNative", it, Palette.accent) },
+        PageButton("Back", onBack),
+    ),
+) {
+    item(key = "file") {
+        Notice(
+            if (step.file == null) {
+                "First download the patch in your browser. It has to be a ZIP, 7Z or RAR file. GameNative does not " +
+                    "run installers."
+            } else {
+                "The patch is in your downloads: ${step.file}"
+            },
+        )
+    }
+    val steps =
+        listOf(
+            "In GameNative, open ${patching.game.title}. Press Select or the gear, then “Manage Nexus Mods”. " +
+                "You do not need an account there.",
+            "Open the “Import” tab. Under “Import mod from device”, press “Choose archive” and pick the file in your " +
+                "downloads. Then press “Import mod”.",
+            "The “Placement” tab opens. Check that the files go into the same folders as those of the game. If not, " +
+                "choose “Custom”.",
+            "Press “Apply mod”. When it asks to overwrite files, agree: it backs them up first.",
+        )
+    itemsIndexed(steps) { index, text ->
+        Text("${index + 1}. $text", style = Type.body, color = Palette.text)
+    }
+    item(key = "undo") {
+        Text(
+            "To undo it, disable the patch in the “Mods” tab there. This app does not know about it.",
+            style = Type.body,
+            color = Palette.muted,
+        )
     }
 }
 

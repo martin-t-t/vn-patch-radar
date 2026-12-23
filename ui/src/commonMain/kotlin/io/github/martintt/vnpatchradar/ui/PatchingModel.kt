@@ -16,6 +16,9 @@ import kotlin.time.Duration.Companion.hours
 /** After this, a new file probably has nothing to do with the page that was opened. */
 private val DOWNLOAD_TIME = 1.hours
 
+/** Leaves enough of the name of the file. */
+private const val MAX_TITLE = 40
+
 private fun messageFor(result: ProgramResult?): String {
     if (result == null) {
         return "The installer changed nothing in the folder of the game. It may have been closed, or used another. " +
@@ -94,6 +97,8 @@ class PatchingModel internal constructor(
         game: LibraryGame,
         patch: Patch,
     ) {
+        // Then GameNative installs it.
+        if (game.game.folder == null) return
         val old = state.value.download
         val isSame = old?.game?.id == game.id && old.patch.id == patch.id
         // Starting again would miss a file that has just arrived.
@@ -131,7 +136,10 @@ class PatchingModel internal constructor(
         run(onProblem = { PatchingStep.ChoosingFile(problem = it) }) { checkOrBrowse(file, folder) }
     }
 
-    /** Downloads the patch from its [Patch.downloadLink]. Asks which file when there are several. */
+    /**
+     * Downloads the patch from its [Patch.downloadLink]. Asks which file when there are several. When this app cannot
+     * change the game, it then tells how GameNative can.
+     */
     fun download(
         game: LibraryGame,
         patch: Patch,
@@ -143,6 +151,12 @@ class PatchingModel internal constructor(
         begin(game, patch, PatchingStep.ChoosingDownload(link))
         findFiles()
     }
+
+    /** For a game that this app cannot change. */
+    fun useGameNative(
+        game: LibraryGame,
+        patch: Patch,
+    ) = begin(game, patch, PatchingStep.UsingGameNative())
 
     /** Also to try again. */
     fun findFiles() {
@@ -166,15 +180,26 @@ class PatchingModel internal constructor(
     }
 
     private suspend fun fetch(file: DownloadableFile): PatchingStep {
-        val folder = gameFolder ?: throw PatchingException(PatchingProblem.GAME_MISSING)
-        show(PatchingStep.Downloading(file.name, size = file.size))
+        val folder = gameFolder
+        // The user will have to find it among all other downloads.
+        val named = if (folder == null) file.copy(name = "${shortTitle()} - ${file.name}") else file
+        show(PatchingStep.Downloading(named.name, size = file.size))
         val saved =
-            service.download(file) { received, size ->
+            service.download(named) { received, size ->
                 updateStep { if (it is PatchingStep.Downloading) it.copy(received = received, size = size) else it }
             }
+        if (folder == null) return PatchingStep.UsingGameNative(saved.name)
         show(PatchingStep.Checking)
         return checkOrBrowse(saved, folder)
     }
+
+    private fun shortTitle() =
+        state.value.patching
+            ?.game
+            ?.title
+            .orEmpty()
+            .take(MAX_TITLE)
+            .trim()
 
     private suspend fun look(
         file: FileEntry,

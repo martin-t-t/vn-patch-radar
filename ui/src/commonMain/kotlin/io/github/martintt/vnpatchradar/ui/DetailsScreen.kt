@@ -46,6 +46,7 @@ import kotlin.time.Clock
  * @property openPatchLink does the same for a page of a patch.
  * @property install starts installing a patch, or one that is not listed. Null where that is not possible.
  * @property download downloads a patch that has a [downloadLink], and then starts installing it.
+ * @property useGameNative tells how to install a patch with GameNative. Null where this app can do it, or neither can.
  * @property changeMatch and [removeMatch] are for games that the user matched.
  */
 internal class DetailsActions(
@@ -56,6 +57,7 @@ internal class DetailsActions(
     val removeMatch: (InstalledGame) -> Unit,
     val install: ((Patch?) -> Unit)? = null,
     val download: ((Patch) -> Unit)? = null,
+    val useGameNative: ((Patch) -> Unit)? = null,
     val undo: (InstalledPatchInfo) -> Unit = {},
     val openPatchLink: (Patch, String) -> Unit = { _, url -> openLink(url) },
     val checkDownload: () -> Unit = {},
@@ -287,7 +289,11 @@ private fun OutOfReachCard(
     modifier = Modifier.fillMaxWidth().background(Palette.raised, CornerShape).padding(14.dp),
 ) {
     Text(
-        if (access == FileAccess.MISSING) "Install patches with this app" else "Patches cannot be installed here",
+        when (access) {
+            FileAccess.MISSING -> "Install patches with this app"
+            FileAccess.UNSUPPORTED -> "Patches cannot be installed here"
+            else -> "Install patches with GameNative"
+        },
         style = Type.strong,
         color = Palette.text,
     )
@@ -295,18 +301,18 @@ private fun OutOfReachCard(
         when (access) {
             FileAccess.MISSING -> {
                 "This works for games on an SD card or USB drive. Android has to allow it access to all files, " +
-                    "but it only uses the games of GameNative, your downloads and the folders you open."
+                    "but it only uses the games of GameNative, your downloads and the folders you open. For games on " +
+                    "the internal storage, GameNative can install patches itself."
             }
 
             FileAccess.ALLOWED -> {
-                "The folder of this game was not found. It has to be on an SD card or USB drive, because GameNative " +
-                    "keeps games on the internal storage private. If it is there, start it once in GameNative, then " +
-                    "scan again."
+                "This app cannot change this game, but GameNative can. Each patch below has the steps. If the game " +
+                    "is on an SD card or USB drive, this app can do it: start the game once in GameNative, then scan again."
             }
 
             FileAccess.PRIVATE_GAMES -> {
-                "This edition of GameNative keeps its games private. The one from its GitHub page does not, for " +
-                    "games on an SD card or USB drive."
+                "This edition of GameNative keeps its games private, so only GameNative can change them. Each patch " +
+                    "below has the steps."
             }
 
             FileAccess.UNSUPPORTED -> {
@@ -377,9 +383,12 @@ private fun PatchCard(
         )
     }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        val withGameNative = actions.useGameNative
         actions.download?.takeIf { patch.downloadLink != null }?.let {
-            ActionButton("Download and install", { it(patch) }, color = Palette.accent)
+            val text = if (withGameNative == null) "Download and install" else "Download for GameNative"
+            ActionButton(text, { it(patch) }, color = Palette.accent)
         }
+        withGameNative?.let { ActionButton("How to install", { it(patch) }) }
         actions.install?.let { ActionButton("Install from a file", { it(patch) }) }
     }
 }

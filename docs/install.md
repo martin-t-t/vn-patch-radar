@@ -30,7 +30,10 @@ template that sends keyboard keys: arrows for the D-pad, Enter for A and Escape 
 2. Android asks to allow installing apps from this source. Allow it, then go back and install.
 3. Start the app on the upper screen. It explains how to connect GameNative.
 
-To install patches, the game has to be on an SD card or USB drive: in GameNative's settings, turn on “Write to external
+For games on the internal storage, only GameNative can install patches. The app downloads the file where it can, and shows
+the steps.
+
+To install patches with this app, the game has to be on an SD card or USB drive: in GameNative's settings, turn on “Write to external
 storage” before you install the game there. Then open the game in this app and choose “Allow access”. Android 11 or newer
 is needed, and the edition of GameNative from its GitHub page.
 

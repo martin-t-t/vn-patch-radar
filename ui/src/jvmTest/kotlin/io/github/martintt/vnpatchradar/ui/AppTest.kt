@@ -682,6 +682,49 @@ class AppTest {
     }
 
     @Test
+    fun downloadsForGameNativeWithKeysOnly() {
+        world.patches = mapOf("Gamma" to listOf(patch("r10", link = "https://github.com/me/patch"), patch("r11")))
+        patchingApp(SMALL, setupWith(FileAccess.PRIVATE_GAMES)) { patching ->
+            focusTile("Gamma")
+            press(Key.Enter)
+            onNodeWithText("Install from a file").assertDoesNotExist()
+            pressUntilFocused(Key.DirectionDown, "Download for GameNative")
+            press(Key.Enter)
+            onNodeWithText("Install with GameNative").assertIsDisplayed()
+            onNodeWithText("Gamma - french.zip", substring = true).assertIsDisplayed()
+            onNodeWithText("In GameNative, open Gamma.", substring = true).assertIsDisplayed()
+            pressUntilFocused(Key.Tab, "Open GameNative")
+            press(Key.Enter)
+            assertEquals(listOf("GameNative"), world.opened)
+            assertEquals(0, patching.installs.size)
+
+            press(Key.Escape)
+            onAllNodesWithText("How to install")[0].performScrollTo().performClick()
+            onNodeWithText("First download the patch in your browser.", substring = true).assertIsDisplayed()
+        }
+    }
+
+    @Test
+    fun offersGameNativeOnlyWhereItHelps() {
+        fun count(
+            game: String,
+            access: FileAccess,
+        ): Int {
+            var count = 0
+            patchingApp(WIDE, setupWith(access)) {
+                tile(game).performClick()
+                count = onAllNodesWithText("How to install").fetchSemanticsNodes().size
+            }
+            return count
+        }
+        world.patches = mapOf("Beta" to listOf(patch("r1")), "Gamma" to listOf(patch("r2")))
+        assertEquals(1, count("Gamma", FileAccess.ALLOWED))
+        assertEquals(1, count("Gamma", FileAccess.MISSING))
+        assertEquals(0, count("Gamma", FileAccess.UNSUPPORTED))
+        assertEquals(0, count("Beta", FileAccess.ALLOWED))
+    }
+
+    @Test
     fun tellsHowToMakePatchingPossible() {
         fun check(
             access: FileAccess,
@@ -705,7 +748,7 @@ class AppTest {
 
     @Test
     fun saysNothingAboutAccessWhereItIsNotNeeded() {
-        val texts = listOf("Install patches with this app", "Patches cannot be installed here")
+        val texts = listOf("Install patches with this app", "Install patches with GameNative")
         patchingApp(SMALL, setupWith(FileAccess.ALLOWED)) {
             tile("Beta").performClick()
             texts.forEach { onNodeWithText(it).assertDoesNotExist() }
@@ -717,7 +760,11 @@ class AppTest {
         }
     }
 
-    private fun setupWith(access: FileAccess) = GameNativeSetup({}, {}, access, { world.opened += "access" })
+    private fun setupWith(access: FileAccess) =
+        GameNativeSetup({}, { world.opened += "GameNative" }, access, {
+            world.opened +=
+                "access"
+        })
 
     private fun patchingApp(
         size: Size,

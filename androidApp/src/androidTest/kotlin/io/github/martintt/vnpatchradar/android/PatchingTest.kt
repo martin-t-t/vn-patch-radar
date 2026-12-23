@@ -72,12 +72,31 @@ class PatchingTest {
         runBlocking {
             assertEquals(FileAccess.MISSING, storage.access())
             assertNull(findGame().folder)
+            downloadsForGameNative()
 
             shell("appops set ${context.packageName} MANAGE_EXTERNAL_STORAGE allow")
             assertEquals(FileAccess.ALLOWED, storage.access())
             check("zip", zip())
             check("7z", sevenZ())
         }
+
+    /** Other apps, and so the file picker of GameNative, have to see the file. */
+    private suspend fun downloadsForGameNative() {
+        val archive = zip()
+        val patching =
+            LocalPatching(
+                PatchInstaller(installs.toPath()),
+                DownloadClient(MockEngine { respond(archive) }),
+                storage::downloads,
+                storage::volumes,
+            )
+        val link = DownloadableFile("Alpha: The Novel - test.zip", "https://example.com/patch", archive.size.toLong())
+        val file = patching.download(link) { _, _ -> }
+        saved += File(file.path)
+        assertEquals("Alpha_ The Novel - test.zip", file.name)
+        assertContains(shell("ls -l /sdcard/Download"), " ${archive.size} ")
+        assertContains(shell("ls /sdcard/Download"), file.name)
+    }
 
     /** Downloads, installs and undoes the patch. */
     private suspend fun check(

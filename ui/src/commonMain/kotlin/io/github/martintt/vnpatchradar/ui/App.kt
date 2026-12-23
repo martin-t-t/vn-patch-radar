@@ -174,6 +174,9 @@ fun App(
                     )
                 }
                 val details = @Composable { game: LibraryGame ->
+                    val outOfReach =
+                        gameNative?.fileAccess?.takeIf { model.patching != null && game.game.folder == null }
+                    val forGameNative = outOfReach != null && outOfReach != FileAccess.UNSUPPORTED
                     DetailsScreen(
                         game,
                         state,
@@ -193,11 +196,15 @@ fun App(
                                     ?.let { patching -> { patch -> patching.chooseFile(game, patch) } },
                             download =
                                 model.patching
-                                    ?.takeIf { game.game.folder != null }
+                                    ?.takeIf { game.game.folder != null || forGameNative }
                                     ?.let { patching -> { patch -> patching.download(game, patch) } },
+                            useGameNative =
+                                model.patching
+                                    ?.takeIf { forGameNative }
+                                    ?.let { patching -> { patch -> patching.useGameNative(game, patch) } },
                             undo = { model.patching?.askUndo(game, it) },
                             openPatchLink = { patch, url ->
-                                if (game.game.folder != null) model.patching?.expectDownload(game, patch)
+                                model.patching?.expectDownload(game, patch)
                                 links.open(url)
                             },
                             checkDownload = { model.patching?.checkDownload() },
@@ -209,8 +216,7 @@ fun App(
                         ),
                         focusDetails,
                         onFocused = { focusDetails = false },
-                        outOfReach =
-                            gameNative?.fileAccess?.takeIf { model.patching != null && game.game.folder == null },
+                        outOfReach = outOfReach,
                     )
                 }
                 val matchActions =
@@ -263,6 +269,7 @@ fun App(
                                 patching,
                                 patchingModel,
                                 onBack = { back() },
+                                openGameNative = gameNative?.openGameNative,
                                 openLink = { url ->
                                     // Only the page of the patch is opened from there.
                                     patching.game.patches
