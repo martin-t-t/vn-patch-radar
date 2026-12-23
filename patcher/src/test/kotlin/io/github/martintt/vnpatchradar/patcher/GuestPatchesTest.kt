@@ -175,7 +175,11 @@ class GuestPatchesTest {
         val patch = prepare(file)
         assertEquals("Setup French.exe", patch.program)
         // Any program that ends by itself.
-        val system = Path.of(System.getenv("SystemRoot") ?: return, "System32", "whoami.exe")
+        val windows =
+            System.getenv("SystemRoot")?.let(Path::of)
+                ?: Path.of(System.getProperty("user.home"), ".wine", "drive_c", "windows")
+        assumeTrue("Needs Windows or Wine", ON_WINDOWS || WINE != null)
+        val system = windows / "system32" / "whoami.exe"
         system.copyTo(folder / patch.folder / "patch/setup.exe", overwrite = true)
         assertEquals(GuestStatus.INSTALLED, run(patch, "install.bat"))
         game.put("a.txt", "french")
