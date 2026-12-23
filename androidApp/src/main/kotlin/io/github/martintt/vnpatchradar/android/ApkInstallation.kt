@@ -14,9 +14,13 @@ import io.github.martintt.vnpatchradar.patching.Installation
 import io.github.martintt.vnpatchradar.ui.UpdateRefused
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import java.io.IOException
 import java.nio.file.Path
+import kotlin.time.Duration.Companion.seconds
+
+private val BACK_ON_SCREEN = 1.seconds
 
 /**
  * Lets Android put a new version over this one. That only works when both are signed with the same key. Android asks the
@@ -31,6 +35,20 @@ internal class ApkInstallation(
     override fun prepare() = Unit
 
     override suspend fun restartWhenClosed() {
+        val packages = context.packageManager
+        val wasAllowed = packages.canRequestPackageInstalls()
+        try {
+            install()
+        } catch (e: UpdateRefused) {
+            // Android gives up on the update when the user has just allowed this app to install it.
+            if (wasAllowed || !packages.canRequestPackageInstalls()) throw e
+            // Only an app on the screen may ask, and this one is just coming back.
+            delay(BACK_ON_SCREEN)
+            install()
+        }
+    }
+
+    private suspend fun install() {
         val answers = Channel<Intent>(Channel.UNLIMITED)
         val receiver =
             object : BroadcastReceiver() {
