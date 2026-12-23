@@ -1,5 +1,6 @@
 package io.github.martintt.vnpatchradar.patching
 
+import io.github.martintt.vnpatchradar.core.InstalledGame
 import io.github.martintt.vnpatchradar.core.download.DownloadClient
 import io.github.martintt.vnpatchradar.core.download.DownloadException
 import io.github.martintt.vnpatchradar.core.download.DownloadSource
@@ -19,6 +20,9 @@ import io.github.martintt.vnpatchradar.ui.PatchingException
 import io.github.martintt.vnpatchradar.ui.PatchingProblem
 import io.github.martintt.vnpatchradar.ui.PatchingService
 import io.github.martintt.vnpatchradar.ui.PlaceSuggestion
+import io.github.martintt.vnpatchradar.ui.ProgramInfo
+import io.github.martintt.vnpatchradar.ui.ProgramResult
+import io.github.martintt.vnpatchradar.ui.ProgramStep
 import io.github.martintt.vnpatchradar.ui.UndoAnswer
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -34,6 +38,7 @@ import kotlin.io.path.isDirectory
  * Lets the screens use the [PatchInstaller], and look for files on this device.
  *
  * @param downloads the folder where browsers save files.
+ * @param programs null where Windows programs cannot run.
  * @param places other folders to start looking from, such as drives.
  */
 class LocalPatching(
@@ -41,6 +46,7 @@ class LocalPatching(
     private val client: DownloadClient,
     private val downloads: () -> Path,
     private val places: () -> List<Path>,
+    private val programs: ProgramRunner? = null,
 ) : PatchingService {
     override suspend fun recover() = translating { installer.recover() }
 
@@ -130,6 +136,48 @@ class LocalPatching(
         }
         Unit
     }
+
+    override suspend fun inspectProgram(
+        file: String,
+        game: InstalledGame,
+    ) = translating {
+        val runner = programs ?: throw PatchingException(PatchingProblem.PROGRAM)
+        ProgramInfo(runner.folderFor(game), installer.sizeOf(folderOf(game)))
+    }
+
+    private fun folderOf(game: InstalledGame) =
+        Paths.get(game.folder ?: throw PatchingException(PatchingProblem.GAME_MISSING))
+
+    override suspend fun runProgram(
+        file: String,
+        game: InstalledGame,
+        patchId: String,
+        title: String,
+        onStep: (ProgramStep) -> Unit,
+        confirmDone: suspend () -> Unit,
+    ): ProgramResult? =
+        translating {
+            val runner = programs ?: throw PatchingException(PatchingProblem.PROGRAM)
+            // Before the long backup.
+            runner.folderFor(game)
+            val changes =
+                installer.installWith(
+                    folderOf(game),
+                    game.key,
+                    patchId,
+                    title,
+                    onProgress = { done, total ->
+                        onStep(ProgramStep.BackingUp(if (total == 0L) 1f else done.toFloat() / total))
+                    },
+                ) {
+                    onStep(ProgramStep.Running)
+                    runner.run(Paths.get(file), game)
+                    onStep(ProgramStep.Ended)
+                    confirmDone()
+                    onStep(ProgramStep.Comparing)
+                }
+            changes?.let { ProgramResult(it.added, it.replaced, it.removed) }
+        }
 
     override suspend fun undo(
         id: Int,
@@ -244,7 +292,7 @@ class LocalPatching(
         /** Stands for the list of drives and other places. */
         const val PLACES = ""
 
-        /** The last two cannot be installed yet, but choosing one tells why. */
+        /** RAR files cannot be installed yet, but choosing one tells why. */
         val EXTENSIONS = setOf("zip", "7z", "rar", "exe")
     }
 }

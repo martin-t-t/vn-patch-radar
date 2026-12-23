@@ -10,7 +10,7 @@ import kotlin.io.path.exists
 import kotlin.io.path.isDirectory
 import kotlin.io.path.readLines
 
-private val IS_WINDOWS = System.getProperty("os.name").startsWith("Windows")
+internal val IS_WINDOWS = System.getProperty("os.name").startsWith("Windows")
 
 /** Where browsers save files. */
 internal fun downloadFolder(): Path {

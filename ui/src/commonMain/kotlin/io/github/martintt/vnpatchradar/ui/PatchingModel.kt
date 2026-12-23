@@ -4,6 +4,7 @@ import io.github.martintt.vnpatchradar.core.Patch
 import io.github.martintt.vnpatchradar.core.download.DownloadableFile
 import io.github.martintt.vnpatchradar.core.download.downloadSourceOf
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -15,6 +16,18 @@ import kotlin.time.Duration.Companion.hours
 /** After this, a new file probably has nothing to do with the page that was opened. */
 private val DOWNLOAD_TIME = 1.hours
 
+private fun messageFor(result: ProgramResult?): String {
+    if (result == null) {
+        return "The installer changed nothing in the folder of the game. It may have been closed, or used another one."
+    }
+    val parts =
+        listOf(result.added to "added", result.replaced to "changed", result.removed to "removed")
+            .filter { (count, _) -> count > 0 }
+            .map { (count, what) -> "$count $what" }
+    return "Files in the folder of the game: ${parts.joinToString()}. Start the game to see if the patch works. " +
+        "If not, undo it here instead of uninstalling it."
+}
+
 /** The part of [AppModel] that installs and undoes patches. */
 class PatchingModel internal constructor(
     private val service: PatchingService,
@@ -23,6 +36,7 @@ class PatchingModel internal constructor(
 ) {
     private var work: Job? = null
     private var watch: Job? = null
+    private var programDone: CompletableDeferred<Unit>? = null
 
     /** The patch that [Patching] is about, or empty for one that is not in the list. */
     internal var patchId = ""
@@ -70,8 +84,7 @@ class PatchingModel internal constructor(
         if (patchId.isEmpty()) state.update { it.copy(patching = it.patching?.copy(title = file.name)) }
         show(PatchingStep.Checking)
         run(onProblem = { choosing.copy(problem = it) }) {
-            val suggestion = service.suggest(file.path, folder)
-            preview(PatchingStep.Previewing(file.path, suggestion), folder)
+            look(file, folder)
         }
     }
 
@@ -162,12 +175,27 @@ class PatchingModel internal constructor(
         return checkOrBrowse(saved, folder)
     }
 
+    private suspend fun look(
+        file: FileEntry,
+        folder: String,
+    ): PatchingStep {
+        val suggestion =
+            try {
+                service.suggest(file.path, folder)
+            } catch (e: PatchingException) {
+                val game = state.value.patching?.game
+                if (e.problem != PatchingProblem.PROGRAM || game == null) throw e
+                return PatchingStep.AskingProgram(file, service.inspectProgram(file.path, game.game))
+            }
+        return preview(PatchingStep.Previewing(file.path, suggestion), folder)
+    }
+
     private suspend fun checkOrBrowse(
         file: FileEntry,
         folder: String,
     ): PatchingStep =
         try {
-            preview(PatchingStep.Previewing(file.path, service.suggest(file.path, folder)), folder)
+            look(file, folder)
         } catch (e: PatchingException) {
             PatchingStep.ChoosingFile(service.browse(null), e)
         }
@@ -247,6 +275,50 @@ class PatchingModel internal constructor(
             }
     }
 
+    /** Only to be called when the user agreed to start the program. */
+    fun runProgram() {
+        val asking = step as? PatchingStep.AskingProgram ?: return
+        val patching = state.value.patching ?: return
+        val done = CompletableDeferred<Unit>().also { programDone = it }
+        show(PatchingStep.RunningProgram(asking.info.gameFolder))
+        work =
+            scope.launch {
+                val next =
+                    try {
+                        val result =
+                            service.runProgram(
+                                asking.file.path,
+                                patching.game.game,
+                                patchId,
+                                patching.title,
+                                onStep = { now ->
+                                    updateStep { if (it is PatchingStep.RunningProgram) it.copy(now = now) else it }
+                                },
+                                confirmDone = done::await,
+                            )
+                        if (result != null) forgetDownload(asking.file.path)
+                        loadInstalled()
+                        PatchingStep.Finished(messageFor(result))
+                    } catch (_: CancellationException) {
+                        asking
+                    } catch (e: PatchingException) {
+                        asking.copy(problem = e)
+                    }
+                show(next)
+            }
+    }
+
+    /** The user says that the installer, which has ended, did not leave anything else running. */
+    fun confirmProgramDone() {
+        programDone?.complete(Unit)
+    }
+
+    /** Only works while the game is backed up. */
+    fun cancelProgram() {
+        val now = (step as? PatchingStep.RunningProgram)?.now
+        if (now is ProgramStep.BackingUp) work?.cancel()
+    }
+
     /** The screen changes once the game is back as it was. */
     fun cancelInstall() {
         updateStep { if (it is PatchingStep.Installing) it.copy(cancelling = true) else it }
@@ -299,7 +371,8 @@ class PatchingModel internal constructor(
     /** Stops an install or download, or waits for an undo, so that the app can be closed. */
     suspend fun finish() {
         cancelInstall()
-        if (step?.isBusy != true) work?.cancel()
+        // An installer may stay open for long. The next start then finds out what it changed.
+        if (step?.isBusy != true || step is PatchingStep.RunningProgram) work?.cancel()
         work?.join()
     }
 

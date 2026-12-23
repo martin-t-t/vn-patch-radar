@@ -72,6 +72,67 @@ jobs:
         env:
           PATCHER_ARCHIVES: ${{ github.workspace }}/archives
 
+  windows:
+    name: Tests on Windows
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v6
+      - run: ./gradlew.bat :patcher:test :patching:test :desktopApp:test
+
+  proton:
+    name: Installer through Proton
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      PROTON: GE-Proton10-34
+      PROTON_SHA256: 51c580b66a833c73998fe00f0717eeac57197654040a2f2ed5189e3ee68d773d
+      RUNTIME: 3.0.20261110.268881
+      RUNTIME_SHA256: 9dc42df7e39c751017b19f7e7bca13bbc500f9d54c48abe1184225dfbcec8d4b
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v6
+      - uses: actions/cache@v5
+        with:
+          path: downloads
+          key: ${{ env.PROTON }}-${{ env.RUNTIME }}
+      - name: Get Proton and the runtime of Steam
+        run: |
+          mkdir -p downloads real/proton real/runtime
+          cd downloads
+          [ -f proton.tar.gz ] || curl -fsSL --retry 3 -o proton.tar.gz "https://github.com/GloriousEggroll/proton-ge-custom/releases/download/$PROTON/$PROTON.tar.gz"
+          [ -f runtime.tar.xz ] || curl -fsSL --retry 3 -o runtime.tar.xz "https://repo.steampowered.com/steamrt3/images/$RUNTIME/SteamLinuxRuntime_sniper.tar.xz"
+          echo "$PROTON_SHA256  proton.tar.gz" | sha256sum -c
+          echo "$RUNTIME_SHA256  runtime.tar.xz" | sha256sum -c
+          tar xzf proton.tar.gz -C ../real/proton --strip-components=1 &
+          tar xJf runtime.tar.xz -C ../real/runtime --strip-components=1
+          wait
+      - name: Make an installer
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -yq nsis xvfb
+          makensis -V2 desktopApp/src/test/nsis/setup.nsi
+          mv desktopApp/src/test/nsis/Setup.exe real/
+      # SteamOS allows this. Ubuntu needs a setting for it.
+      - name: Allow the runtime to make its container
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - run: xvfb-run -a ./gradlew :desktopApp:test --tests '*runsARealInstaller'
+        timeout-minutes: 12
+        env:
+          PROTON_TEST: ${{ github.workspace }}/real
+          PROTON_LOG: 1
+      - if: failure()
+        run: tail -n 150 ~/steam-*.log
+
   second-display:
     name: Android second display
     runs-on: ubuntu-latest

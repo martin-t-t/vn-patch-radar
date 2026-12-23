@@ -31,7 +31,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 
 /** How many files are listed before the user asks for all of them. */
@@ -102,6 +104,14 @@ internal fun PatchingScreen(
                 }
             }
         }
+    }
+
+    is PatchingStep.AskingProgram -> {
+        AskProgram(patching, step, model, onBack, focusOnShow)
+    }
+
+    is PatchingStep.RunningProgram -> {
+        RunProgram(patching, step, model, focusOnShow)
     }
 
     is PatchingStep.AskingUndo -> {
@@ -202,7 +212,7 @@ private fun ChooseFile(
             Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.padding(top = 6.dp)) {
                 Heading(listing.name)
                 Text(
-                    "Download the patch from its page first. ZIP and 7Z files can be installed.",
+                    "Download the patch from its page first. ZIP and 7Z files work, and installers on a PC or Steam Deck.",
                     style = Type.body,
                     color = Palette.muted,
                 )
@@ -374,6 +384,103 @@ private fun ChoosePlace(
 }
 
 @Composable
+private fun AskProgram(
+    patching: Patching,
+    step: PatchingStep.AskingProgram,
+    model: PatchingModel,
+    onBack: () -> Unit,
+    focusOnShow: Boolean,
+) = Page(
+    "Start this installer?",
+    patching,
+    focusOnShow,
+    listOf(PageButton("Back", onBack), PageButton("Back up and start", model::runProgram, Palette.accent)),
+) {
+    step.problem?.let { item(key = "problem") { Notice(messageFor(it)) } }
+    item(key = "risk") {
+        Notice(
+            "${step.file.name} is a program. It can change anything on this device that you can, and this app cannot " +
+                "check it. Only start it if you trust where it comes from.",
+        )
+    }
+    item(key = "backup") {
+        Text(
+            "The app first copies the whole game, ${sizeText(step.info.backupSize)}. Undoing puts the folder of the " +
+                "game back, but not what the installer changes elsewhere. Close the game before you start.",
+            style = Type.body,
+            color = Palette.text,
+        )
+    }
+    item(key = "folder") { GameFolder(step.info.gameFolder) }
+}
+
+/** The user may have to give it to the installer. */
+@Suppress("DEPRECATION") // Its replacement cannot copy text in shared code yet.
+@Composable
+private fun GameFolder(path: String) {
+    val clipboard = LocalClipboardManager.current
+    var copied by remember { mutableStateOf(false) }
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 6.dp)) {
+        Heading("If the installer asks for the game")
+        Text("Choose this folder:", style = Type.body, color = Palette.muted)
+        Text(path, style = Type.strong, color = Palette.text)
+        ActionButton(if (copied) "Copied" else "Copy the folder", {
+            clipboard.setText(AnnotatedString(path))
+            copied = true
+        })
+    }
+}
+
+@Composable
+private fun RunProgram(
+    patching: Patching,
+    step: PatchingStep.RunningProgram,
+    model: PatchingModel,
+    focusOnShow: Boolean,
+) {
+    val now = step.now
+    val (title, buttons) =
+        when (now) {
+            is ProgramStep.BackingUp -> {
+                "Backing up the game" to listOf(PageButton("Cancel", model::cancelProgram))
+            }
+
+            ProgramStep.Running -> {
+                "The installer is open" to emptyList()
+            }
+
+            ProgramStep.Ended -> {
+                "Is the installer finished?" to
+                    listOf(PageButton("Yes, it is finished", model::confirmProgramDone, Palette.accent))
+            }
+
+            ProgramStep.Comparing -> {
+                "Looking at what changed" to emptyList()
+            }
+        }
+    Page(title, patching, focusOnShow, buttons) {
+        when (now) {
+            is ProgramStep.BackingUp -> {
+                item(key = "progress") { Progress(now.progress) }
+            }
+
+            ProgramStep.Running -> {
+                item(key = "text") { Notice("Follow its steps in its own window. It may take a moment to appear.") }
+                item(key = "folder") { GameFolder(step.gameFolder) }
+            }
+
+            ProgramStep.Ended -> {
+                item(key = "text") { Notice("Some installers go on in another window. Wait until all are closed.") }
+            }
+
+            ProgramStep.Comparing -> {
+                item(key = "progress") { Progress(null) }
+            }
+        }
+    }
+}
+
+@Composable
 private fun AskUndo(
     patching: Patching,
     step: PatchingStep.AskingUndo,
@@ -400,7 +507,7 @@ private fun AskUndo(
                     }
 
                     else -> {
-                        "The files that the patch added are removed, and the original files are put back."
+                        "The files that the patch added to the game are removed, and the original files are put back."
                     }
                 },
             )

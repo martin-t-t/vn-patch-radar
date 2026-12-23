@@ -1,5 +1,6 @@
 package io.github.martintt.vnpatchradar.ui
 
+import io.github.martintt.vnpatchradar.core.InstalledGame
 import io.github.martintt.vnpatchradar.core.Patch
 import io.github.martintt.vnpatchradar.core.download.DownloadSource
 import io.github.martintt.vnpatchradar.core.download.DownloadableFile
@@ -60,11 +61,63 @@ interface PatchingService {
         onProgress: (Float) -> Unit,
     )
 
+    /** To be asked when [suggest] says that the file is a program. */
+    suspend fun inspectProgram(
+        file: String,
+        game: InstalledGame,
+    ): ProgramInfo
+
+    /**
+     * Backs up the game, starts the program and waits until it is done. Cancelling does not end the program.
+     *
+     * @param onStep says what is going on.
+     * @param confirmDone is called when the program has ended. It may have started another one, so this asks the user.
+     * @return what changed in the folder of the game, or null when nothing did.
+     */
+    suspend fun runProgram(
+        file: String,
+        game: InstalledGame,
+        patchId: String,
+        title: String,
+        onStep: (ProgramStep) -> Unit,
+        confirmDone: suspend () -> Unit,
+    ): ProgramResult?
+
     suspend fun undo(
         id: Int,
         leaveChanged: Boolean,
     ): UndoAnswer
 }
+
+/**
+ * @property gameFolder the folder of the game as the program sees it.
+ * @property backupSize how many bytes are copied before the program starts.
+ */
+data class ProgramInfo(
+    val gameFolder: String,
+    val backupSize: Long,
+)
+
+sealed interface ProgramStep {
+    /** @property progress from 0 to 1. */
+    data class BackingUp(
+        val progress: Float = 0f,
+    ) : ProgramStep
+
+    data object Running : ProgramStep
+
+    /** The program has ended. */
+    data object Ended : ProgramStep
+
+    data object Comparing : ProgramStep
+}
+
+/** How many files changed in the folder of the game. */
+data class ProgramResult(
+    val added: Int,
+    val replaced: Int,
+    val removed: Int,
+)
 
 /** @property halfUndone true when undoing it was started but did not finish. */
 data class InstalledPatchInfo(
@@ -167,6 +220,11 @@ enum class PatchingProblem {
     NOT_CONNECTED,
     SITE_BUSY,
     SITE_REFUSED,
+
+    /** The program did not start, or the user said no to a warning of the system. */
+    NOT_STARTED,
+    NOT_FROM_STEAM,
+    NO_PROTON,
 }
 
 internal fun messageFor(problem: PatchingException): String {
@@ -177,7 +235,7 @@ internal fun messageFor(problem: PatchingException): String {
         }
 
         PatchingProblem.PROGRAM -> {
-            "This is a program, not an archive. This app cannot run installers yet."
+            "This is a program. Installers can only be started on a PC or Steam Deck."
         }
 
         PatchingProblem.UNKNOWN_FILE -> {
@@ -251,7 +309,7 @@ internal fun messageFor(problem: PatchingException): String {
         }
 
         PatchingProblem.NOTHING_TO_DOWNLOAD -> {
-            "There is no ZIP or 7Z file that this app can find. Look for the file on the page of the patch."
+            "There is no file that this app can install. Look for the file on the page of the patch."
         }
 
         PatchingProblem.NOT_CONNECTED -> {
@@ -264,6 +322,19 @@ internal fun messageFor(problem: PatchingException): String {
 
         PatchingProblem.SITE_REFUSED -> {
             "The site did not give the file. It may be gone, or only work in a browser. Open the page of the patch."
+        }
+
+        PatchingProblem.NOT_STARTED -> {
+            "The installer was not started."
+        }
+
+        PatchingProblem.NOT_FROM_STEAM -> {
+            "On this device, installers can only be started for games from Steam."
+        }
+
+        PatchingProblem.NO_PROTON -> {
+            "Installers run in the same place as the game, and that does not exist yet. Start the game once in Steam " +
+                "with Proton, close it, then try again."
         }
     }
 }
@@ -334,6 +405,18 @@ sealed interface PatchingStep {
         val cancelling: Boolean = false,
     ) : PatchingStep
 
+    /** Asks before a program is started. */
+    data class AskingProgram(
+        val file: FileEntry,
+        val info: ProgramInfo,
+        val problem: PatchingException? = null,
+    ) : PatchingStep
+
+    data class RunningProgram(
+        val gameFolder: String,
+        val now: ProgramStep = ProgramStep.BackingUp(),
+    ) : PatchingStep
+
     /** @property answer why it could not be done at once. */
     data class AskingUndo(
         val patch: InstalledPatchInfo,
@@ -352,4 +435,5 @@ sealed interface PatchingStep {
 internal val Patch.downloadLink get() = links.firstOrNull { downloadSourceOf(it.url) != null }?.url
 
 /** While this is so, the user cannot leave. */
-internal val PatchingStep.isBusy get() = this is PatchingStep.Installing || this == PatchingStep.Undoing
+internal val PatchingStep.isBusy get() =
+    this is PatchingStep.Installing || this is PatchingStep.RunningProgram || this == PatchingStep.Undoing

@@ -190,6 +190,7 @@ internal class FakePatching : PatchingService {
                 listOf(
                     FileEntry("french.zip", "/home/Downloads/french.zip", false, 12_345_678, "2026-12-20"),
                     FileEntry("broken.rar", "/home/Downloads/broken.rar", false, 10, "2026-12-19"),
+                    FileEntry("Setup.exe", "/home/Downloads/Setup.exe", false, 5_000_000, "2026-12-18"),
                     FileEntry("old", "/home/Downloads/old", true),
                 ),
             )
@@ -218,6 +219,7 @@ internal class FakePatching : PatchingService {
         gameFolder: String,
     ): PlaceSuggestion {
         if (file.endsWith("rar")) throw PatchingException(PatchingProblem.RAR)
+        if (file.endsWith("exe")) throw PatchingException(PatchingProblem.PROGRAM)
         return PlaceSuggestion(PatchPlace("patch"), isCertain, listOf("patch", "extras"), listOf("Data", "Save"))
     }
 
@@ -240,6 +242,37 @@ internal class FakePatching : PatchingService {
     ) {
         whileInstalling(onProgress)
         installs += InstalledPatchInfo(installs.size + 1, gameKey, patchId, title)
+    }
+
+    var programProblem: PatchingProblem? = null
+    var whileBackingUp: suspend () -> Unit = {}
+    var whileRunning: suspend () -> Unit = {}
+    var programResult: ProgramResult? = ProgramResult(added = 3, replaced = 2, removed = 0)
+
+    override suspend fun inspectProgram(
+        file: String,
+        game: InstalledGame,
+    ): ProgramInfo {
+        programProblem?.let { throw PatchingException(it) }
+        return ProgramInfo("Z:\\games\\${game.title}", 1_500_000_000)
+    }
+
+    override suspend fun runProgram(
+        file: String,
+        game: InstalledGame,
+        patchId: String,
+        title: String,
+        onStep: (ProgramStep) -> Unit,
+        confirmDone: suspend () -> Unit,
+    ): ProgramResult? {
+        onStep(ProgramStep.BackingUp(0.5f))
+        whileBackingUp()
+        onStep(ProgramStep.Running)
+        whileRunning()
+        onStep(ProgramStep.Ended)
+        confirmDone()
+        if (programResult != null) installs += InstalledPatchInfo(installs.size + 1, game.key, patchId, title)
+        return programResult
     }
 
     override suspend fun undo(

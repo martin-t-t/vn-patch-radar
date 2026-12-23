@@ -38,6 +38,7 @@ import io.github.martintt.vnpatchradar.core.InstalledGame
 import io.github.martintt.vnpatchradar.core.Store
 import io.github.martintt.vnpatchradar.core.download.DownloadableFile
 import io.github.martintt.vnpatchradar.core.vndb.VndbException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlin.test.Test
@@ -613,6 +614,56 @@ class AppTest {
             onNodeWithText("Put in: the main folder of the game").performClick()
             onNodeWithText("Save").performClick()
             onNodeWithText("Install").assertIsDisplayed()
+        }
+
+    @Test
+    fun controllerAloneRunsAnInstaller() =
+        patchingApp(SMALL) { patching ->
+            val running = CompletableDeferred<Unit>()
+            patching.whileRunning = { running.await() }
+            focusTile("Beta")
+            press(Key.Enter)
+            pressUntilFocused(Key.DirectionDown, "Install from a file")
+            press(Key.Enter)
+            pressUntilFocused(Key.DirectionDown, "Setup.exe")
+            press(Key.Enter)
+            onNodeWithText("Start this installer?").assertIsDisplayed()
+            onNodeWithText("Setup.exe is a program.", substring = true).assertIsDisplayed()
+            onNodeWithText("1.5 GB", substring = true).assertIsDisplayed()
+            pressUntilFocused(Key.DirectionRight, "Back up and start")
+            press(Key.Enter)
+
+            onNodeWithText("The installer is open").assertIsDisplayed()
+            onNodeWithText("Z:\\games\\Beta").assertIsDisplayed()
+            // Leaving would lose track of it.
+            press(Key.Escape)
+            onNodeWithText("The installer is open").assertIsDisplayed()
+            running.complete(Unit)
+            waitForIdle()
+            onNodeWithText("Is the installer finished?").assertIsDisplayed()
+            pressUntilFocused(Key.Tab, "Yes, it is finished")
+            press(Key.Enter)
+            onNodeWithText("3 added, 2 changed", substring = true).assertIsDisplayed()
+            pressUntilFocused(Key.Tab, "Back to patches")
+            press(Key.Enter)
+            onNodeWithText("Undo patch").assertExists()
+        }
+
+    @Test
+    fun explainsWhyAnInstallerCannotRun() =
+        patchingApp(WIDE) { patching ->
+            patching.programProblem = PatchingProblem.NO_PROTON
+            tile("Beta").performClick()
+            onAllNodesWithText("Install from a file")[0].performClick()
+            onNodeWithText("Setup.exe").performClick()
+            onNodeWithText("Start the game once in Steam", substring = true).assertIsDisplayed()
+
+            patching.programProblem = null
+            patching.programResult = null
+            onNodeWithText("Setup.exe").performClick()
+            onNodeWithText("Back up and start").performClick()
+            onNodeWithText("Yes, it is finished").performClick()
+            onNodeWithText("changed nothing", substring = true).assertIsDisplayed()
         }
 
     @Test

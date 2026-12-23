@@ -23,6 +23,7 @@ import io.github.martintt.vnpatchradar.core.settings.DatabaseSettingsStore
 import io.github.martintt.vnpatchradar.core.settings.vndbLanguage
 import io.github.martintt.vnpatchradar.core.vndb.VndbClient
 import io.github.martintt.vnpatchradar.core.vndb.VndbPatchSource
+import io.github.martintt.vnpatchradar.desktop.steam.ProtonPrograms
 import io.github.martintt.vnpatchradar.desktop.steam.SteamGameDetector
 import io.github.martintt.vnpatchradar.patcher.PatchInstaller
 import io.github.martintt.vnpatchradar.patching.LocalPatching
@@ -98,9 +99,10 @@ private fun createModel(folder: Path): AppModel {
         patchingService =
             LocalPatching(
                 PatchInstaller(folder.resolve("installs")),
-                DownloadClient(Java.create()),
+                DownloadClient(Java.create(), programs = true),
                 ::downloadFolder,
                 ::storagePlaces,
+                if (IS_WINDOWS) WindowsPrograms else ProtonPrograms(),
             ),
     )
 }

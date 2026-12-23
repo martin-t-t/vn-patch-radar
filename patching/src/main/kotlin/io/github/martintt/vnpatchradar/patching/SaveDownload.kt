@@ -6,6 +6,8 @@ import io.github.martintt.vnpatchradar.patcher.PatchException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.FileOutputStream
+import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
 import java.security.MessageDigest
@@ -44,11 +46,24 @@ internal suspend fun saveDownload(
             }
             val sha256 = hash.digest().joinToString("") { "%02x".format(it) }
             if (file.sha256 != null && file.sha256 != sha256) throw PatchException.DamagedArchive()
-            Files.move(part, freeName(folder, name)).toFile()
+            val saved = Files.move(part, freeName(folder, name)).toFile()
+            if (saved.extension == "exe" && IS_WINDOWS) markAsDownloaded(saved)
+            saved
         } finally {
             part.deleteIfExists()
         }
     }
+
+private val IS_WINDOWS = System.getProperty("os.name").startsWith("Windows")
+
+/** Browsers do this too. Windows then checks the program before it starts, and warns when it does not know it. */
+private fun markAsDownloaded(file: File) {
+    try {
+        FileOutputStream("$file:Zone.Identifier").use { it.write("[ZoneTransfer]\r\nZoneId=3\r\n".encodeToByteArray()) }
+    } catch (_: IOException) {
+        // Not all disks can store it.
+    }
+}
 
 /** Like browsers do: `patch (1).zip` when there is a `patch.zip`. */
 private fun freeName(
@@ -64,7 +79,7 @@ private fun freeName(
 
 /** The name comes from the internet, so it must not lead to another folder or have a special meaning. */
 internal fun safeFileName(name: String): String {
-    val extension = if (name.endsWith(".7z", ignoreCase = true)) "7z" else "zip"
+    val extension = name.substringAfterLast('.').lowercase().takeIf { it in setOf("7z", "exe") } ?: "zip"
     val base =
         name
             .substringBeforeLast('.')

@@ -55,10 +55,17 @@ sealed class DownloadException(
     ) : DownloadException(reason)
 }
 
-/** Finds and downloads the files behind a [DownloadSource], without an account and only over HTTPS. */
+/**
+ * Finds and downloads the files behind a [DownloadSource], without an account and only over HTTPS.
+ *
+ * @param programs whether to look for installers too.
+ */
 class DownloadClient(
     engine: HttpClientEngine,
+    programs: Boolean = false,
 ) {
+    private val extensions = if (programs) ARCHIVES + ".exe" else ARCHIVES
+
     // It never follows a redirect from HTTPS to HTTP.
     private val http =
         HttpClient(engine) {
@@ -109,7 +116,7 @@ class DownloadClient(
 
     private fun filesOf(release: ReleaseDto): List<DownloadableFile> =
         release.assets
-            .filter { asset -> ARCHIVES.any { asset.name.endsWith(it, ignoreCase = true) } }
+            .filter { asset -> extensions.any { asset.name.endsWith(it, ignoreCase = true) } }
             .filterNot { OTHER_SYSTEMS.containsMatchIn(it.name) }
             .map { asset ->
                 val hash =

@@ -9,6 +9,7 @@ import io.ktor.client.engine.java.Java
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.rules.TemporaryFolder
 import java.net.InetAddress
@@ -72,6 +73,17 @@ class SaveDownloadTest {
     }
 
     @Test
+    fun marksInstallersAsDownloadedOnWindows() {
+        assumeTrue(System.getProperty("os.name").startsWith("Windows"))
+        val file = DownloadableFile("Setup.EXE", "http://localhost:${server.address.port}/whole")
+        val saved =
+            runBlocking { saveDownload(DownloadClient(Java.create()), file, temporary.root.toPath()) { _, _ -> } }
+        assertEquals("Setup.exe", saved.name)
+        val mark = java.io.FileInputStream("$saved:Zone.Identifier").use { it.readBytes().decodeToString() }
+        assertTrue("ZoneId=3" in mark)
+    }
+
+    @Test
     fun leavesNothingWhenItFails() {
         assertFailsWith<PatchException.DamagedArchive> { save("whole", sha256 = "00") }
         assertFailsWith<DownloadException.Interrupted> { save("broken") }
@@ -103,7 +115,8 @@ class SaveDownloadTest {
             "C:\\evil.zip" to "C__evil.zip",
             "nul.zip" to "patch nul.zip",
             ".zip" to "patch.zip",
-            "evil.exe" to "evil.zip",
+            "Setup.EXE" to "Setup.exe",
+            "evil.scr" to "evil.zip",
             "gpj\u202eexe.zip" to "gpj_exe.zip",
             "a".repeat(300) + ".zip" to "a".repeat(100) + ".zip",
         ).forEach { (name, safe) -> assertEquals(safe, safeFileName(name)) }

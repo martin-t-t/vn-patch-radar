@@ -1,7 +1,9 @@
 package io.github.martintt.vnpatchradar.patcher
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -9,6 +11,7 @@ import kotlinx.coroutines.withContext
 import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
+import java.io.UncheckedIOException
 import java.nio.channels.FileChannel
 import java.nio.channels.OverlappingFileLockException
 import java.nio.file.DirectoryNotEmptyException
@@ -20,6 +23,7 @@ import java.nio.file.StandardOpenOption
 import java.util.zip.CRC32
 import kotlin.io.path.exists
 import kotlin.io.path.isDirectory
+import kotlin.io.path.isRegularFile
 import kotlin.io.path.relativeTo
 
 /**
@@ -34,6 +38,13 @@ data class InstalledPatch(
     val patchId: String,
     val title: String,
     val halfUndone: Boolean,
+)
+
+/** How many files of the game an installer changed. */
+data class ProgramChanges(
+    val added: Int,
+    val replaced: Int,
+    val removed: Int,
 )
 
 sealed interface UndoResult {
@@ -182,6 +193,155 @@ class PatchInstaller internal constructor(
             }
         }
 
+    /** How many bytes [installWith] has to copy. */
+    suspend fun sizeOf(game: Path): Long =
+        withContext(Dispatchers.IO) {
+            if (!game.isDirectory()) throw PatchException.GameFolderMissing()
+            contentOf(game).files.sumOf { Files.size(game.resolve(it)) }
+        }
+
+    /**
+     * Lets an installer change the game. Nobody knows before what it will do, so the whole game is backed up first.
+     * Afterwards, only the files that it changed are kept.
+     *
+     * When this is cancelled while the installer runs, [recover] does the rest.
+     *
+     * @param onProgress gets the number of copied bytes and the total.
+     * @param run starts the installer and returns once it is done.
+     * @return what changed, or null when nothing did.
+     */
+    suspend fun installWith(
+        game: Path,
+        gameKey: String,
+        patchId: String,
+        title: String,
+        onProgress: (Long, Long) -> Unit = { _, _ -> },
+        run: suspend () -> Unit,
+    ): ProgramChanges? =
+        exclusively {
+            if (!game.isDirectory()) throw PatchException.GameFolderMissing()
+            val realGame = game.toRealPath()
+            val content = contentOf(realGame)
+            val total = content.files.sumOf { Files.size(realGame.resolve(it)) }
+            val missing = total - storage.toFile().usableSpace
+            if (missing > 0) throw PatchException.NotEnoughSpace(missing)
+            var record =
+                InstallRecord(records.nextNumber(), gameKey, "$realGame", patchId, title, InstallState.PREPARING)
+            try {
+                records.save(record)
+                var done = 0L
+                val originals =
+                    content.files.mapIndexed { index, path ->
+                        onStep()
+                        val hash =
+                            copyQuickly(realGame.resolve(path), records.backup(record, "$index")) {
+                                done += it
+                                onProgress(done, total)
+                            }
+                        OriginalFile(path, hash, "$index")
+                    }
+                record =
+                    record.copy(
+                        state = InstallState.RUNNING,
+                        originals = originals,
+                        originalFolders = content.folders,
+                    )
+                onStep()
+                records.save(record)
+            } catch (e: Throwable) {
+                // The game was not touched yet.
+                records.delete(record)
+                throw e
+            }
+            try {
+                run()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // It may have done something before it failed.
+                keepChanges(record)
+                throw e
+            }
+            keepChanges(record)
+        }
+
+    private class GameContent(
+        val files: List<String>,
+        val folders: List<String>,
+    )
+
+    /** Leaves out links, whose targets do not belong to the game. */
+    private suspend fun contentOf(game: Path): GameContent {
+        val files = mutableListOf<String>()
+        val folders = mutableListOf<String>()
+        try {
+            Files.walk(game).use { paths ->
+                paths.iterator().forEach { path ->
+                    currentCoroutineContext().ensureActive()
+                    val parts = path.relativeTo(game).map { "$it" }
+                    when {
+                        path == game || parts.first() == STAGING_FOLDER -> Unit
+                        path.isDirectory(LinkOption.NOFOLLOW_LINKS) -> folders += parts.joinToString("/")
+                        path.isRegularFile(LinkOption.NOFOLLOW_LINKS) -> files += parts.joinToString("/")
+                    }
+                }
+            }
+        } catch (e: UncheckedIOException) {
+            throw checkNotNull(e.cause)
+        }
+        return GameContent(files, folders)
+    }
+
+    /** Compares the game with its backup, and turns the record into that of an installed patch. */
+    private suspend fun keepChanges(record: InstallRecord): ProgramChanges? {
+        val game = Paths.get(record.game)
+        if (!game.isDirectory()) throw PatchException.GameFolderMissing()
+        val content = contentOf(game)
+        val originals = record.originals.associateBy { it.path }
+        val current = content.files.toSet()
+        val removed =
+            record.originals.filterNot { it.path in current }.map { ChangedFile(it.path, null, it.hash, it.backup) }
+        val written =
+            content.files.mapNotNull { path ->
+                val old = originals[path]
+                val hash = hashOf(game.resolve(path))
+                if (hash == null ||
+                    hash == old?.hash
+                ) {
+                    null
+                } else {
+                    ChangedFile(path, hash, old?.hash, old?.backup.orEmpty())
+                }
+            }
+        val changes = removed + written
+        if (changes.isEmpty()) {
+            onStep()
+            records.delete(record)
+            return null
+        }
+        val folders = record.originalFolders.toSet()
+        val installed =
+            record.copy(
+                state = InstallState.INSTALLED,
+                files = changes,
+                newFolders = content.folders.filterNot { it in folders }.sortedBy { path -> path.count { it == '/' } },
+                originals = emptyList(),
+                originalFolders = emptyList(),
+            )
+        onStep()
+        records.save(installed)
+        val needed = changes.map { it.backup }.toSet()
+        record.originals.filterNot { it.backup in needed }.forEach {
+            onStep()
+            Files.deleteIfExists(records.backup(record, it.backup))
+        }
+        return ProgramChanges(
+            added = written.count { it.oldHash == null },
+            replaced = written.count { it.oldHash != null },
+            removed = removed.size,
+        )
+    }
+
     /** Returns the hash of each unpacked file, in the order of the plan. */
     private suspend fun unpack(
         archive: PatchArchive,
@@ -302,7 +462,8 @@ class PatchInstaller internal constructor(
                 // The last one first, because it may lie over another.
                 records.load().filter { it.state != InstallState.INSTALLED }.reversed().mapNotNull { record ->
                     try {
-                        putBack(record)
+                        // What an installer did stays, so that the user can decide about it.
+                        if (record.state == InstallState.RUNNING) keepChanges(record) else putBack(record)
                         null
                     } catch (_: IOException) {
                         record.title

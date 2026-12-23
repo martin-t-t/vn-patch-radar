@@ -2,6 +2,7 @@ package io.github.martintt.vnpatchradar.patcher
 
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import java.io.ByteArrayOutputStream
@@ -12,7 +13,6 @@ import java.nio.file.Path
 import java.nio.file.StandardOpenOption
 import kotlin.io.path.deleteExisting
 import kotlin.io.path.exists
-import kotlin.io.path.fileSize
 import kotlin.io.path.readBytes
 import kotlin.io.path.writeBytes
 import kotlin.io.path.writeText
@@ -417,6 +417,108 @@ class PatchInstallerTest {
         }
     }
 
+    private val changedByProgram =
+        original - "Data/voice.xp3" + mapOf("Data/Script.xp3" to "french", "fr/" to null, "fr/font.ttf" to "font")
+
+    private fun actAsProgram() {
+        game.put("Data/Script.xp3", "french")
+        game.put("fr/font.ttf", "font")
+        game.resolve("Data/voice.xp3").deleteExisting()
+    }
+
+    private suspend fun runProgram(
+        installer: PatchInstaller,
+        run: suspend () -> Unit = ::actAsProgram,
+    ) = installer.installWith(game, "STEAM/id/1", "r1", "French", run = run)
+
+    @Test
+    fun undoesWhatAProgramChanged() =
+        runBlocking {
+            assertEquals(21, installer.sizeOf(game))
+            val progress = mutableListOf<Pair<Long, Long>>()
+            val changes =
+                installer.installWith(game, "STEAM/id/1", "r1", "French", { done, all -> progress += done to all }) {
+                    // Everything is backed up by now.
+                    assertEquals(21L to 21L, progress.last())
+                    actAsProgram()
+                }
+            assertEquals(ProgramChanges(added = 1, replaced = 1, removed = 1), changes)
+            assertEquals(changedByProgram, game.content())
+            // Only the originals of the changed files are kept.
+            assertEquals(4, storage.content().keys.count { !it.endsWith("/") })
+            val patch = installer.installed().single()
+            assertEquals("French", patch.title)
+            assertEquals(UndoResult.Done, undo(patch))
+            assertEquals(original, game.content())
+            assertEquals(setOf("lock"), storage.content().keys)
+        }
+
+    @Test
+    fun keepsNothingWhenAProgramChangedNothing() =
+        runBlocking {
+            assertEquals(null, runProgram(installer) {})
+            assertEquals(emptyList(), installer.installed())
+            assertEquals(setOf("lock"), storage.content().keys)
+        }
+
+    @Test
+    fun failedProgramCanBeUndone() {
+        assertFailsWith<IOException> {
+            runBlocking {
+                runProgram(installer) {
+                    actAsProgram()
+                    throw IOException("crash")
+                }
+            }
+        }
+        assertEquals(changedByProgram, game.content())
+        assertEquals(UndoResult.Done, undo(installer.installed().single()))
+        assertEquals(original, game.content())
+    }
+
+    @Test
+    fun cancellingWhileAProgramRunsIsFinishedAtTheNextStart() {
+        runBlocking {
+            lateinit var running: Job
+            running =
+                launch(start = CoroutineStart.LAZY) {
+                    runProgram(installer) {
+                        actAsProgram()
+                        running.cancel()
+                        awaitCancellation()
+                    }
+                }
+            running.join()
+        }
+        assertEquals(emptyList(), installer.installed())
+        assertEquals(emptyList(), runBlocking { installer.recover() })
+        assertEquals(changedByProgram, game.content())
+        assertEquals(UndoResult.Done, undo(installer.installed().single()))
+        assertEquals(original, game.content())
+    }
+
+    @Test
+    fun cancellingTheBackupLeavesNothing() {
+        runBlocking {
+            lateinit var running: Job
+            running =
+                launch(start = CoroutineStart.LAZY) {
+                    installer.installWith(game, "g", "p", "t", { _, _ -> running.cancel() }) { error("started") }
+                }
+            running.join()
+        }
+        assertEquals(setOf("lock"), storage.content().keys)
+    }
+
+    @Test
+    fun crashAtAnyStepAroundAProgramCanBeUndone() =
+        atEachStep({ runProgram(it) }) { step ->
+            assertEquals(emptyList(), runBlocking { installer.recover() })
+            installer.installed().forEach { assertEquals(UndoResult.Done, undo(it), "step $step") }
+            assertEquals(original, game.content(), "step $step")
+            assertEquals(setOf("lock"), storage.content().keys, "step $step")
+        }
+
     private fun plan(
         layout: Layout = Layout(),
         file: Path = archive,
@@ -469,6 +571,6 @@ class PatchInstallerTest {
         storage.toFile().deleteRecursively()
         from.resolve("game").toFile().copyRecursively(game.toFile())
         from.resolve("storage").toFile().copyRecursively(storage.toFile())
-        assertTrue(game.exists() && archive.fileSize() > 0)
+        assertTrue(game.exists())
     }
 }

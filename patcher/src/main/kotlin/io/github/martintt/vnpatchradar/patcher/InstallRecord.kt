@@ -17,6 +17,9 @@ internal enum class InstallState {
 
     /** Some files may have been changed. */
     APPLYING,
+
+    /** The whole game is backed up, and a program may be changing it. */
+    RUNNING,
     INSTALLED,
 
     /** Some files may have been put back. */
@@ -25,21 +28,30 @@ internal enum class InstallState {
 
 /**
  * @property path in the folder of the game, with `/`.
- * @property newHash of the file from the patch.
+ * @property newHash of the file from the patch, or null when an installer removed the file.
  * @property oldHash of the file it replaced, or null when there was none.
  * @property backup the name of the copy of the replaced file.
  */
 @Serializable
 internal data class ChangedFile(
     val path: String,
-    val newHash: String,
+    val newHash: String?,
     val oldHash: String? = null,
+    val backup: String,
+)
+
+/** A file of the game before an installer was started. */
+@Serializable
+internal data class OriginalFile(
+    val path: String,
+    val hash: String,
     val backup: String,
 )
 
 /**
  * @property sameFiles paths of files in the patch that the game had already.
  * @property newFolders folders that the patch adds, parents first.
+ * @property originals and [originalFolders] are the whole game, only while an installer runs.
  */
 @Serializable
 internal data class InstallRecord(
@@ -52,6 +64,8 @@ internal data class InstallRecord(
     val files: List<ChangedFile> = emptyList(),
     val sameFiles: List<String> = emptyList(),
     val newFolders: List<String> = emptyList(),
+    val originals: List<OriginalFile> = emptyList(),
+    val originalFolders: List<String> = emptyList(),
 )
 
 /** Keeps a numbered folder for each install, with its record and the backup of the replaced files. */

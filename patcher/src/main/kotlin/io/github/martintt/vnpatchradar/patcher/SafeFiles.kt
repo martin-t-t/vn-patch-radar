@@ -67,6 +67,25 @@ internal suspend fun copySafely(
     return hash.result()
 }
 
+/** Like [copySafely], but the copy may be lost when the power fails. Much faster for many files. */
+internal suspend fun copyQuickly(
+    from: Path,
+    to: Path,
+    onBlock: (Int) -> Unit,
+): String {
+    val hash = Sha256()
+    Files.newInputStream(from).use { input ->
+        Files.newOutputStream(to).use { output ->
+            input.forEachBlock { bytes, count ->
+                hash.add(bytes, count)
+                output.write(bytes, 0, count)
+                onBlock(count)
+            }
+        }
+    }
+    return hash.result()
+}
+
 /** Null when there is no such file. */
 internal suspend fun hashOf(file: Path): String? {
     if (!Files.isRegularFile(file)) return null
