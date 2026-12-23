@@ -90,8 +90,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
-      PROTON: GE-Proton10-34
-      PROTON_SHA256: 51c580b66a833c73998fe00f0717eeac57197654040a2f2ed5189e3ee68d773d
+      # Installers made with NSIS crash in 10-34.
+      PROTON: GE-Proton10-33
+      PROTON_SHA256: 850407c79582979022217b2fba1a8dbf6a90a46342ad1bbbd277c6c263c318b9
       RUNTIME: 3.0.20261110.268881
       RUNTIME_SHA256: 9dc42df7e39c751017b19f7e7bca13bbc500f9d54c48abe1184225dfbcec8d4b
     steps:

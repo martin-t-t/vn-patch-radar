@@ -18,7 +18,8 @@ private val DOWNLOAD_TIME = 1.hours
 
 private fun messageFor(result: ProgramResult?): String {
     if (result == null) {
-        return "The installer changed nothing in the folder of the game. It may have been closed, or used another one."
+        return "The installer changed nothing in the folder of the game. It may have been closed, or used another. " +
+            "On Steam Deck, it can help to choose another version of Proton for the game."
     }
     val parts =
         listOf(result.added to "added", result.replaced to "changed", result.removed to "removed")

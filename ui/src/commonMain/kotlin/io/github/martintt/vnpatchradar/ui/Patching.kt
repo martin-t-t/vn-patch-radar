@@ -71,7 +71,8 @@ interface PatchingService {
      * Backs up the game, starts the program and waits until it is done. Cancelling does not end the program.
      *
      * @param onStep says what is going on.
-     * @param confirmDone is called when the program has ended. It may have started another one, so this asks the user.
+     * @param confirmDone returns when the user says that the program is done. It may have started another one, and its
+     * end is not always noticed. Is called when the program starts.
      * @return what changed in the folder of the game, or null when nothing did.
      */
     suspend fun runProgram(

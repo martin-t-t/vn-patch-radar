@@ -41,6 +41,7 @@ import io.github.martintt.vnpatchradar.core.vndb.VndbException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.awaitCancellation
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -660,9 +661,11 @@ class AppTest {
 
             patching.programProblem = null
             patching.programResult = null
+            // Its end is not noticed.
+            patching.whileRunning = { awaitCancellation() }
             onNodeWithText("Setup.exe").performClick()
             onNodeWithText("Back up and start").performClick()
-            onNodeWithText("Yes, it is finished").performClick()
+            onNodeWithText("I have closed it").performClick()
             onNodeWithText("changed nothing", substring = true).assertIsDisplayed()
         }
 

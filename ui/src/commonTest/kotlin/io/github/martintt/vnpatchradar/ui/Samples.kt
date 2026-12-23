@@ -24,8 +24,11 @@ import io.github.martintt.vnpatchradar.core.settings.Settings
 import io.github.martintt.vnpatchradar.core.settings.SettingsStore
 import io.github.martintt.vnpatchradar.core.vndb.VisualNovelSearchResult
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.launch
 
 internal fun patch(
     id: String,
@@ -268,9 +271,15 @@ internal class FakePatching : PatchingService {
         onStep(ProgramStep.BackingUp(0.5f))
         whileBackingUp()
         onStep(ProgramStep.Running)
-        whileRunning()
-        onStep(ProgramStep.Ended)
-        confirmDone()
+        coroutineScope {
+            val running =
+                launch {
+                    whileRunning()
+                    onStep(ProgramStep.Ended)
+                }
+            confirmDone()
+            running.cancelAndJoin()
+        }
         if (programResult != null) installs += InstalledPatchInfo(installs.size + 1, game.key, patchId, title)
         return programResult
     }

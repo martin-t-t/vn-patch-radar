@@ -25,6 +25,9 @@ import io.github.martintt.vnpatchradar.ui.ProgramResult
 import io.github.martintt.vnpatchradar.ui.ProgramStep
 import io.github.martintt.vnpatchradar.ui.UndoAnswer
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.nio.file.Path
@@ -171,9 +174,16 @@ class LocalPatching(
                     },
                 ) {
                     onStep(ProgramStep.Running)
-                    runner.run(Paths.get(file), game)
-                    onStep(ProgramStep.Ended)
-                    confirmDone()
+                    coroutineScope {
+                        val running =
+                            launch {
+                                runner.run(Paths.get(file), game)
+                                onStep(ProgramStep.Ended)
+                            }
+                        // The user may be first, because not every version of Proton notices the end.
+                        confirmDone()
+                        running.cancelAndJoin()
+                    }
                     onStep(ProgramStep.Comparing)
                 }
             changes?.let { ProgramResult(it.added, it.replaced, it.removed) }

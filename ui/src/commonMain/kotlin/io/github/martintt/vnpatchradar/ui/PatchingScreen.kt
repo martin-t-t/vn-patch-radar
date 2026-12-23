@@ -446,7 +446,8 @@ private fun RunProgram(
             }
 
             ProgramStep.Running -> {
-                "The installer is open" to emptyList()
+                "The installer is open" to
+                    listOf(PageButton("I have closed it", model::confirmProgramDone))
             }
 
             ProgramStep.Ended -> {
@@ -465,7 +466,12 @@ private fun RunProgram(
             }
 
             ProgramStep.Running -> {
-                item(key = "text") { Notice("Follow its steps in its own window. It may take a moment to appear.") }
+                item(key = "text") {
+                    Notice(
+                        "Follow its steps in its own window. It may take a moment to appear. This page goes on by " +
+                            "itself when the installer closes. If it does not, use the button.",
+                    )
+                }
                 item(key = "folder") { GameFolder(step.gameFolder) }
             }
 
