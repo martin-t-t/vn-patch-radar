@@ -454,6 +454,21 @@ class PatchInstallerTest {
         }
 
     @Test
+    fun undoesAProgramThatWritesNamesInAnotherCase() =
+        runBlocking {
+            val changes =
+                runProgram(installer) {
+                    game.resolve("Data/Script.xp3").deleteExisting()
+                    game.put("Data/SCRIPT.XP3", "french")
+                }
+            // Windows takes both names for the same file, Linux does not.
+            val isSame = System.getProperty("os.name").startsWith("Windows")
+            assertEquals(if (isSame) ProgramChanges(0, 1, 0) else ProgramChanges(1, 0, 1), changes)
+            assertEquals(UndoResult.Done, undo(installer.installed().single()))
+            assertEquals(original.mapKeys { it.key.lowercase() }, game.content().mapKeys { it.key.lowercase() })
+        }
+
+    @Test
     fun keepsNothingWhenAProgramChangedNothing() =
         runBlocking {
             assertEquals(null, runProgram(installer) {})

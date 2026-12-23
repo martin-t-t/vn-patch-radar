@@ -298,11 +298,19 @@ class PatchInstaller internal constructor(
         if (!game.isDirectory()) throw PatchException.GameFolderMissing()
         val content = contentOf(game)
         val originals = record.originals.associateBy { it.path }
-        val current = content.files.toSet()
+        val listed = content.files.toSet()
+        // On Windows, an installer may have replaced a file by one whose name only differs in upper and lower case.
+        val renamed =
+            record.originals
+                .map { it.path }
+                .filter { it !in listed && game.resolve(it).isRegularFile(LinkOption.NOFOLLOW_LINKS) }
+                .associateBy { it.lowercase() }
+        val files = content.files.map { if (it in originals) it else renamed[it.lowercase()] ?: it }
+        val current = files.toSet()
         val removed =
             record.originals.filterNot { it.path in current }.map { ChangedFile(it.path, null, it.hash, it.backup) }
         val written =
-            content.files.mapNotNull { path ->
+            files.mapNotNull { path ->
                 val old = originals[path]
                 val hash = hashOf(game.resolve(path))
                 if (hash == null ||
