@@ -128,6 +128,8 @@ internal class ProtonPrograms(
         with(builder.environment()) {
             // They are for this app, or for the overlay of Steam, and break other programs.
             keys -= setOf("LD_LIBRARY_PATH", "LD_PRELOAD", "APPDIR", "APPIMAGE", "ARGV0", "OWD")
+            // Says that a game runs. Proton then stops with an error when it does not reach Steam.
+            keys -= "SteamGameId"
             this["STEAM_COMPAT_DATA_PATH"] = "${place.prefix}"
             this["STEAM_COMPAT_CLIENT_INSTALL_PATH"] = "${place.steam}"
             this["STEAM_COMPAT_INSTALL_PATH"] = "${place.game}"
@@ -136,7 +138,6 @@ internal class ProtonPrograms(
             this["STEAM_COMPAT_MOUNTS"] = "${program.parent}"
             this["STEAM_COMPAT_APP_ID"] = place.appId
             this["SteamAppId"] = place.appId
-            this["SteamGameId"] = place.appId
         }
         val process =
             try {

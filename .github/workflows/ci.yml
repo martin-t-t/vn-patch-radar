@@ -126,12 +126,9 @@ jobs:
       - name: Allow the runtime to make its container
         run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       - run: xvfb-run -a ./gradlew :desktopApp:test --tests '*runsARealInstaller'
-        timeout-minutes: 12
+        timeout-minutes: 6
         env:
           PROTON_TEST: ${{ github.workspace }}/real
-          PROTON_LOG: 1
-      - if: failure()
-        run: tail -n 150 ~/steam-*.log
 
   second-display:
     name: Android second display
