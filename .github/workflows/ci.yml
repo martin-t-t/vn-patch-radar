@@ -229,6 +229,6 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: android-update
-          path: update-failure.png
+          path: update-failure.*
           if-no-files-found: ignore
           retention-days: 14

@@ -23,8 +23,8 @@ import kotlin.time.Duration.Companion.seconds
 private val BACK_ON_SCREEN = 1.seconds
 
 /**
- * Lets Android put a new version over this one. That only works when both are signed with the same key. Android asks the
- * user, except from the second time on in newer versions, and closes the app when it goes on.
+ * Lets Android put a new version over this one. That only works when both are signed with the same key. Before Android 12
+ * it always asks the user, and later only at times. It closes the app when it goes on.
  */
 internal class ApkInstallation(
     private val context: Context,
