@@ -1,10 +1,17 @@
 <!-- Source of windows/icon.ico, of icon.png in desktopApp, and of the Android launcher icon. -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="18 18 72 72" width="512" height="512">
-  <rect x="18" y="18" width="72" height="72" rx="15" fill="#1C2226"/>
-  <path d="M36,30H72A9,9 0 0 1 81,39V62A9,9 0 0 1 72,71H57L43,82V71H36A9,9 0 0 1 27,62V39A9,9 0 0 1 36,30Z" fill="#F1F4F2"/>
-  <g fill="none" stroke="#D9531E" stroke-width="5" stroke-linecap="round">
-    <path d="M44.81,51.81A13,13 0 0 1 63.19,51.81"/>
-    <path d="M38.44,45.44A22,22 0 0 1 69.56,45.44"/>
+  <defs>
+    <linearGradient id="sky" gradientUnits="userSpaceOnUse" x1="18" y1="18" x2="90" y2="90">
+      <stop offset="0" stop-color="#3D6BFF"/>
+      <stop offset="0.55" stop-color="#4B2FB8"/>
+      <stop offset="1" stop-color="#1A1247"/>
+    </linearGradient>
+  </defs>
+  <rect x="18" y="18" width="72" height="72" rx="16" fill="url(#sky)"/>
+  <path d="M38,31H70A10,10 0 0 1 80,41V60A10,10 0 0 1 70,70H56L43,81V70H38A10,10 0 0 1 28,60V41A10,10 0 0 1 38,31Z" fill="#FFFFFF"/>
+  <g transform="translate(54 50.5) rotate(-36) scale(0.82) translate(-54 -50.5)">
+    <path d="M36,42H72A8.5,8.5 0 0 1 72,59H36A8.5,8.5 0 0 1 36,42Z" fill="#FF6F61"/>
+    <path d="M46,42H62V59H46Z" fill="#FFC9B8"/>
+    <path d="M49.6,47.3h0.01M54,47.3h0.01M58.4,47.3h0.01M49.6,53.7h0.01M54,53.7h0.01M58.4,53.7h0.01" stroke="#D9473B" stroke-width="2.4" stroke-linecap="round" fill="none"/>
   </g>
-  <circle cx="54" cy="61" r="4.5" fill="#D9531E"/>
 </svg>

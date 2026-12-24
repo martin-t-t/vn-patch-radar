@@ -1,4 +1,4 @@
-# VN Patch Radar
+# VNPatcher
 
 Find patches for the visual novels installed on a Steam Deck, Ayn Thor or PC.
 

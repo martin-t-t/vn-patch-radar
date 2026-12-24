@@ -114,7 +114,7 @@ class UpdatesTest {
 
     @Test
     fun knowsHowItIsInstalled() {
-        val properties = mapOf("jpackage.app-path" to "C:\\Apps\\VN Patch Radar.exe")
+        val properties = mapOf("jpackage.app-path" to "C:\\Apps\\VNPatcher.exe")
         val environment = mapOf("APPIMAGE" to "/home/deck/radar.AppImage")
         assertTrue(installation(folder, true, properties::get, environment::get) is WindowsInstallation)
         assertTrue(installation(folder, false, properties::get, environment::get) is AppImage)

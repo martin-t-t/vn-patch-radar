@@ -21,13 +21,13 @@ rm -rf "$work"
 mkdir -p "$app/usr" build/packages
 
 ./gradlew :desktopApp:createDistributable
-cp -r desktopApp/build/compose/binaries/main/app/vn-patch-radar/. "$app/usr/"
-cp packaging/linux/vn-patch-radar.desktop "$app/"
-cp desktopApp/src/main/resources/icon.png "$app/vn-patch-radar.png"
-ln -s usr/bin/vn-patch-radar "$app/AppRun"
+cp -r desktopApp/build/compose/binaries/main/app/vnpatcher/. "$app/usr/"
+cp packaging/linux/vnpatcher.desktop "$app/"
+cp desktopApp/src/main/resources/icon.png "$app/vnpatcher.png"
+ln -s usr/bin/vnpatcher "$app/AppRun"
 
 fetch "$tool_url" "$tool_sha" "$work/appimagetool"
 fetch "$runtime_url" "$runtime_sha" "$work/runtime"
 chmod +x "$work/appimagetool"
 ARCH=x86_64 "$work/appimagetool" --appimage-extract-and-run --no-appstream --runtime-file "$work/runtime" \
-    "$app" "build/packages/vn-patch-radar-$version-x86_64.AppImage"
+    "$app" "build/packages/VNPatcher-$version-x86_64.AppImage"

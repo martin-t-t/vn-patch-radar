@@ -1,12 +1,12 @@
-# Install VN Patch Radar
+# Install VNPatcher
 
 Download the file for your device from the [releases](https://github.com/martin-t-t/vn-patch-radar/releases).
 
 | Device | File |
 |---|---|
-| Steam Deck, Linux PC | `vn-patch-radar-<version>-x86_64.AppImage` |
-| Ayn Thor, other Android 8+ devices | `vn-patch-radar-<version>-android.apk` |
-| Windows PC | `vn-patch-radar-<version>-windows.msi` |
+| Steam Deck, Linux PC | `VNPatcher-<version>-x86_64.AppImage` |
+| Ayn Thor, other Android 8+ devices | `VNPatcher-<version>-android.apk` |
+| Windows PC | `VNPatcher-<version>-windows.msi` |
 
 ## Steam Deck
 

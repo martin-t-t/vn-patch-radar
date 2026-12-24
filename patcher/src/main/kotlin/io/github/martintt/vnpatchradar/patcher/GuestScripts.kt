@@ -229,7 +229,7 @@ internal class GuestScripts(
         line("""echo x>"%HERE%installed.txt"""")
         state("installed")
         line(more)
-        line("echo Done. You can close this window and go back to VN Patch Radar.")
+        line("echo Done. You can close this window and go back to VNPatcher.")
         line("goto end")
     }
 
@@ -347,7 +347,7 @@ internal class GuestScripts(
             .apply {
                 line("@echo off")
                 line("setlocal")
-                line("rem Made by VN Patch Radar. Start it in GameNative, with Open container.")
+                line("rem Made by VNPatcher. Start it in GameNative, with Open container.")
                 line("""set "HERE=%~dp0"""")
                 line("set GAME=")
                 line("set BAD=")

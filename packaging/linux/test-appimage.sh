@@ -16,7 +16,7 @@ export APPIMAGE_EXTRACT_AND_RUN=1
 stop_app() {
     for process in /proc/[0-9]*; do
         case $(readlink "$process/exe" || true) in
-            */usr/bin/vn-patch-radar) kill "${process#/proc/}" 2>/dev/null || true ;;
+            */usr/bin/vnpatcher) kill "${process#/proc/}" 2>/dev/null || true ;;
         esac
     done
 }
@@ -24,9 +24,9 @@ trap 'stop_app; kill $screen 2>/dev/null || true' EXIT
 
 wait_for_window() {
     for _ in $(seq 40); do
-        if xwininfo -root -tree | grep -q '"VN Patch Radar"' && [ -s "$XDG_DATA_HOME/vn-patch-radar/data.db" ]; then
+        if xwininfo -root -tree | grep -q '"VNPatcher"' && [ -s "$XDG_DATA_HOME/vn-patch-radar/data.db" ]; then
             sleep 5
-            xwininfo -root -tree | grep -q '"VN Patch Radar"'
+            xwininfo -root -tree | grep -q '"VNPatcher"'
             return
         fi
         sleep 1
@@ -41,7 +41,7 @@ wait_for_window
 import -window root screenshot.png
 echo "The window opened and the database was created."
 stop_app
-while xwininfo -root -tree | grep -q '"VN Patch Radar"'; do sleep 1; done
+while xwininfo -root -tree | grep -q '"VNPatcher"'; do sleep 1; done
 sleep 2
 
 # One more byte makes it another file that still works.

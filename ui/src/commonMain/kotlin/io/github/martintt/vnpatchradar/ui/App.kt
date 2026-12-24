@@ -48,7 +48,7 @@ import androidx.compose.ui.unit.dp
 import io.github.martintt.vnpatchradar.core.InstalledGame
 import io.github.martintt.vnpatchradar.core.Store
 
-const val APP_NAME = "VN Patch Radar"
+const val APP_NAME = "VNPatcher"
 
 /** From this window width on, the library and the patches are side by side. */
 private val WIDE = 1100.dp

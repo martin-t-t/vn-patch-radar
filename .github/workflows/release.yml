@@ -86,7 +86,7 @@ jobs:
           ./gradlew.bat :desktopApp:packageMsi
           New-Item -ItemType Directory build/packages -Force | Out-Null
           $version = (Select-String '^app\.version=(.+)$' gradle.properties).Matches[0].Groups[1].Value
-          Copy-Item desktopApp/build/compose/binaries/main/msi/*.msi "build/packages/vn-patch-radar-$version-windows.msi"
+          Copy-Item desktopApp/build/compose/binaries/main/msi/*.msi "build/packages/VNPatcher-$version-windows.msi"
       - name: Install, update and uninstall
         run: packaging/windows/test-installer.ps1 -Old (Resolve-Path old.msi) -New (Resolve-Path build/packages/*.msi)
       - uses: actions/upload-artifact@v7
@@ -131,7 +131,7 @@ jobs:
           "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" verify --print-certs androidApp/build/outputs/apk/release/androidApp-release.apk
           mkdir -p build/packages
           version=$(sed -n 's/^app\.version=//p' gradle.properties)
-          cp androidApp/build/outputs/apk/release/androidApp-release.apk "build/packages/vn-patch-radar-$version-android.apk"
+          cp androidApp/build/outputs/apk/release/androidApp-release.apk "build/packages/VNPatcher-$version-android.apk"
       - uses: actions/upload-artifact@v7
         if: github.ref_type == 'tag'
         with:
@@ -157,6 +157,6 @@ jobs:
           cd packages
           sha256sum -- * > SHA256SUMS.txt
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft --verify-tag \
-            --title "VN Patch Radar ${GITHUB_REF_NAME#v}" --generate-notes -- *
+            --title "VNPatcher ${GITHUB_REF_NAME#v}" --generate-notes -- *
         env:
           GH_TOKEN: ${{ github.token }}

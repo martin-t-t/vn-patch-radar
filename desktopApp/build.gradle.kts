@@ -42,10 +42,10 @@ compose.desktop {
             targetFormats(TargetFormat.Msi)
             // On Windows this names the installation folder, which must differ from the data folder in
             // DataFolder.kt. Both are in %LOCALAPPDATA%, and uninstalling removes the former.
-            packageName = if (isWindows) "VN Patch Radar" else "vn-patch-radar"
+            packageName = if (isWindows) "VNPatcher" else "vnpatcher"
             packageVersion = providers.gradleProperty("app.version").get()
             description = "Finds patches for your visual novels"
-            vendor = "VN Patch Radar"
+            vendor = "VNPatcher"
             // Used by the HTTP client and the SQLite driver.
             modules("java.net.http", "java.sql")
 
@@ -53,7 +53,7 @@ compose.desktop {
                 iconFile.set(rootProject.file("packaging/windows/icon.ico"))
                 perUserInstall = true
                 menu = true
-                menuGroup = "VN Patch Radar"
+                menuGroup = "VNPatcher"
                 // Never change this: it is how a new version finds and replaces the old one.
                 upgradeUuid = "7c0f3c0e-5d0b-4c55-9a53-0d1c6f4e2b8a"
             }
