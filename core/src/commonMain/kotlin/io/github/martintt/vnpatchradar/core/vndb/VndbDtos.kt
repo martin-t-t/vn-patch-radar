@@ -60,6 +60,26 @@ internal data class ImageDto(
 )
 
 @Serializable
+internal data class ScreenshotsDto(
+    val id: String,
+    val screenshots: List<ScreenshotDto>,
+)
+
+/**
+ * @property size width and height.
+ * @property sexual and [violence] are averages of the votes, from 0 to 2.
+ */
+@Serializable
+internal data class ScreenshotDto(
+    val url: String,
+    @SerialName("dims") val size: List<Int>,
+    val sexual: Double,
+    val violence: Double,
+) {
+    val isWide get() = size.size == 2 && size[0] > size[1]
+}
+
+@Serializable
 internal data class ExtlinkDto(
     val name: String,
     val id: String,

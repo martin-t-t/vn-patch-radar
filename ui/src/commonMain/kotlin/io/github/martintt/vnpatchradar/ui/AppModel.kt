@@ -6,7 +6,10 @@ import io.github.martintt.vnpatchradar.core.InstalledGame
 import io.github.martintt.vnpatchradar.core.Patch
 import io.github.martintt.vnpatchradar.core.PatchSource
 import io.github.martintt.vnpatchradar.core.PatchTarget
+import io.github.martintt.vnpatchradar.core.Store
 import io.github.martintt.vnpatchradar.core.VisualNovel
+import io.github.martintt.vnpatchradar.core.artwork.ArtworkSource
+import io.github.martintt.vnpatchradar.core.artwork.ArtworkTarget
 import io.github.martintt.vnpatchradar.core.identify.Identification
 import io.github.martintt.vnpatchradar.core.identify.IdentificationResult
 import io.github.martintt.vnpatchradar.core.identify.StoreRelease
@@ -19,6 +22,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -75,6 +79,7 @@ data class Matching(
  * @property notRecovered titles of patches whose interrupted install or undo could not be cleaned up.
  * @property update a newer version of this app.
  * @property updateCheck set after the user asked for a newer version.
+ * @property artwork the address of a wide picture for the IDs of games that have one.
  * @property lookupProblem why VNDB could not be asked about everything.
  * @property selectedId the [LibraryGame] whose patches are shown.
  * @property detailsOpen whether the user went from the library to the patches of the selected game.
@@ -83,6 +88,7 @@ data class AppState(
     val settings: Settings,
     val scanning: Boolean = false,
     val library: List<LibraryGame> = emptyList(),
+    val artwork: Map<String, String> = emptyMap(),
     val unidentified: List<InstalledGame> = emptyList(),
     val notChecked: List<InstalledGame> = emptyList(),
     val hidden: List<InstalledGame> = emptyList(),
@@ -114,6 +120,7 @@ data class AppState(
  *
  * @param patchingService null on devices where patches cannot be installed.
  * @param updater null where the app cannot update itself.
+ * @param artwork finds wide pictures of the games.
  */
 class AppModel(
     private val detector: GameDetector,
@@ -125,6 +132,7 @@ class AppModel(
     private val scope: CoroutineScope,
     patchingService: PatchingService? = null,
     updater: AppUpdater? = null,
+    private val artwork: ArtworkSource? = null,
 ) {
     private val mutableState = MutableStateFlow(AppState(settingsStore.load()))
     val state: StateFlow<AppState> = mutableState.asStateFlow()
@@ -181,13 +189,28 @@ class AppModel(
             )
         }
 
-        val found = patchSource.findPatches(library.map { it.target })
-        mutableState.update { old ->
-            old.copy(
-                library = library.map { it.copy(patches = found.patches[it.target]) },
-                lookupProblem = identified.problem ?: found.problem,
-            )
+        coroutineScope {
+            launch { findArtwork(library) }
+            val found = patchSource.findPatches(library.map { it.target })
+            mutableState.update { old ->
+                old.copy(
+                    library = library.map { it.copy(patches = found.patches[it.target]) },
+                    lookupProblem = identified.problem ?: found.problem,
+                )
+            }
         }
+    }
+
+    private suspend fun findArtwork(library: List<LibraryGame>) {
+        val targets =
+            library.filter { it.id !in state.value.artwork }.associateWith { entry ->
+                val steamId = entry.game.storeId.takeIf { entry.game.store == Store.STEAM }
+                ArtworkTarget(steamId, entry.visualNovel.vndbId)
+            }
+        if (artwork == null || targets.isEmpty()) return
+        val found = artwork.find(targets.values.toList())
+        val pictures = targets.mapNotNull { (entry, target) -> found[target]?.let { entry.id to it } }
+        mutableState.update { it.copy(artwork = it.artwork + pictures) }
     }
 
     private fun toLibrary(found: Identification): List<LibraryGame> =

@@ -105,7 +105,8 @@ internal fun SettingsScreen(
         color = Palette.muted,
     )
     Text(
-        "To look games up, the app sends VNDB their store IDs. It never sends your account or your other files.",
+        "To look games up, the app sends their store IDs to VNDB, and to Steam for its artwork. It never sends your " +
+            "account or your other files.",
         style = Type.body,
         color = Palette.muted,
     )

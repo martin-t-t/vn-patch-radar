@@ -15,6 +15,8 @@ import coil3.SingletonImageLoader
 import coil3.annotation.ExperimentalCoilApi
 import coil3.disk.DiskCache
 import coil3.network.ktor3.KtorNetworkFetcherFactory
+import io.github.martintt.vnpatchradar.core.artwork.ArtworkFinder
+import io.github.martintt.vnpatchradar.core.artwork.SteamArtwork
 import io.github.martintt.vnpatchradar.core.db.PatchRadarDatabase
 import io.github.martintt.vnpatchradar.core.download.DownloadClient
 import io.github.martintt.vnpatchradar.core.identify.VisualNovelIdentifier
@@ -113,6 +115,7 @@ private fun createModel(
         patchSource = VndbPatchSource(vndb, database, dispatcher = Dispatchers.IO),
         settingsStore = DatabaseSettingsStore(database, vndbLanguage(locale.language, locale.country)),
         scope = CoroutineScope(SupervisorJob() + Dispatchers.Main),
+        artwork = ArtworkFinder(SteamArtwork(Java.create()), vndb),
         patchingService =
             LocalPatching(
                 PatchInstaller(folder.resolve("installs")),

@@ -164,6 +164,24 @@ class VndbClientTest {
         }
 
     @Test
+    fun findsAWideScreenshotForEveryone() =
+        runTest {
+            fun shot(
+                name: String,
+                size: String,
+                sexual: Double = 0.0,
+            ) = """{"url":"https://example.org/$name.jpg","dims":[$size],"sexual":$sexual,"violence":0}"""
+            val shots =
+                listOf(shot("tall", "900,1600"), shot("small", "800,600"), shot("best", "1280,720")) +
+                    shot("adult", "1920,1080", sexual = 1.5)
+            val answer = page("""{"id":"v1","screenshots":$shots}""", """{"id":"v2","screenshots":[]}""")
+
+            val found = client { json(answer) }.findScreenshots(listOf("v1", "v2"))
+
+            assertEquals(mapOf("v1" to "https://example.org/best.jpg"), found)
+        }
+
+    @Test
     fun waitsWhenTheRequestLimitIsReached() =
         runTest {
             val client = client { json(page()) }

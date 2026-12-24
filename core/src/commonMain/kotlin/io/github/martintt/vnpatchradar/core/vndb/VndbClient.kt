@@ -134,6 +134,35 @@ class VndbClient(
         }
     }
 
+    /**
+     * Returns the address of one wide screenshot that everyone may see, for each of [visualNovelIds] that has one. There
+     * can be at most [MAX_IDS_PER_REQUEST] of them.
+     *
+     * @throws VndbException when VNDB does not give a usable answer.
+     */
+    suspend fun findScreenshots(visualNovelIds: List<String>): Map<String, String> {
+        require(visualNovelIds.size in 1..MAX_IDS_PER_REQUEST) { "Expected 1 to $MAX_IDS_PER_REQUEST IDs" }
+        val filters =
+            buildJsonArray {
+                add("or")
+                visualNovelIds.forEach { id ->
+                    addJsonArray {
+                        add("id")
+                        add("=")
+                        add(id)
+                    }
+                }
+            }
+        val answer = read<ScreenshotsDto>(post("vn", QueryDto(filters, SCREENSHOT_FIELDS, page = 1)))
+        return answer.results
+            .mapNotNull { novel ->
+                novel.screenshots
+                    .filter { it.isWide && it.sexual < SUGGESTIVE && it.violence < SUGGESTIVE }
+                    .maxByOrNull { it.size.first() }
+                    ?.let { novel.id to it.url }
+            }.toMap()
+    }
+
     private suspend inline fun <reified T> queryAllReleases(
         filters: JsonArray,
         fields: String,
@@ -205,6 +234,7 @@ class VndbClient(
         private const val RELEASE_FIELDS =
             "title,patch,has_ero,languages.lang,vns{id,title,image{url,sexual}},extlinks{name,id}"
         private const val SEARCH_FIELDS = "title,alttitle,released,image{url,sexual}"
+        private const val SCREENSHOT_FIELDS = "screenshots{url,dims,sexual,violence}"
         private const val MAX_SEARCH_RESULTS = 20
         private const val PATCH_FIELDS =
             "title,released,official,has_ero,platforms,languages{lang,mtl}," +
