@@ -126,7 +126,9 @@ class PatchingTest {
         saved += folder
         assertEquals(listOf(LocalPatching.GUESTS, "1-Alpha"), patch.place)
         assertEquals("french", folder.resolve("patch/French/game/script.rpy").readText())
-        assertContains(shell("ls /sdcard/Download/${LocalPatching.GUESTS}/1-Alpha"), "install.bat")
+        // As GameNative sees it. The shell command cannot quote the space in the name of the folder.
+        val listed = shell("ls -R /sdcard/Download").substringAfter("${LocalPatching.GUESTS}/1-Alpha:\n")
+        assertContains(listed.substringBefore("\n\n").lines(), "install.bat")
     }
 
     /** Downloads, installs and undoes the patch. */
