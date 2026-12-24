@@ -1,10 +1,12 @@
 package io.github.martintt.vnpatchradar.android
 
 import android.content.ActivityNotFoundException
+import android.graphics.Color
 import android.os.Bundle
 import android.view.WindowManager
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.addCallback
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -43,7 +45,9 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        // The app is always dark, also when the system is not.
+        val bars = SystemBarStyle.dark(Color.TRANSPARENT)
+        enableEdgeToEdge(bars, bars)
         onBackPressedDispatcher.addCallback(this) { if (!app.model.back()) finish() }
         setContent { App(app.model, gameNative = gameNativeSetup(), secondScreen = secondDisplay.state) }
         lifecycleScope.launch { stayAwakeWhilePatching() }

@@ -77,7 +77,7 @@ class AppTest {
     fun saysWhatIsKnownBelowTheCovers() =
         app(WIDE) {
             tile("Beta").assert(hasText("French"))
-            tile("Alpha").assert(hasText("Others only"))
+            tile("Alpha").assert(hasText("Other patches"))
             tile("Gamma").assert(hasText("No patch"))
         }
 

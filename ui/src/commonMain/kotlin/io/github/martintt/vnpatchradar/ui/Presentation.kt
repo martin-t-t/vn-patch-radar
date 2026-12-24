@@ -128,7 +128,7 @@ internal fun tileStatus(
         state.installedIn(item.game).isNotEmpty() -> "Installed"
         groups == null -> if (state.scanning) "Checking" else "Not checked"
         languages.isNotEmpty() -> languages.distinct().joinToString { languageName(it) }
-        groups.count > 0 -> "Others only"
+        groups.count > 0 -> "Other patches"
         else -> "No patch"
     }
 }

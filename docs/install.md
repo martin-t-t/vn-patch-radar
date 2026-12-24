@@ -40,7 +40,7 @@ Without that script, the game has to be on an SD card or USB drive: in GameNativ
 storage” before you install the game there. Then open the game in this app and choose “Allow access”. Android 11 or newer
 is needed, and the edition of GameNative from its GitHub page.
 
-The lower screen shows the patches of the game that is selected on the upper one. Move through the library with the
+The lower screen shows the patches of the game that is selected on the upper one. You can install and undo them there too. Move through the library with the
 D-pad, or touch a game. The controller always works on the upper screen: press A to open the patches there too. To keep
 the lower screen for something else, turn off **Use both screens** in the settings.
 
