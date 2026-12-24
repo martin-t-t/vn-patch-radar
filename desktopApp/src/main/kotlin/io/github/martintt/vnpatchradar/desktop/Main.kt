@@ -104,9 +104,10 @@ fun main(arguments: Array<String>) {
     }
 }
 
-private fun readIcon(): Painter = BitmapPainter(
-    Image.makeFromEncoded(readResource("/icon.png")).toComposeImageBitmap(),
-)
+private fun readIcon(): Painter {
+    val image = Image.makeFromEncoded(readResource("/icon.png"))
+    return BitmapPainter(image.toComposeImageBitmap())
+}
 
 private fun readFont(
     name: String,

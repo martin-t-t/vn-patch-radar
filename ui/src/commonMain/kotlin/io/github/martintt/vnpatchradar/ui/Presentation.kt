@@ -123,7 +123,8 @@ internal fun tileStatus(
     state: AppState,
 ): String {
     val groups = item.groups
-    val languages = groups?.yourLanguages.orEmpty().flatMap { it.languages }.filter { it in state.settings.languages }
+    val available = groups?.yourLanguages.orEmpty().flatMap { it.languages }
+    val languages = available.filter { it in state.settings.languages }
     return when {
         state.installedIn(item.game).isNotEmpty() -> "Installed"
         groups == null -> if (state.scanning) "Checking" else "Not checked"
