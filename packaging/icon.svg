@@ -1,12 +1,13 @@
-<!-- Source of windows/icon.ico, of icon.png in desktopApp, and of the Android launcher icon. The letters are Figtree. -->
+<!-- Source of windows/icon.ico, of icon.png in desktopApp, and of the Android launcher icon. -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="18 18 72 72" width="512" height="512">
   <defs>
     <linearGradient id="sky" gradientUnits="userSpaceOnUse" x1="54" y1="18" x2="54" y2="90">
-      <stop offset="0" stop-color="#7C4DFF"/>
-      <stop offset="0.5" stop-color="#6535DC"/>
-      <stop offset="1" stop-color="#2A1470"/>
+      <stop offset="0" stop-color="#1C2338"/>
+      <stop offset="1" stop-color="#080B12"/>
     </linearGradient>
   </defs>
   <rect x="18" y="18" width="72" height="72" rx="16" fill="url(#sky)"/>
-  <path d="M40.93,64.77L32.50,43.23L37.82,43.23L43.60,58.83L49.32,43.23L54.68,43.23L46.28,64.77ZM55.91,64.77L55.91,43.23L61.11,43.23L70.55,56.37L70.55,43.23L75.50,43.23L75.50,64.77L70.55,64.77L60.86,51.26L60.86,64.77Z" fill="#FFFFFF"/>
+  <!-- A sticker with the arrow that visual novels show after a text, and its corner that peels off. -->
+  <path d="M82.12,53.62 A28.12,28.12 0 1 0 53.62,82.12 A30.94,30.94 0 0 1 82.12,53.62ZM44.44,45.98L63.56,45.98A2.67,2.67 0 0 1 65.74,50.20L56.18,63.70A2.67,2.67 0 0 1 51.82,63.70L42.26,50.20A2.67,2.67 0 0 1 44.44,45.98Z" fill="#FF6B5C" fill-rule="evenodd"/>
+  <path d="M82.02,56.45 A28.12,28.12 0 0 0 56.45,82.02Z" fill="#FFFFFF"/>
 </svg>
