@@ -78,8 +78,8 @@ internal interface PatchArchive : Closeable {
     companion object {
         fun open(file: Path): PatchArchive =
             when (val format = ArchiveFormat.of(file)) {
-                ArchiveFormat.ZIP -> translatingErrors { ZipPatchArchive(file) }
-                ArchiveFormat.SEVEN_ZIP -> translatingErrors { SevenZipPatchArchive(file) }
+                ArchiveFormat.ZIP -> DreamTrad.recognise(translatingErrors { ZipPatchArchive(file) })
+                ArchiveFormat.SEVEN_ZIP -> DreamTrad.recognise(translatingErrors { SevenZipPatchArchive(file) })
                 else -> throw PatchException.UnsupportedFile(format)
             }
     }
