@@ -25,33 +25,56 @@ enum class SecondScreenState {
     SHOWN,
 }
 
-/** The patches of the game that is selected in [App], for another display. It is only used by touch. */
+/**
+ * The patches of the game that is selected in [App], for another display. They can be installed here too. It is only
+ * used by touch.
+ */
 @Composable
-fun SecondScreen(model: AppModel) =
-    AppTheme {
-        val state by model.state.collectAsState()
-        val links = rememberLinks()
-        val game = state.library.find { it.id == state.selectedId }
-        Box(Modifier.fillMaxSize().background(Palette.surface).safeDrawingPadding()) {
-            if (game == null) {
-                EmptyMessage("No game selected", "Select a game on the other screen to see its patches here.")
-            } else {
-                // Another game starts at the top again.
-                key(game.id) {
-                    DetailsScreen(
-                        game,
-                        state,
-                        remember(state) { today() },
-                        DetailsActions(
-                            links::open,
-                            links::showQr,
-                            back = null,
-                            changeMatch = model::startMatching,
-                            removeMatch = model::forget,
-                        ),
+fun SecondScreen(
+    model: AppModel,
+    gameNative: GameNativeSetup? = null,
+) = AppTheme {
+    val state by model.state.collectAsState()
+    val links = rememberLinks()
+    val patching = state.patching
+    val patchingModel = model.patching
+    val game = patching?.game ?: shownGame(state)
+    Box(Modifier.fillMaxSize()) {
+        Backdrop(game, state, Shade.ALL, patching?.step?.progress)
+        Box(Modifier.fillMaxSize().safeDrawingPadding()) {
+            when {
+                patching != null && patchingModel != null -> {
+                    PatchingScreen(
+                        patching,
+                        patchingModel,
+                        onBack = { model.back() },
+                        openGameNative = gameNative?.openGameNative,
+                        openLink = { url ->
+                            links.open(url)
+                            patchingModel.openedPage(url)
+                        },
+                        play = null,
                         focusOnShow = false,
-                        onFocused = {},
                     )
+                }
+
+                game == null -> {
+                    EmptyMessage("No game selected", "Select a game on the other screen to see its patches here.")
+                }
+
+                else -> {
+                    // Another game starts at the top again.
+                    key(game.id) {
+                        DetailsScreen(
+                            game,
+                            state,
+                            remember(state) { today() },
+                            detailsActions(model, links, gameNative, game),
+                            focusOnShow = false,
+                            onFocused = {},
+                            outOfReach = outOfReach(model, gameNative, game),
+                        )
+                    }
                 }
             }
             // Not a dialog, because Android does not allow those above this kind of window.
@@ -63,3 +86,4 @@ fun SecondScreen(model: AppModel) =
             }
         }
     }
+}

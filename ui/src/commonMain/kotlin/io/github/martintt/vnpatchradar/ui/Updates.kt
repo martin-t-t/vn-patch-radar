@@ -157,7 +157,7 @@ internal fun UpdateBar(
     openLink: (String) -> Unit,
 ) = Column(
     verticalArrangement = Arrangement.spacedBy(8.dp),
-    modifier = Modifier.fillMaxWidth().background(Palette.raised).padding(horizontal = 24.dp, vertical = 10.dp),
+    modifier = Modifier.fillMaxWidth().background(Palette.shade).padding(horizontal = margin, vertical = 10.dp),
 ) {
     FlowRow(
         horizontalArrangement = Arrangement.spacedBy(10.dp),

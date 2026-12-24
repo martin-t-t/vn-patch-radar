@@ -1,6 +1,5 @@
 package io.github.martintt.vnpatchradar.ui
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
@@ -8,14 +7,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -28,10 +25,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
@@ -43,15 +42,15 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import io.github.martintt.vnpatchradar.core.InstalledGame
 import io.github.martintt.vnpatchradar.core.Store
 
 const val APP_NAME = "VNPatcher"
 
-/** From this window width on, the library and the patches are side by side. */
-private val WIDE = 1100.dp
+/** From this window size on, there is room for larger text and covers. */
+private val ROOMY = DpSize(1100.dp, 640.dp)
 
 /**
  * Root of the shared interface.
@@ -92,11 +91,26 @@ fun App(
         val before = state
         val wentBack = model.back()
         when {
-            !wentBack || !mode.showsFocus -> Unit
-            before.patching != null -> focusDetails = model.state.value.patching == null
-            before.matching != null && before.detailsOpen -> focusDetails = true
-            before.matching != null -> unidentified.toFocus = unidentified.opened
-            before.detailsOpen -> view.focusSelected = true
+            !wentBack || !mode.showsFocus -> {
+                Unit
+            }
+
+            before.patching != null -> {
+                val hasLeft = model.state.value.patching == null
+                if (before.detailsOpen) focusDetails = hasLeft else view.focusSelected = hasLeft
+            }
+
+            before.matching != null && before.detailsOpen -> {
+                focusDetails = true
+            }
+
+            before.matching != null -> {
+                unidentified.toFocus = unidentified.opened
+            }
+
+            before.detailsOpen -> {
+                view.focusSelected = true
+            }
         }
         return wentBack
     }
@@ -135,130 +149,120 @@ fun App(
         return true
     }
 
-    CompositionLocalProvider(LocalInputMode provides mode) {
-        Column(
-            Modifier
-                .fillMaxSize()
-                .background(Palette.background)
-                .safeDrawingPadding()
-                .onPointerUse { mode = InputMode.POINTER }
-                .onPreviewKeyEvent {
-                    mode = inputModeOf(it, mode, keysAreController)
-                    false
-                }.onKeyEvent(::onKey)
-                .onFocusChanged {
-                    hasFocus = it.hasFocus
-                    nothingChosen = it.isFocused
-                }.focusRequester(root)
-                .focusable(),
-        ) {
-            val update = state.update
-            val updates = model.updates
-            // Nothing should distract while a game is being patched.
-            if (update != null && updates != null && state.patching == null) UpdateBar(update, updates, links::open)
-            BoxWithConstraints(Modifier.weight(1f)) {
-                val wide = maxWidth >= WIDE && !hasSecondScreen
-                val selected =
-                    state.library.find { it.id == state.selectedId } ?: items.firstOrNull()?.game.takeIf { wide }
-                val today = remember(state) { today() }
+    val patching = state.patching
+    val matching = state.matching
+    val isSetup = gameNative != null && needsSetup(state)
+    val inLibrary = state.section == Section.LIBRARY && matching == null && patching == null && !isSetup
+    val opened = state.library.find { it.id == state.selectedId }.takeIf { inLibrary && state.detailsOpen }
+    val selected = items.find { it.game.id == state.selectedId } ?: items.firstOrNull()
+    // The other screen shows the selected game, so it has to be one of those that are shown here.
+    LaunchedEffect(selected?.game?.id, view.isFiltered) {
+        if (view.isFiltered && opened == null) selected?.let { model.select(it.game.id) }
+    }
 
-                val library = @Composable {
-                    LibraryScreen(
-                        state,
-                        view,
-                        items,
-                        selected?.id,
-                        onOpen = {
-                            if (hasSecondScreen && !mode.showsFocus) {
-                                model.select(it)
-                            } else {
-                                // The controller only works on this screen, so it needs the patches here.
-                                focusDetails = mode.showsFocus
-                                model.open(it)
-                            }
-                        },
-                        onFocus = { if (hasSecondScreen) model.select(it) },
-                        onScan = model::scan,
-                    )
+    BoxWithConstraints(
+        Modifier
+            .fillMaxSize()
+            .onPointerUse { mode = InputMode.POINTER }
+            .onPreviewKeyEvent {
+                mode = inputModeOf(it, mode, keysAreController)
+                false
+            }.onKeyEvent(::onKey)
+            .onFocusChanged {
+                hasFocus = it.hasFocus
+                nothingChosen = it.isFocused
+            }.focusRequester(root)
+            .focusable(),
+    ) {
+        val roomy = maxWidth >= ROOMY.width && maxHeight >= ROOMY.height
+        CompositionLocalProvider(LocalInputMode provides mode, LocalRoomy provides roomy) {
+            Backdrop(
+                patching?.game ?: opened ?: selected?.game ?: shownGame(state),
+                state,
+                when {
+                    patching != null -> if (patching.step.showsProgress) Shade.BOTTOM else Shade.LEFT
+                    opened != null -> Shade.LEFT
+                    inLibrary && selected != null -> Shade.BOTTOM
+                    else -> Shade.ALL
+                },
+                patching?.step?.progress,
+            )
+            Column(Modifier.fillMaxSize().safeDrawingPadding()) {
+                val update = state.update
+                val updates = model.updates
+                // Nothing should distract while a game is being patched.
+                if (update != null && updates != null && patching == null) UpdateBar(update, updates, links::open)
+                if (patching == null && opened == null) {
+                    TopBar(state, model::show) {
+                        if (inLibrary) {
+                            IconButton(Icons.search, "Search and sort", { view.showsControls = !view.showsControls })
+                            IconButton(
+                                Icons.scan,
+                                if (state.scanning) "Scanning" else "Scan again",
+                                { model.scan() },
+                                enabled = !state.scanning,
+                            )
+                        }
+                    }
                 }
-                val details = @Composable { game: LibraryGame ->
-                    val outOfReach =
-                        gameNative?.fileAccess?.takeIf { model.patching != null && game.game.folder == null }
-                    val canPrepare = outOfReach == FileAccess.ALLOWED && model.patching?.canPrepare == true
-                    val forGameNative = outOfReach != null && outOfReach != FileAccess.UNSUPPORTED
-                    DetailsScreen(
-                        game,
-                        state,
-                        today,
-                        DetailsActions(
-                            links::open,
-                            links::showQr,
-                            back = if (wide) null else ({ back() }),
-                            changeMatch = { model.startMatching(it) },
-                            removeMatch = {
-                                view.focusSelected = mode.showsFocus
-                                model.forget(it)
-                            },
-                            install =
-                                model.patching
-                                    ?.takeIf { game.game.folder != null || canPrepare }
-                                    ?.let { patching -> { patch -> patching.chooseFile(game, patch) } },
-                            get =
-                                model.patching
-                                    ?.takeIf { game.game.folder != null || forGameNative }
-                                    ?.let { patching -> { patch -> patching.get(game, patch) } },
-                            undo = { model.patching?.askUndo(game, it) },
-                            openPatchLink = { patch, url ->
-                                model.patching?.expectDownload(game, patch)
-                                links.open(url)
-                            },
-                            checkDownload = { model.patching?.checkDownload() },
-                            dismissDownload = {
-                                focusDetails = mode.showsFocus
-                                model.patching?.dismissDownload()
-                            },
-                            allowFileAccess = { gameNative?.allowFileAccess?.invoke() },
-                        ),
-                        focusDetails,
-                        onFocused = { focusDetails = false },
-                        outOfReach = outOfReach,
-                    )
-                }
-                val matchActions =
-                    MatchActions(
-                        back = { back() },
-                        search = model::search,
-                        link = {
-                            focusDetails = mode.showsFocus
-                            model.link(it)
-                            // The other screen shows its patches.
-                            if (hasSecondScreen && !mode.showsFocus) model.back()
-                        },
-                        hide =
-                            {
-                                unidentified.toFocus = unidentified.following.takeIf { mode.showsFocus }
-                                model.hide()
-                            }.takeIf { state.section == Section.UNIDENTIFIED },
-                        unhide = {
-                            unidentified.toFocus = unidentified.following.takeIf { mode.showsFocus }
-                            state.matching?.let { model.forget(it.game) }
-                        },
-                    )
-                val content = @Composable {
-                    when (state.section) {
-                        Section.LIBRARY -> {
-                            when {
-                                gameNative != null && needsSetup(state) -> SetupScreen(state, gameNative, model::scan)
-                                !wide && state.detailsOpen && selected != null -> details(selected)
-                                else -> library()
-                            }
+                Box(Modifier.weight(1f)) {
+                    val patchingModel = model.patching
+                    when {
+                        patching != null && patchingModel != null -> {
+                            val page =
+                                @Composable {
+                                    PatchingScreen(
+                                        patching,
+                                        patchingModel,
+                                        onBack = { back() },
+                                        openGameNative = gameNative?.openGameNative,
+                                        openLink = { url ->
+                                            links.open(url)
+                                            patchingModel.openedPage(url)
+                                        },
+                                        play =
+                                            playUrl(patching.game.game)
+                                                .takeIf { canPlay }
+                                                ?.let { { links.open(it) } },
+                                        focusOnShow = mode.showsFocus,
+                                    )
+                                }
+                            if (patching.step.showsProgress) page() else BesideArtwork(page)
                         }
 
-                        Section.UNIDENTIFIED -> {
+                        matching != null -> {
+                            MatchScreen(
+                                matching,
+                                state,
+                                MatchActions(
+                                    back = { back() },
+                                    search = model::search,
+                                    link = {
+                                        focusDetails = mode.showsFocus
+                                        model.link(it)
+                                        // The other screen shows its patches.
+                                        if (hasSecondScreen && !mode.showsFocus) model.back()
+                                    },
+                                    hide =
+                                        {
+                                            unidentified.toFocus =
+                                                unidentified.following.takeIf { mode.showsFocus }
+                                            model.hide()
+                                        }.takeIf { state.section == Section.UNIDENTIFIED },
+                                    unhide = {
+                                        unidentified.toFocus = unidentified.following.takeIf { mode.showsFocus }
+                                        model.forget(matching.game)
+                                    },
+                                ),
+                                focusOnShow = mode.showsFocus,
+                            )
+                        }
+
+                        state.section == Section.UNIDENTIFIED -> {
                             UnidentifiedScreen(state, unidentified, model::startMatching)
                         }
 
-                        Section.SETTINGS -> {
+                        state.section == Section.SETTINGS -> {
                             SettingsScreen(
                                 state.settings,
                                 model::changeSettings,
@@ -269,112 +273,98 @@ fun App(
                                 state.updateCheck,
                             )
                         }
-                    }
-                }
 
-                val matchOr = @Composable { other: @Composable () -> Unit ->
-                    val matching = state.matching
-                    val patching = state.patching
-                    val patchingModel = model.patching
-                    when {
-                        patching != null && patchingModel != null -> {
-                            PatchingScreen(
-                                patching,
-                                patchingModel,
-                                onBack = { back() },
-                                openGameNative = gameNative?.openGameNative,
-                                openLink = { url ->
-                                    links.open(url)
-                                    patchingModel.openedPage(url)
-                                },
-                                play = playUrl(patching.game.game).takeIf { canPlay }?.let { { links.open(it) } },
-                                focusOnShow = mode.showsFocus,
-                            )
+                        gameNative != null && isSetup -> {
+                            SetupScreen(state, gameNative, model::scan)
                         }
 
-                        matching != null -> {
-                            MatchScreen(matching, state, matchActions, focusOnShow = mode.showsFocus)
+                        opened != null -> {
+                            BesideArtwork {
+                                DetailsScreen(
+                                    opened,
+                                    state,
+                                    remember(state) { today() },
+                                    detailsActions(
+                                        model,
+                                        links,
+                                        gameNative,
+                                        opened,
+                                        back = { back() },
+                                        removeMatch = {
+                                            view.focusSelected = mode.showsFocus
+                                            model.forget(it)
+                                        },
+                                        onDismissDownload = { focusDetails = mode.showsFocus },
+                                    ),
+                                    focusDetails,
+                                    onFocused = { focusDetails = false },
+                                    outOfReach = outOfReach(model, gameNative, opened),
+                                )
+                            }
                         }
 
                         else -> {
-                            other()
+                            fun open(gameId: String) {
+                                focusDetails = mode.showsFocus
+                                model.open(gameId)
+                            }
+                            val get = selected?.let { detailsActions(model, links, gameNative, it.game).get }
+                            LibraryScreen(
+                                state,
+                                view,
+                                items,
+                                selected?.game?.id,
+                                LibraryActions(
+                                    onOpen = ::open,
+                                    onSelect = { gameId ->
+                                        // By touch, the other screen already shows the patches. The controller only
+                                        // works on this screen, so it needs them here.
+                                        val isShown = gameId == selected?.game?.id && !hasSecondScreen
+                                        if (mode.showsFocus || isShown) open(gameId) else model.select(gameId)
+                                    },
+                                    onFocus = { if (mode.showsFocus) model.select(it) },
+                                    install =
+                                        get?.let { install ->
+                                            { item ->
+                                                model.select(item.game.id)
+                                                patchToInstall(item, state)?.let(install)
+                                            }
+                                        },
+                                ),
+                            )
                         }
                     }
                 }
-
-                if (wide) {
-                    Row {
-                        Sidebar(state, model::show)
-                        Box(Modifier.weight(1f)) { matchOr(content) }
-                        if (state.section == Section.LIBRARY && selected != null && state.matching == null &&
-                            state.patching == null
-                        ) {
-                            Box(
-                                Modifier.width(430.dp).fillMaxHeight().background(Palette.surface),
-                            ) { details(selected) }
-                        }
-                    }
-                } else {
-                    Column {
-                        TopBar(state, model::show)
-                        matchOr(content)
-                    }
-                }
+                hintsFor(state, isSetup).ifEmpty { null }?.let { HintBar(it) }
             }
-            hintsFor(state, isSetup = gameNative != null && needsSetup(state)).ifEmpty { null }?.let { HintBar(it) }
         }
         links.qr?.let { QrDialog(it.url, it.message, links::closeQr) }
     }
 }
 
-private fun Section.title(state: AppState) =
-    when (this) {
-        Section.LIBRARY -> "Library" to state.library.size
-        Section.UNIDENTIFIED -> "Unidentified" to state.unidentified.size + state.notChecked.size
-        Section.SETTINGS -> "Settings" to null
-    }
+private val Section.title
+    get() =
+        when (this) {
+            Section.LIBRARY -> "Library"
+            Section.UNIDENTIFIED -> "Unidentified"
+            Section.SETTINGS -> "Settings"
+        }
 
-@Composable
-private fun Sidebar(
-    state: AppState,
-    onShow: (Section) -> Unit,
-) = Column(
-    verticalArrangement = Arrangement.spacedBy(6.dp),
-    modifier =
-        Modifier
-            .width(
-                210.dp,
-            ).fillMaxHeight()
-            .background(Palette.surface)
-            .padding(horizontal = 14.dp, vertical = 24.dp),
-) {
-    Text(
-        APP_NAME,
-        style = Type.heading,
-        color = Palette.text,
-        modifier = Modifier.padding(start = 14.dp, bottom = 16.dp),
-    )
-    Section.entries.forEach { SectionButton(it, state, onShow, Modifier.fillMaxWidth()) }
-}
-
+/** @param buttons go at the right end. */
 @Composable
 private fun TopBar(
     state: AppState,
     onShow: (Section) -> Unit,
+    buttons: @Composable () -> Unit,
 ) = Row(
-    horizontalArrangement = Arrangement.spacedBy(8.dp),
+    horizontalArrangement = Arrangement.spacedBy(10.dp),
     verticalAlignment = Alignment.CenterVertically,
-    modifier = Modifier.fillMaxWidth().background(Palette.surface).padding(horizontal = 24.dp, vertical = 8.dp),
+    modifier = Modifier.fillMaxWidth().padding(horizontal = margin, vertical = if (LocalRoomy.current) 20.dp else 8.dp),
 ) {
-    Text(
-        APP_NAME,
-        style = Type.heading,
-        color = Palette.text,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-        modifier = Modifier.weight(1f),
-    )
+    Text(APP_NAME, style = Type.heading, color = Palette.text, modifier = Modifier.padding(end = 10.dp))
     Section.entries.forEach { SectionButton(it, state, onShow) }
+    Spacer(Modifier.weight(1f))
+    buttons()
 }
 
 @Composable
@@ -382,34 +372,24 @@ private fun SectionButton(
     section: Section,
     state: AppState,
     onShow: (Section) -> Unit,
-    modifier: Modifier = Modifier,
 ) {
-    val (title, count) = section.title(state)
     val current = section == state.section
-    Row(
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
+    Box(
+        contentAlignment = Alignment.Center,
         modifier =
-            modifier
-                .heightIn(min = 44.dp)
-                .widthIn(min = 44.dp)
+            Modifier
+                .heightIn(min = 48.dp)
                 .clip(CornerShape)
-                .background(if (current) Palette.raised else Palette.surface)
                 .focusRing()
                 .semantics { selected = current }
                 .clickable(role = Role.Tab) { onShow(section) }
-                .padding(horizontal = 14.dp, vertical = 10.dp),
-    ) {
-        Text(title, style = Type.strong, color = if (current) Palette.text else Palette.muted)
-        count?.let {
-            Text(
-                "$it",
-                style = Type.label,
-                color = Palette.muted,
-                modifier = Modifier.padding(start = 10.dp),
-            )
-        }
-    }
+                .padding(horizontal = 10.dp)
+                .drawBehind {
+                    if (!current) return@drawBehind
+                    val y = size.height - 5.dp.toPx()
+                    drawLine(Palette.text, Offset(0f, y), Offset(size.width, y), strokeWidth = 3.dp.toPx())
+                },
+    ) { Text(section.title, style = Type.strong, color = if (current) Palette.text else Palette.muted) }
 }
 
 /** Null for games that Steam does not know. */

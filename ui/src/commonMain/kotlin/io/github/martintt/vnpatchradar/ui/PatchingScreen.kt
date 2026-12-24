@@ -31,10 +31,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
 private val PROGRAMS = listOf(".exe", ".dll", ".bat", ".cmd", ".ps1", ".msi")
@@ -64,20 +66,9 @@ internal fun PatchingScreen(
     }
 
     is PatchingStep.Downloading -> {
-        val size = step.size?.takeIf { it > 0 }
-        Page("Downloading", patching, focusOnShow, listOf(PageButton("Cancel", onBack))) {
-            item(key = "progress") {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Progress(size?.let { step.received.toFloat() / it })
-                    val received = sizeText(step.received)
-                    Text(
-                        "${step.name}, ${if (size == null) received else "$received of ${sizeText(size)}"}.",
-                        style = Type.body,
-                        color = Palette.text,
-                    )
-                }
-            }
-        }
+        val received = sizeText(step.received)
+        val text = step.size?.let { "$received of ${sizeText(it)}" } ?: received
+        ProgressPage("Downloading", "${step.name}, $text.", patching, focusOnShow, PageButton("Cancel", onBack))
     }
 
     PatchingStep.Checking -> {
@@ -96,18 +87,11 @@ internal fun PatchingScreen(
         val text =
             when {
                 step.cancelling -> "Putting the game back."
-                step.progress < 1f -> "Unpacking"
-                else -> "Backing up and copying"
+                step.progress < 1f -> "${percent(step.progress)}. Unpacking the patch."
+                else -> "Your game is backed up, then the patch is copied."
             }
         val cancel = PageButton("Cancel", model::cancelInstall, enabled = !step.cancelling)
-        Page("Installing", patching, focusOnShow, listOf(cancel)) {
-            item(key = "progress") {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Progress(step.progress)
-                    Text(text, style = Type.body, color = Palette.text)
-                }
-            }
-        }
+        ProgressPage("Installing", text, patching, focusOnShow, cancel)
     }
 
     is PatchingStep.UsingGameNative -> {
@@ -115,9 +99,8 @@ internal fun PatchingScreen(
     }
 
     is PatchingStep.Preparing -> {
-        Page("Getting the patch ready", patching, focusOnShow, listOf(PageButton("Cancel", onBack))) {
-            item(key = "progress") { Progress(step.progress) }
-        }
+        val cancel = PageButton("Cancel", onBack)
+        ProgressPage("Getting the patch ready", "${percent(step.progress)}.", patching, focusOnShow, cancel)
     }
 
     is PatchingStep.InGameNative -> {
@@ -137,9 +120,7 @@ internal fun PatchingScreen(
     }
 
     PatchingStep.Undoing -> {
-        Page("Undoing the patch", patching, focusOnShow, emptyList()) {
-            item(key = "progress") { Progress(null) }
-        }
+        ProgressPage("Undoing the patch", "The original files are put back.", patching, focusOnShow, null)
     }
 
     is PatchingStep.Finished -> {
@@ -158,20 +139,53 @@ internal fun PatchingScreen(
 @Composable
 internal fun Progress(value: Float?) =
     if (value == null) {
-        LinearProgressIndicator(Modifier.fillMaxWidth(), color = Palette.accent, trackColor = Palette.raised)
+        LinearProgressIndicator(Modifier.fillMaxWidth(), color = Palette.text, trackColor = Palette.raised)
     } else {
         LinearProgressIndicator(
             progress = { value },
-            color = Palette.accent,
+            color = Palette.text,
             trackColor = Palette.raised,
             modifier = Modifier.fillMaxWidth(),
         )
     }
 
+private fun percent(value: Float) = "${(value * 100).toInt()}%"
+
+/** For steps where the user only waits. The artwork behind it shows how far it is. */
+@Composable
+private fun ProgressPage(
+    title: String,
+    text: String,
+    patching: Patching,
+    focusOnShow: Boolean,
+    button: PageButton?,
+) = Row(
+    horizontalArrangement = Arrangement.spacedBy(24.dp),
+    verticalAlignment = Alignment.Bottom,
+    modifier = Modifier.fillMaxSize().padding(margin),
+) {
+    val first = remember { FocusRequester() }
+    LaunchedEffect(title) { if (focusOnShow && button != null) first.requestFocus() }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.weight(1f)) {
+        Heading(title)
+        Text(
+            patching.game.title,
+            style = if (LocalRoomy.current) Type.smallHero else Type.title,
+            color = Palette.text,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Text(text, style = Type.body, color = Palette.muted)
+        Progress(patching.step.progress)
+    }
+    button?.let {
+        ActionButton(it.text, it.onClick, Modifier.focusRequester(first), enabled = it.enabled, overArt = true)
+    }
+}
+
 private class PageButton(
     val text: String,
     val onClick: () -> Unit,
-    val color: Color = Palette.text,
     val enabled: Boolean = true,
     val main: Boolean = false,
 )
@@ -190,14 +204,14 @@ private fun Page(
     val first = remember { FocusRequester() }
     LaunchedEffect(title) { if (focusOnShow && buttons.isNotEmpty()) first.requestFocus() }
     LazyColumn(
-        contentPadding = PaddingValues(24.dp),
+        contentPadding = PaddingValues(horizontal = margin, vertical = 24.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
         modifier = Modifier.fillMaxSize(),
     ) {
         item(key = "header") {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Heading(title)
+                    Text(title, style = Type.title, color = Palette.text, modifier = Modifier.semantics { heading() })
                     Text("${patching.title}, for ${patching.game.title}", style = Type.body, color = Palette.muted)
                 }
                 FlowRow(
@@ -209,7 +223,6 @@ private fun Page(
                             button.text,
                             button.onClick,
                             if (index == focused) Modifier.focusRequester(first) else Modifier,
-                            button.color,
                             button.enabled,
                             button.main,
                         )

@@ -11,6 +11,8 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.hasAnyDescendant
@@ -18,9 +20,12 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -50,41 +55,92 @@ class AppTest {
     private val world = FakeWorld()
 
     @Test
-    fun wideWindowShowsLibraryAndPatchesTogether() =
-        app(WIDE) {
-            tile("Alpha").performClick()
-            onNodeWithText("German translation").assertDoesNotExist()
-            tile("Beta").performClick()
+    fun clickingShowsAGameLargeAndThenItsPatches() =
+        listOf(WIDE, SMALL).forEach { size ->
+            app(size) {
+                onNodeWithText("A patch in French for your version.").assertIsDisplayed()
+                tile("Alpha").performClick()
+                onNodeWithText("Not available in French yet.").assertIsDisplayed()
+                tile("Alpha").performClick()
+                onNodeWithText("Show 1 patch in other languages").assertIsDisplayed()
+                tile("Beta").assertDoesNotExist()
 
-            onNodeWithText("French translation").assertIsDisplayed()
-            tile("Alpha").assertIsDisplayed()
-            tile("Gamma").assertIsDisplayed()
-            onNodeWithText("Back to library").assertDoesNotExist()
+                onNodeWithText("Back to library").performClick()
+                tile("Beta").performClick()
+                onNodeWithText("All 4 patches").performClick()
+                onNodeWithText("French translation").assertIsDisplayed()
+            }
         }
 
     @Test
-    fun smallWindowShowsPatchesOnTheirOwnScreen() =
-        app(SMALL) {
-            onNodeWithText("French translation").assertDoesNotExist()
-            tile("Beta").performClick()
-            onNodeWithText("French translation").assertIsDisplayed()
-            tile("Alpha").assertDoesNotExist()
+    fun saysWhatIsKnownBelowTheCovers() =
+        app(WIDE) {
+            tile("Beta").assert(hasText("French"))
+            tile("Alpha").assert(hasText("Others only"))
+            tile("Gamma").assert(hasText("No patch"))
+        }
 
-            onNodeWithText("Back to library").performClick()
-            tile("Alpha").assertIsDisplayed()
+    @Test
+    fun installsFromTheLibraryWithKeysOnly() =
+        listOf(WIDE, SMALL).forEach { size ->
+            world.patches = mapOf("Beta" to listOf(patch("r10", link = "https://github.com/me/patch")))
+            patchingApp(size) { patching ->
+                press(Key.DirectionDown)
+                tile("Beta").assertIsFocused()
+                pressUntilFocused(Key.DirectionUp, "Install in French", "Details")
+                pressUntilFocused(Key.DirectionLeft, "Install in French")
+                press(Key.Enter)
+                onNodeWithText("Ready to install").assertIsDisplayed()
+                onNodeWithText("Install").assertIsFocused()
+                press(Key.Enter)
+                assertEquals(1, patching.installs.size)
+                press(Key.Escape)
+
+                tile("Beta").assertIsFocused()
+                tile("Beta").assert(hasText("Installed"))
+                onNodeWithText("The patch in French is installed.").assertIsDisplayed()
+                onNodeWithText("Install in French").assertDoesNotExist()
+            }
+        }
+
+    @Test
+    fun goesBackDownToTheSelectedGame() =
+        app(WIDE) {
+            press(Key.DirectionDown)
+            press(Key.DirectionRight)
+            press(Key.DirectionRight)
+            tile("Gamma").assertIsFocused()
+            pressUntilFocused(Key.DirectionUp, "Details")
+            press(Key.DirectionDown)
+            tile("Gamma").assertIsFocused()
+        }
+
+    @Test
+    fun remembersPatchesThatWereInstalledByHand() =
+        app(WIDE) {
+            open("Beta")
+            onAllNodesWithText("More")[0].performClick()
+            onNodeWithText("I already have it").performScrollTo().performClick()
+            onNodeWithText("Installed · Fan-made", substring = true).assertExists()
+            assertEquals(1, world.saved?.installedElsewhere?.size)
+            onNodeWithText("I do not have it").performScrollTo().performClick()
+            onNodeWithText("Installed · Fan-made", substring = true).assertDoesNotExist()
+            assertEquals(emptySet(), world.saved?.installedElsewhere)
         }
 
     @Test
     fun adultPatchesAreHiddenAndCountedUntilTurnedOn() =
         app(WIDE) {
-            tile("Beta").performClick()
+            open("Beta")
             details().performScrollToNode(hasText("Hidden: 1 patch with adult content", substring = true))
             onNodeWithText("Restoration patch").assertDoesNotExist()
 
+            onNodeWithText("Back to library").performClick()
             onNodeWithText("Settings").performClick()
             onNodeWithText("Restoration / 18+ patches").performClick()
             assertEquals(true, world.saved?.showAdult)
             onNodeWithText("Library").performClick()
+            open("Beta")
 
             details().performScrollToNode(hasText("Restoration patch"))
             onNodeWithText("Hidden", substring = true).assertDoesNotExist()
@@ -93,7 +149,7 @@ class AppTest {
     @Test
     fun otherLanguagesAreShownOnRequest() =
         app(WIDE) {
-            tile("Alpha").performClick()
+            open("Alpha")
             onNodeWithText("No patch in French.").assertIsDisplayed()
             onNodeWithText("Show 1 patch in other languages").performClick()
             onNodeWithText("German translation").assertIsDisplayed()
@@ -102,6 +158,7 @@ class AppTest {
     @Test
     fun searchesByTitle() =
         app(WIDE) {
+            onNodeWithContentDescription("Search and sort").performClick()
             onNodeWithText("Search your games").performTextInput("gam")
             tile("Gamma").assertIsDisplayed()
             tile("Beta").assertDoesNotExist()
@@ -110,6 +167,7 @@ class AppTest {
     @Test
     fun filtersOnYourLanguages() =
         app(WIDE) {
+            onNodeWithContentDescription("Search and sort").performClick()
             onNodeWithText("Show: all games").performClick()
             tile("Beta").assertIsDisplayed()
             tile("Alpha").assertDoesNotExist()
@@ -118,7 +176,7 @@ class AppTest {
     @Test
     fun linksOpenInTheBrowserOrAsQrCode() =
         app(WIDE) {
-            tile("Beta").performClick()
+            open("Beta")
             onAllNodesWithText("Open patch page")[0].performClick()
             assertEquals(listOf("https://example.org/r10"), world.opened)
 
@@ -132,7 +190,7 @@ class AppTest {
     @Test
     fun showsTheQrCodeWhenNoBrowserOpens() =
         app(WIDE, openUri = { error("no browser") }) {
-            tile("Beta").performClick()
+            open("Beta")
             onAllNodesWithText("Open patch page")[0].performClick()
             onNodeWithText("No browser could be opened on this device.").assertIsDisplayed()
         }
@@ -144,8 +202,7 @@ class AppTest {
             app(size) {
                 focusTile("Beta")
                 press(Key.Enter)
-                val first = if (size == WIDE) "Options" else "Back to library"
-                onNodeWithText(first).assertIsFocused()
+                onNodeWithText("Back to library").assertIsFocused()
 
                 pressUntilFocused(Key.DirectionDown, "Open patch page")
                 press(Key.Enter)
@@ -179,11 +236,9 @@ class AppTest {
     @Test
     fun arrowsLeaveTheSearchField() =
         app(WIDE) {
+            onNodeWithContentDescription("Search and sort").performClick()
             onNodeWithText("Search your games").performClick()
-            press(Key.DirectionDown)
-            // The buttons wrap below the field at this width.
-            onNode(isFocused() and hasText("Sort", substring = true)).assertExists()
-            press(Key.DirectionDown)
+            pressUntilFocused(Key.DirectionDown, "Beta")
             tile("Beta").assertIsFocused()
         }
 
@@ -382,7 +437,7 @@ class AppTest {
                 pressUntilFocused(Key.DirectionDown, "Racing Hearts")
                 press(Key.Enter)
                 onNodeWithText("Matched by you to Racing Hearts").assertIsDisplayed()
-                onNodeWithText(if (size == WIDE) "Options" else "Back to library").assertIsFocused()
+                onNodeWithText("Back to library").assertIsFocused()
 
                 pressUntilFocused(Key.Tab, "Options")
                 press(Key.Enter)
@@ -390,7 +445,7 @@ class AppTest {
                 press(Key.Enter)
                 onNodeWithText("Back").assertIsFocused()
                 press(Key.ButtonB)
-                onNodeWithText(if (size == WIDE) "Options" else "Back to library").assertIsFocused()
+                onNodeWithText("Back to library").assertIsFocused()
                 press(Key.ButtonB)
                 tile("Other 31").assertIsFocused()
             }
@@ -402,12 +457,12 @@ class AppTest {
         listOf(WIDE, SMALL).forEach { size ->
             world.matches.clear()
             app(size, secondScreen = SecondScreenState.SHOWN) {
-                onNodeWithText("No game selected").assertIsDisplayed()
-                tile("Beta").performClick()
+                // Without a choice, both screens show the same game.
                 onNodeWithText("French translation").assertIsDisplayed()
                 tile("Alpha").performClick()
                 onNodeWithText("French translation").assertDoesNotExist()
                 onNodeWithText("No patch in French.").assertIsDisplayed()
+                tile("Alpha").performClick()
                 onNodeWithText("Back to library").assertDoesNotExist()
 
                 onNodeWithText("Unidentified").performClick()
@@ -424,8 +479,42 @@ class AppTest {
                     onNodeWithText("Options").performClick()
                 }
                 onNodeWithText("Remove match").performClick()
-                onNodeWithText("No game selected").assertIsDisplayed()
+                onNodeWithText("Matched by you", substring = true).assertDoesNotExist()
             }
+        }
+
+    @Test
+    fun secondScreenInstallsAndUndoesPatches() =
+        patchingApp(SMALL, secondScreen = SecondScreenState.SHOWN) { patching ->
+            // Both screens show the steps, and the second one comes last.
+            fun tapLast(text: String) = onAllNodesWithText(text).onLast().performClick()
+
+            world.opened.clear()
+            onAllNodesWithText("Install")[0].performClick()
+            onAllNodesWithText("Get the file").assertCountEquals(2)
+            tapLast("Open the site")
+            assertEquals(listOf("https://example.org/r10"), world.opened)
+            assertEquals(1, patching.watches)
+            patching.downloads.tryEmit(FileEntry("french.zip", "/home/Downloads/french.zip", false, 12_345_678))
+            waitForIdle()
+            onAllNodesWithText("Ready to install").assertCountEquals(2)
+            tapLast("Install")
+            assertEquals(1, patching.installs.size)
+            tapLast("Back to patches")
+
+            onNodeWithText("Installed (1)").assertIsDisplayed()
+            tile("Beta").assert(hasText("Installed"))
+            tapLast("Undo patch")
+            tapLast("Undo patch")
+            assertEquals(emptyList(), patching.installs)
+        }
+
+    @Test
+    fun secondScreenAsksForFileAccess() =
+        patchingApp(SMALL, setupWith(FileAccess.MISSING), SecondScreenState.SHOWN) {
+            tile("Gamma").performClick()
+            onNodeWithText("Allow access").performClick()
+            assertEquals(listOf("access"), world.opened)
         }
 
     @Test
@@ -479,7 +568,7 @@ class AppTest {
     @Test
     fun installsAPatchAndUndoesIt() =
         patchingApp(WIDE) { patching ->
-            tile("Beta").performClick()
+            open("Beta")
             fromAFile()
             onNodeWithText("french.zip").performClick()
             onNodeWithText("Ready to install").assertIsDisplayed()
@@ -496,10 +585,10 @@ class AppTest {
             onNodeWithText("Back to patches").performClick()
             onNodeWithText("Installed (1)").assertIsDisplayed()
             onNodeWithText("Installed · Fan-made", substring = true).assertExists()
-            tile("Alpha").performClick()
+            open("Alpha")
             onNodeWithText("Installed (1)").assertDoesNotExist()
 
-            tile("Beta").performClick()
+            open("Beta")
             onNodeWithText("Undo patch").performClick()
             onNodeWithText("Undo this patch?").assertIsDisplayed()
             onNodeWithText("Undo patch").performClick()
@@ -512,7 +601,7 @@ class AppTest {
     fun asksWhereThePatchBelongs() =
         patchingApp(SMALL) { patching ->
             patching.isCertain = false
-            tile("Beta").performClick()
+            open("Beta")
             onNodeWithText("Options").performClick()
             onNodeWithText("Install another patch").performClick()
             onNodeWithText("french.zip").performClick()
@@ -558,7 +647,7 @@ class AppTest {
                 onNodeWithText("Back to patches").assertIsFocused()
                 press(Key.Escape)
                 onNodeWithText("Installed (1)").assertExists()
-                onNodeWithText(if (size == WIDE) "Options" else "Back to library").assertIsFocused()
+                onNodeWithText("Back to library").assertIsFocused()
                 patching.installs.clear()
             }
         }
@@ -609,7 +698,7 @@ class AppTest {
                 press(Key.DirectionRight)
                 press(Key.Enter)
                 onNodeWithText("New download").assertDoesNotExist()
-                onNodeWithText(if (size == WIDE) "Options" else "Back to library").assertIsFocused()
+                onNodeWithText("Back to library").assertIsFocused()
 
                 patching.downloads.tryEmit(FileEntry("french.zip", "/home/Downloads/french.zip", false, 12_345_678))
                 waitForIdle()
@@ -623,7 +712,7 @@ class AppTest {
     fun startsTheGameAfterwards() {
         world.patching = FakePatching()
         app(WIDE, canPlay = true) {
-            tile("Beta").performClick()
+            open("Beta")
             fromAFile()
             onNodeWithText("french.zip").performClick()
             onNodeWithText("Install").performClick()
@@ -666,7 +755,7 @@ class AppTest {
     @Test
     fun problemsAreExplained() =
         patchingApp(WIDE) { patching ->
-            tile("Beta").performClick()
+            open("Beta")
             fromAFile()
             onNodeWithText("broken.rar").performClick()
             onNodeWithText("RAR files do not work yet.", substring = true).assertIsDisplayed()
@@ -728,7 +817,7 @@ class AppTest {
     fun offersTheProgramInAnArchive() =
         patchingApp(WIDE) { patching ->
             patching.programInArchive = "Patcher.exe"
-            tile("Beta").performClick()
+            open("Beta")
             fromAFile()
             onNodeWithText("french.zip").performClick()
             onNodeWithText("its own program: Patcher.exe.", substring = true).assertIsDisplayed()
@@ -739,7 +828,7 @@ class AppTest {
     fun saysWhenAPatchReplacedNothing() =
         patchingApp(WIDE) { patching ->
             patching.files = emptyList<String>() to listOf("patch.bin")
-            tile("Beta").performClick()
+            open("Beta")
             fromAFile()
             onNodeWithText("french.zip").performClick()
             onNodeWithText("Install").performClick()
@@ -750,7 +839,7 @@ class AppTest {
     fun explainsWhyAnInstallerCannotRun() =
         patchingApp(WIDE) { patching ->
             patching.programProblem = PatchingProblem.NO_PROTON
-            tile("Beta").performClick()
+            open("Beta")
             fromAFile()
             onNodeWithText("Setup.exe").performClick()
             onNodeWithText("Start the game once in Steam", substring = true).assertIsDisplayed()
@@ -768,11 +857,11 @@ class AppTest {
     @Test
     fun patchesCanOnlyBeInstalledWhereTheGameIsKnown() {
         patchingApp(WIDE) {
-            tile("Gamma").performClick()
+            open("Gamma")
             onNodeWithText("Install").assertDoesNotExist()
         }
         app(WIDE) {
-            tile("Beta").performClick()
+            open("Beta")
             onNodeWithText("Install").assertDoesNotExist()
         }
     }
@@ -807,7 +896,7 @@ class AppTest {
         world.patches = mapOf("Gamma" to listOf(patch("r10", link = "https://github.com/me/patch")))
         patchingApp(SMALL, setupWith(FileAccess.ALLOWED)) { patching ->
             patching.canPrepare = true
-            tile("Gamma").performClick()
+            open("Gamma")
             onNodeWithText("Install").performScrollTo().performClick()
             onNodeWithText("choose “Open container”", substring = true).assertIsDisplayed()
             onNodeWithText("open D:, then VN Patches, then 1-Gamma", substring = true).assertIsDisplayed()
@@ -825,7 +914,7 @@ class AppTest {
         ): Int {
             var count = 0
             patchingApp(WIDE, setupWith(access)) {
-                tile(game).performClick()
+                open(game)
                 count = onAllNodesWithText("Install").fetchSemanticsNodes().size
             }
             return count
@@ -844,7 +933,7 @@ class AppTest {
             text: String,
             canAllow: Boolean = false,
         ) = patchingApp(SMALL, setupWith(access)) {
-            tile("Gamma").performClick()
+            open("Gamma")
             onNodeWithText(text, substring = true).assertIsDisplayed()
             if (canAllow) {
                 onNodeWithText("Allow access").performClick()
@@ -863,12 +952,12 @@ class AppTest {
     fun saysNothingAboutAccessWhereItIsNotNeeded() {
         val texts = listOf("Let this app install patches", "GameNative installs the patches of this game")
         patchingApp(SMALL, setupWith(FileAccess.ALLOWED)) {
-            tile("Beta").performClick()
+            open("Beta")
             texts.forEach { onNodeWithText(it).assertDoesNotExist() }
             assertEquals(1, onAllNodesWithText("Install").fetchSemanticsNodes().size.coerceAtMost(1))
         }
         patchingApp(SMALL) {
-            tile("Gamma").performClick()
+            open("Gamma")
             texts.forEach { onNodeWithText(it).assertDoesNotExist() }
         }
     }
@@ -901,7 +990,7 @@ class AppTest {
         world.updater = updater
         patchingApp(WIDE) {
             onNodeWithText("Update").performClick()
-            tile("Beta").performClick()
+            open("Beta")
             fromAFile()
             onNodeWithText("0.3.0", substring = true).assertDoesNotExist()
             downloaded.complete(Unit)
@@ -985,11 +1074,12 @@ class AppTest {
     private fun patchingApp(
         size: Size,
         gameNative: GameNativeSetup? = null,
+        secondScreen: SecondScreenState = SecondScreenState.NONE,
         test: ComposeUiTest.(FakePatching) -> Unit,
     ) {
         val patching = FakePatching()
         world.patching = patching
-        app(size, gameNative = gameNative) { test(patching) }
+        app(size, gameNative = gameNative, secondScreen = secondScreen) { test(patching) }
         world.patching = null
     }
 
@@ -1020,15 +1110,23 @@ class AppTest {
                     Box(Modifier.width(size.width.dp)) {
                         App(model, keysAreController, gameNative, secondScreen, canPlay)
                     }
-                    if (secondScreen == SecondScreenState.SHOWN) SecondScreen(model)
+                    if (secondScreen == SecondScreenState.SHOWN) SecondScreen(model, gameNative)
                 }
             }
         }
         test()
     }
 
-    private fun ComposeUiTest.tile(title: String) =
-        onNode(hasClickAction() and hasText(title) and hasText("in all", substring = true))
+    private fun ComposeUiTest.tile(title: String) = onNode(hasTestTag(GAME_TAG) and hasText(title))
+
+    /** Shows the patches of the game. The first click may only select it. */
+    private fun ComposeUiTest.open(title: String) {
+        if (onAllNodesWithText("Back to library").fetchSemanticsNodes().isNotEmpty()) {
+            onNodeWithText("Back to library").performScrollTo().performClick()
+        }
+        tile(title).performClick()
+        if (onAllNodesWithText("Back to library").fetchSemanticsNodes().isEmpty()) tile(title).performClick()
+    }
 
     private fun ComposeUiTest.details() =
         onNode(
@@ -1053,7 +1151,10 @@ class AppTest {
         error("${texts.first()} never got the focus")
     }
 
-    private fun ComposeUiTest.focusTile(title: String) = pressUntilFocused(Key.Tab, title)
+    private fun ComposeUiTest.focusTile(title: String) {
+        press(Key.DirectionDown)
+        pressUntilFocused(Key.DirectionRight, title)
+    }
 
     private companion object {
         val WIDE = Size(1280f, 800f)

@@ -23,6 +23,7 @@ import androidx.lifecycle.setViewTreeLifecycleOwner
 import androidx.lifecycle.setViewTreeViewModelStoreOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import io.github.martintt.vnpatchradar.ui.AppModel
+import io.github.martintt.vnpatchradar.ui.GameNativeSetup
 import io.github.martintt.vnpatchradar.ui.SecondScreen
 import io.github.martintt.vnpatchradar.ui.SecondScreenState
 import kotlinx.coroutines.channels.Channel
@@ -38,6 +39,7 @@ import kotlinx.coroutines.flow.receiveAsFlow
 internal class SecondDisplay(
     private val activity: ComponentActivity,
     private val model: AppModel,
+    private val gameNative: () -> GameNativeSetup,
 ) {
     var state by mutableStateOf(SecondScreenState.NONE)
         private set
@@ -108,7 +110,7 @@ internal class SecondDisplay(
     }
 
     private fun show(display: Display): Boolean {
-        val next = SecondScreenPresentation(activity, display, model)
+        val next = SecondScreenPresentation(activity, display, model, gameNative)
         return try {
             next.show()
             // Android closes it by itself when the display changes.
@@ -144,6 +146,7 @@ private class SecondScreenPresentation(
     private val activity: ComponentActivity,
     display: Display,
     private val model: AppModel,
+    private val gameNative: () -> GameNativeSetup,
 ) : Presentation(activity, display) {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -157,7 +160,7 @@ private class SecondScreenPresentation(
         setContentView(
             ComposeView(context).apply {
                 setContent {
-                    CompositionLocalProvider(LocalUriHandler provides links) { SecondScreen(model) }
+                    CompositionLocalProvider(LocalUriHandler provides links) { SecondScreen(model, gameNative()) }
                 }
             },
         )

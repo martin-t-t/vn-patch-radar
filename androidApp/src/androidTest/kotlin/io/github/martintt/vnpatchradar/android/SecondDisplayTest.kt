@@ -4,7 +4,7 @@ import android.os.ParcelFileDescriptor
 import android.view.KeyEvent
 import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.assertIsFocused
-import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -14,6 +14,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.printToString
 import androidx.lifecycle.Lifecycle
 import androidx.test.platform.app.InstrumentationRegistry
+import io.github.martintt.vnpatchradar.ui.GAME_TAG
 import io.github.martintt.vnpatchradar.ui.SecondScreenState
 import org.junit.After
 import org.junit.Before
@@ -51,12 +52,12 @@ class SecondDisplayTest {
 
     @Test
     fun controllerSelectionShowsPatchesAndTouchLeavesItTheFocus() {
-        waitForText("No game selected")
         press(KeyEvent.KEYCODE_DPAD_DOWN)
         waitForText("Patch for Alpha")
         // The text is known before it is drawn.
         Thread.sleep(1000)
         shell("screencap -p /data/local/tmp/second-display.png")
+        shell("screencap -d ${compose.activity.secondDisplay.displayId} -p /data/local/tmp/second-display-lower.png")
 
         compose.onNodeWithText("More").performClick()
         waitForText("QR code")
@@ -125,7 +126,7 @@ class SecondDisplayTest {
 
     private fun tile(title: String) = compose.onNode(isTile(title))
 
-    private fun isTile(title: String) = hasClickAction() and hasText(title) and hasText("in all", substring = true)
+    private fun isTile(title: String) = hasTestTag(GAME_TAG) and hasText(title)
 
     private fun waitFor(state: SecondScreenState) =
         waitUntil("second screen $state") { compose.activity.secondDisplay.state == state }

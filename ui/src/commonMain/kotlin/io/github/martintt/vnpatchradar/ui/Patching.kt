@@ -546,6 +546,23 @@ internal val Patch.downloadLink get() = links.firstOrNull { downloadSourceOf(it.
 /** The page of the patch, or null when it is not in the list. */
 internal val Patching.link get() = patch?.links?.firstOrNull()?.url
 
+/** Whether the user only has to wait. */
+internal val PatchingStep.showsProgress
+    get() =
+        this is PatchingStep.Downloading || this is PatchingStep.Preparing || this is PatchingStep.Installing ||
+            this == PatchingStep.Undoing
+
+/** From 0 to 1, for the steps that take a while and know how far they are. */
+internal val PatchingStep.progress: Float?
+    get() =
+        when (this) {
+            is PatchingStep.Downloading -> size?.takeIf { it > 0 }?.let { received.toFloat() / it }
+            is PatchingStep.Preparing -> progress
+            is PatchingStep.Installing -> progress
+            is PatchingStep.RunningProgram -> (now as? ProgramStep.BackingUp)?.progress
+            else -> null
+        }
+
 /** While this is so, the user cannot leave. */
 internal val PatchingStep.isBusy get() =
     this is PatchingStep.Installing || this is PatchingStep.RunningProgram || this == PatchingStep.Undoing

@@ -41,7 +41,7 @@ internal fun SettingsScreen(
         Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(24.dp)
+            .padding(horizontal = margin, vertical = 20.dp)
             .widthIn(max = 860.dp),
 ) {
     Heading("Which patches to show")
@@ -153,10 +153,10 @@ private fun LanguageChip(
     modifier =
         Modifier
             .heightIn(min = 44.dp)
-            .clip(CornerShape)
-            .background(if (on) Palette.language else Palette.background)
-            .border(1.dp, Palette.line, CornerShape)
-            .focusRing()
+            .clip(PillShape)
+            .background(if (on) Palette.text else Palette.surface)
+            .border(1.dp, Palette.line, PillShape)
+            .focusRing(PillShape)
             .toggleable(on, role = Role.Checkbox, onValueChange = onChange)
             .padding(horizontal = 16.dp, vertical = 10.dp),
 )

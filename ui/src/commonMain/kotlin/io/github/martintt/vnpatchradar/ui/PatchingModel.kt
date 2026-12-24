@@ -36,6 +36,13 @@ private fun finished(result: ProgramResult?) =
 
 private val installed = PatchingStep.Finished("The patch is installed. You can undo it at any time.", canPlay = true)
 
+private val alreadyThere =
+    PatchingStep.Finished(
+        "Your game already has all files of this patch, so nothing had to change.",
+        title = "Already installed",
+        canPlay = true,
+    )
+
 private fun finished(preview: PatchPreview) =
     if (preview.replaced.isEmpty()) {
         installed.copy("The patch is installed, but it only added files. If the game looks the same, see its page.")
@@ -43,11 +50,16 @@ private fun finished(preview: PatchPreview) =
         installed
     }
 
-/** The part of [AppModel] that installs and undoes patches. */
+/**
+ * The part of [AppModel] that installs and undoes patches.
+ *
+ * @param mark remembers whether a game, by its key, has a patch that this app did not install.
+ */
 class PatchingModel internal constructor(
     private val service: PatchingService,
     private val state: MutableStateFlow<AppState>,
     private val scope: CoroutineScope,
+    private val mark: (gameKey: String, patchId: String, isInstalled: Boolean) -> Unit,
 ) {
     private var work: Job? = null
     private var watch: Job? = null
@@ -398,10 +410,18 @@ class PatchingModel internal constructor(
                     } catch (_: CancellationException) {
                         previewing
                     } catch (e: PatchingException) {
-                        previewing.copy(preview = null, problem = e)
+                        foundInstalled(e) ?: previewing.copy(preview = null, problem = e)
                     }
                 show(next)
             }
+    }
+
+    /** Null when the [problem] is another one than that the game has the patch already. */
+    private fun foundInstalled(problem: PatchingException): PatchingStep? {
+        val patching = state.value.patching
+        if (problem.problem != PatchingProblem.ALREADY_THERE || patching == null) return null
+        if (patchId.isNotEmpty()) mark(patching.game.game.key, patchId, true)
+        return alreadyThere
     }
 
     /** Only to be called when the user agreed to start the program. */
@@ -465,9 +485,18 @@ class PatchingModel internal constructor(
         run(onProblem = { asking.copy(problem = it) }) {
             try {
                 when (val answer = service.undo(asking.patch.id, asking.answer is UndoAnswer.Changed)) {
-                    UndoAnswer.Done -> PatchingStep.Finished("The original files are back.")
-                    is UndoAnswer.InGameNative -> PatchingStep.InGameNative(answer.patch, undo = true)
-                    else -> asking.copy(answer = answer, problem = null)
+                    UndoAnswer.Done -> {
+                        mark(asking.patch.gameKey, asking.patch.patchId, false)
+                        PatchingStep.Finished("The original files are back.")
+                    }
+
+                    is UndoAnswer.InGameNative -> {
+                        PatchingStep.InGameNative(answer.patch, undo = true)
+                    }
+
+                    else -> {
+                        asking.copy(answer = answer, problem = null)
+                    }
                 }
             } finally {
                 loadInstalled()
@@ -530,7 +559,7 @@ class PatchingModel internal constructor(
                     try {
                         next()
                     } catch (e: PatchingException) {
-                        onProblem(e)
+                        foundInstalled(e) ?: onProblem(e)
                     },
                 )
                 try {

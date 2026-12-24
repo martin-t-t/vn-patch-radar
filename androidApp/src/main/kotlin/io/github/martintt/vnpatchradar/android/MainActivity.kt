@@ -25,7 +25,11 @@ import kotlinx.coroutines.launch
 class MainActivity : ComponentActivity() {
     private val app get() = application as PatchRadarApplication
 
-    internal val secondDisplay by lazy { SecondDisplay(this, app.model) }
+    internal val secondDisplay by lazy { SecondDisplay(this, app.model, ::gameNativeSetup) }
+
+    private val gameNative by lazy {
+        GAME_NATIVE.firstNotNullOfOrNull { packageManager.getLaunchIntentForPackage(it) }
+    }
 
     private var fileAccess by mutableStateOf(FileAccess.UNSUPPORTED)
 
@@ -41,20 +45,18 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         onBackPressedDispatcher.addCallback(this) { if (!app.model.back()) finish() }
-        val gameNative = GAME_NATIVE.firstNotNullOfOrNull { packageManager.getLaunchIntentForPackage(it) }
-        setContent {
-            val setup =
-                GameNativeSetup(
-                    chooseFolder = ::chooseFolder,
-                    openGameNative = gameNative?.let { intent -> { startActivity(intent) } },
-                    fileAccess = fileAccess,
-                    allowFileAccess = ::allowFileAccess,
-                )
-            App(app.model, gameNative = setup, secondScreen = secondDisplay.state)
-        }
+        setContent { App(app.model, gameNative = gameNativeSetup(), secondScreen = secondDisplay.state) }
         lifecycleScope.launch { stayAwakeWhilePatching() }
         lifecycleScope.launch { repeatOnLifecycle(Lifecycle.State.STARTED) { secondDisplay.run() } }
     }
+
+    private fun gameNativeSetup() =
+        GameNativeSetup(
+            chooseFolder = ::chooseFolder,
+            openGameNative = gameNative?.let { intent -> { startActivity(intent) } },
+            fileAccess = fileAccess,
+            allowFileAccess = ::allowFileAccess,
+        )
 
     /** Games may have been installed in GameNative in the meantime, or access to files allowed. */
     override fun onStart() {

@@ -106,6 +106,17 @@ data class AppState(
     val update: AvailableUpdate? = null,
     val updateCheck: UpdateCheck? = null,
 ) {
+    /** The IDs of the patches that the [game] has, as far as this app knows. */
+    fun installedIn(game: LibraryGame): Set<String> {
+        val byThisApp = installed.filter { it.gameKey == game.game.key }.map { it.patchId }
+        val marked =
+            game.patches
+                .orEmpty()
+                .map { it.id }
+                .filter { Settings.markOf(game.game.key, it) in settings.installedElsewhere }
+        return (byThisApp + marked).toSet()
+    }
+
     /** While this is so, the device should stay awake. */
     val isChangingFiles get() =
         patching?.step?.let {
@@ -138,7 +149,7 @@ class AppModel(
     val state: StateFlow<AppState> = mutableState.asStateFlow()
 
     /** Null on devices where patches cannot be installed. */
-    val patching = patchingService?.let { PatchingModel(it, mutableState, scope) }
+    val patching = patchingService?.let { PatchingModel(it, mutableState, scope, ::markInstalled) }
 
     /** Null where the app cannot update itself. */
     val updates = updater?.let { UpdateModel(it, mutableState, scope) }
@@ -240,6 +251,17 @@ class AppModel(
         val settings = change(state.value.settings)
         mutableState.update { it.copy(settings = settings) }
         settingsStore.save(settings)
+    }
+
+    /** Remembers whether a game has a patch that this app did not install. */
+    fun markInstalled(
+        gameKey: String,
+        patchId: String,
+        isInstalled: Boolean,
+    ) = changeSettings {
+        val mark = Settings.markOf(gameKey, patchId)
+        val marks = it.installedElsewhere
+        it.copy(installedElsewhere = if (isInstalled) marks + mark else marks - mark)
     }
 
     /** Opens the search for the visual novel that [game] is, starting with its title. */

@@ -2,7 +2,9 @@ package io.github.martintt.vnpatchradar.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -10,12 +12,14 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -25,9 +29,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.martintt.vnpatchradar.core.Completeness
@@ -47,6 +54,7 @@ import kotlin.time.Clock
  * @property install lets the user choose a file to install, for a patch or one that is not listed. Null where that is
  * not possible.
  * @property get starts installing a patch in the easiest way. Null where that is not possible.
+ * @property mark remembers whether the game has a patch that this app did not install.
  * @property changeMatch and [removeMatch] are for games that the user matched.
  */
 internal class DetailsActions(
@@ -58,6 +66,7 @@ internal class DetailsActions(
     val install: ((Patch?) -> Unit)? = null,
     val get: ((Patch) -> Unit)? = null,
     val undo: (InstalledPatchInfo) -> Unit = {},
+    val mark: (Patch, Boolean) -> Unit = { _, _ -> },
     val openPatchLink: (Patch, String) -> Unit = { _, url -> openLink(url) },
     val checkDownload: () -> Unit = {},
     val dismissDownload: () -> Unit = {},
@@ -101,21 +110,22 @@ internal fun DetailsScreen(
     val groups = game.patches?.let { groupPatches(it, settings) }
     val installed = state.installed.filter { it.gameKey == game.game.key }
     val expected = download?.takeIf { it.waiting && it.file == null }?.patch?.id
-    val installedIds = installed.map { it.patchId }.toSet()
+    val installedIds = state.installedIn(game)
+    val undoable = installed.map { it.patchId }.toSet()
 
     LazyColumn(
         state = list,
-        contentPadding = PaddingValues(24.dp),
+        contentPadding = PaddingValues(horizontal = margin, vertical = 24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
         modifier = Modifier.fillMaxSize(),
     ) {
-        item(key = "header") { Header(game, settings, actions, Modifier.focusRequester(first)) }
+        item(key = "header") { Header(game, actions, Modifier.focusRequester(first)) }
         if (download != null && downloaded != null) {
             item(key = "download") { DownloadCard(download.patch, downloaded, actions, Modifier.focusRequester(offer)) }
         }
         if (outOfReach != null) item(key = "out of reach") { OutOfReachCard(outOfReach, actions.allowFileAccess) }
         if (installed.isNotEmpty()) {
-            item(key = "installed") { Heading("Installed (${installed.size})", Modifier.padding(top = 6.dp)) }
+            item(key = "installed") { SectionTitle("Installed (${installed.size})") }
             items(installed, key = { "installed ${it.id}" }) { InstalledCard(it, actions) }
         }
         if (groups == null) {
@@ -137,15 +147,15 @@ internal fun DetailsScreen(
         }
         if (groups.count == 0) item(key = "none") { Notice("VNDB lists no patches to show for this game.") }
 
-        val label = settings.languagesLabel().replaceFirstChar { it.uppercase() }
-        patchGroup(label, Palette.language, groups.yourLanguages, installedIds, expected, today, actions)
+        val yours = "In ${settings.languagesLabel()}"
+        patchGroup(yours, groups.yourLanguages, installedIds, undoable, expected, today, actions)
         if (groups.yourLanguages.isEmpty() && groups.count > 0 && settings.languages.isNotEmpty()) {
             item(key = "none yours") {
                 Text("No patch in ${settings.languagesLabel()}.", style = Type.body, color = Palette.muted)
             }
         }
-        patchGroup("Restoration / 18+", Palette.restoration, groups.restoration, installedIds, expected, today, actions)
-        patchGroup("Fixes and extras", Palette.other, groups.other, installedIds, expected, today, actions)
+        patchGroup("Restoration / 18+", groups.restoration, installedIds, undoable, expected, today, actions)
+        patchGroup("Fixes and extras", groups.other, installedIds, undoable, expected, today, actions)
         hiddenMessage(groups)?.let { item(key = "hidden") { Notice(it) } }
         if (groups.otherLanguages.isNotEmpty()) {
             item(key = "other languages") {
@@ -159,9 +169,9 @@ internal fun DetailsScreen(
             if (showOtherLanguages) {
                 patchGroup(
                     "Other languages",
-                    Palette.muted,
                     groups.otherLanguages,
                     installedIds,
+                    undoable,
                     expected,
                     today,
                     actions,
@@ -182,45 +192,69 @@ private fun hiddenMessage(groups: PatchGroups): String? {
     return if (hidden.isEmpty()) null else "Hidden: ${hidden.joinToString(" and ")}. You can change this in Settings."
 }
 
+/** Starts a part of the list, with a thin line below it. */
+@Composable
+private fun SectionTitle(text: String) =
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(top = 14.dp)) {
+        Heading(text)
+        Box(Modifier.fillMaxWidth().height(1.dp).background(Palette.line))
+    }
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Header(
     game: LibraryGame,
-    settings: Settings,
     actions: DetailsActions,
     first: Modifier,
 ) = Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-    Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
-        CoverImage(game.title, game.visualNovel.cover, settings.showAdult, Modifier.size(76.dp, 108.dp))
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Heading(game.title)
-            if (game.matchedByHand) {
-                Text("Matched by you to ${game.visualNovel.title}", style = Type.body, color = Palette.muted)
-            }
-            val languages =
-                game.releases
-                    .flatMap { it.languages }
-                    .distinct()
-                    .map(::languageName)
-                    .sorted()
-            Text(
-                listOf(storeName(game.game.store), "in ${languages.joinToString()}".takeIf { languages.isNotEmpty() })
-                    .filterNotNull()
-                    .joinToString(", "),
-                style = Type.body,
-                color = Palette.muted,
+    var showsOptions by remember(game.id) { mutableStateOf(false) }
+    val options =
+        @Composable { modifier: Modifier ->
+            ActionButton(
+                if (showsOptions) "Fewer options" else "Options",
+                { showsOptions = !showsOptions },
+                modifier,
             )
         }
+    actions.back?.let {
+        Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+            BackButton(it, first)
+            options(Modifier)
+        }
     }
-    var showsOptions by remember(game.id) { mutableStateOf(false) }
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        actions.back?.let { ActionButton("Back to library", it, first) }
-        ActionButton(
-            if (showsOptions) "Fewer options" else "Options",
-            { showsOptions = !showsOptions },
-            if (actions.back == null) first else Modifier,
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            game.title,
+            style = if (LocalRoomy.current && game.title.length <= SHORT_TITLE) Type.smallHero else Type.title,
+            color = Palette.text,
+            modifier = Modifier.weight(1f).semantics { heading() },
         )
-        if (showsOptions) {
+        if (actions.back == null) options(first)
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        if (game.matchedByHand) {
+            Text("Matched by you to ${game.visualNovel.title}", style = Type.body, color = Palette.muted)
+        }
+        val languages =
+            game.releases
+                .flatMap { it.languages }
+                .distinct()
+                .map(::languageName)
+                .sorted()
+        Text(
+            listOfNotNull(
+                storeName(game.game.store),
+                "in ${languages.joinToString()}".takeIf { languages.isNotEmpty() },
+            ).joinToString(", "),
+            style = Type.body,
+            color = Palette.muted,
+        )
+    }
+    if (showsOptions) {
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
             ActionButton("Game on VNDB", { actions.openLink("https://vndb.org/${game.visualNovel.vndbId}") })
             actions.install?.let { ActionButton("Install another patch", { it(null) }) }
             if (game.matchedByHand) {
@@ -230,6 +264,28 @@ private fun Header(
         }
     }
 }
+
+@Composable
+private fun BackButton(
+    onClick: () -> Unit,
+    modifier: Modifier,
+) = Row(
+    horizontalArrangement = Arrangement.spacedBy(6.dp),
+    verticalAlignment = Alignment.CenterVertically,
+    modifier =
+        modifier
+            .heightIn(min = 48.dp)
+            .clip(PillShape)
+            .focusRing(PillShape)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(end = 18.dp),
+) {
+    Icon(Icons.back, contentDescription = null, tint = Palette.text)
+    Text("Back to library", style = Type.strong, color = Palette.text)
+}
+
+/** Longer titles would take the space of the patches. */
+private const val SHORT_TITLE = 28
 
 internal fun storeName(store: Store) =
     when (store) {
@@ -242,21 +298,22 @@ internal fun storeName(store: Store) =
 
 private fun LazyListScope.patchGroup(
     title: String,
-    color: Color,
     patches: List<Patch>,
     installed: Set<String>,
+    undoable: Set<String>,
     expected: String?,
     today: String,
     actions: DetailsActions,
 ) {
     if (patches.isEmpty()) return
-    item(key = title) { Heading("$title (${patches.size})", Modifier.padding(top = 6.dp), color) }
+    item(key = title) { SectionTitle(title) }
     val names = patches.groupingBy(::shortName).eachCount()
     items(patches, key = { "${it.source} ${it.id}" }) {
         PatchCard(
             it,
             names.getValue(shortName(it)) > 1,
             it.id in installed,
+            isMarked = it.id in installed && it.id !in undoable,
             isExpected = it.id == expected,
             today,
             actions,
@@ -278,7 +335,7 @@ private fun DownloadCard(
         Modifier
             .fillMaxWidth()
             .background(Palette.raised, CornerShape)
-            .border(1.dp, Palette.accent, CornerShape)
+            .border(2.dp, Palette.text, CornerShape)
             .padding(14.dp),
 ) {
     Heading("New download")
@@ -338,33 +395,40 @@ private fun OutOfReachCard(
 private fun InstalledCard(
     patch: InstalledPatchInfo,
     actions: DetailsActions,
-) = Column(
-    verticalArrangement = Arrangement.spacedBy(8.dp),
-    modifier = Modifier.fillMaxWidth().background(Palette.raised, CornerShape).padding(14.dp),
+) = Row(
+    horizontalArrangement = Arrangement.spacedBy(12.dp),
+    verticalAlignment = Alignment.CenterVertically,
+    modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
 ) {
-    Text(patch.title, style = Type.strong, color = Palette.text)
-    if (patch.halfUndone) {
-        Text(
-            "Undoing it did not finish. Close the game, then undo it again.",
-            style = Type.body,
-            color = Palette.accent,
-        )
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp), modifier = Modifier.weight(1f)) {
+        Text(patch.title, style = Type.strong, color = Palette.text)
+        if (patch.halfUndone) {
+            Text(
+                "Undoing it did not finish. Close the game, then undo it again.",
+                style = Type.body,
+                color = Palette.accent,
+            )
+        }
     }
     ActionButton("Undo patch", { actions.undo(patch) })
 }
 
-/** @param hasTwin whether another patch has the same short name. */
+/**
+ * @param hasTwin whether another patch has the same short name.
+ * @param isMarked whether the game has the patch without this app having installed it.
+ */
 @Composable
 private fun PatchCard(
     patch: Patch,
     hasTwin: Boolean,
     isInstalled: Boolean,
+    isMarked: Boolean,
     isExpected: Boolean,
     today: String,
     actions: DetailsActions,
 ) = Column(
     verticalArrangement = Arrangement.spacedBy(8.dp),
-    modifier = Modifier.fillMaxWidth().background(Palette.raised, CornerShape).padding(14.dp),
+    modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
 ) {
     var showsMore by remember { mutableStateOf(false) }
     val name = shortName(patch)
@@ -375,7 +439,7 @@ private fun PatchCard(
         Column(verticalArrangement = Arrangement.spacedBy(2.dp), modifier = Modifier.weight(1f)) {
             Text(name, style = Type.strong, color = Palette.text)
             if (hasTwin && name != patch.title) Text(patch.title, style = Type.body, color = Palette.text)
-            Text(summary(patch, isInstalled, today), style = Type.body, color = Palette.muted)
+            PatchStatus(summary(patch, isInstalled, today), isInstalled, Palette.muted, Type.body)
         }
         get?.let { ActionButton("Install", { it(patch) }, main = true) }
         page?.let { ActionButton(pageName(it), { actions.openPatchLink(patch, it.url) }, main = true) }
@@ -384,7 +448,9 @@ private fun PatchCard(
     if (isExpected) {
         Text("Waiting for your download.", style = Type.body, color = Palette.accent)
     }
-    if (showsMore) PatchDetails(patch, links, actions, showsTitle = !hasTwin && name != patch.title)
+    if (showsMore) {
+        PatchDetails(patch, links, isInstalled, isMarked, actions, showsTitle = !hasTwin && name != patch.title)
+    }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -392,6 +458,8 @@ private fun PatchCard(
 private fun PatchDetails(
     patch: Patch,
     links: List<PatchLink>,
+    isInstalled: Boolean,
+    canUnmark: Boolean,
     actions: DetailsActions,
     showsTitle: Boolean,
 ) {
@@ -420,6 +488,11 @@ private fun PatchDetails(
                     }
                 }
                 links.firstOrNull()?.let { link -> add("QR code" to { actions.showQr(link.url) }) }
+                if (!isInstalled) {
+                    add("I already have it" to { actions.mark(patch, true) })
+                } else if (canUnmark) {
+                    add("I do not have it" to { actions.mark(patch, false) })
+                }
             }
         buttons.forEachIndexed { index, (name, onClick) ->
             ActionButton(name, onClick, if (index == 0) Modifier.focusRequester(first) else Modifier)

@@ -52,6 +52,19 @@ class PatchingModelTest {
         }
 
     @Test
+    fun noticesThatThePatchIsThereAlready() =
+        test { model, patching ->
+            service.whileInstalling = { throw PatchingException(PatchingProblem.ALREADY_THERE) }
+            openPreview(model)
+            patching.install()
+            testScheduler.advanceUntilIdle()
+
+            assertEquals("Already installed", assertIs<PatchingStep.Finished>(model.step).title)
+            assertEquals(1, world.saved?.installedElsewhere?.size)
+            assertEquals(emptyList(), model.state.value.installed)
+        }
+
+    @Test
     fun installsAndUndoesInGameNative() =
         test { model, patching ->
             service.canPrepare = true

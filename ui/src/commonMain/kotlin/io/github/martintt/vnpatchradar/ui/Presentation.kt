@@ -1,6 +1,7 @@
 package io.github.martintt.vnpatchradar.ui
 
 import io.github.martintt.vnpatchradar.core.DetectionProblem
+import io.github.martintt.vnpatchradar.core.EditionMatch
 import io.github.martintt.vnpatchradar.core.Patch
 import io.github.martintt.vnpatchradar.core.PatchType
 import io.github.martintt.vnpatchradar.core.settings.Settings
@@ -80,15 +81,55 @@ internal fun libraryItems(
 /** "French", or "your languages" when there are several. */
 internal fun Settings.languagesLabel(): String = languages.singleOrNull()?.let(::languageName) ?: "your languages"
 
-internal fun yourLanguagesCount(
-    count: Int,
-    settings: Settings,
+/** The game whose patches are shown when nothing else is chosen is the first one. */
+internal fun shownGame(state: AppState): LibraryGame? =
+    state.library.find { it.id == state.selectedId }
+        ?: libraryItems(state, "", onlyYourLanguages = false, SortOrder.YOUR_LANGUAGES).firstOrNull()?.game
+
+/** The patch that can be installed without asking which one. Null when there are several, or it is there already. */
+internal fun patchToInstall(
+    item: LibraryItem,
+    state: AppState,
+): Patch? =
+    item.groups
+        ?.yourLanguages
+        ?.singleOrNull()
+        ?.takeIf { it.id !in state.installedIn(item.game) }
+
+/** What is below the title of the game that is shown large. */
+internal fun heroText(
+    item: LibraryItem,
+    state: AppState,
 ): String {
-    val single = settings.languages.singleOrNull()?.let(::languageName)
+    val groups = item.groups
+    val installed = state.installedIn(item.game)
+    val yours = groups?.yourLanguages.orEmpty()
+    val language = state.settings.languagesLabel()
     return when {
-        count == 0 -> "None in ${settings.languagesLabel()}"
-        single != null -> "$count $single"
-        else -> "$count in your languages"
+        yours.any { it.id in installed } -> "The patch in $language is installed."
+        installed.isNotEmpty() -> "${patchCount(installed.size)} installed."
+        groups == null -> if (state.scanning) "Looking for patches." else "The patches are not known yet."
+        yours.size > 1 -> "${yours.size} patches in $language."
+        yours.singleOrNull()?.editionMatch == EditionMatch.FOR_INSTALLED -> "A patch in $language for your version."
+        yours.isNotEmpty() -> "A patch in $language."
+        groups.count > 0 -> "Not available in $language yet."
+        else -> "No patch is known."
+    }
+}
+
+/** What is below the cover of a game. */
+internal fun tileStatus(
+    item: LibraryItem,
+    state: AppState,
+): String {
+    val groups = item.groups
+    val languages = groups?.yourLanguages.orEmpty().flatMap { it.languages }.filter { it in state.settings.languages }
+    return when {
+        state.installedIn(item.game).isNotEmpty() -> "Installed"
+        groups == null -> if (state.scanning) "Checking" else "Not checked"
+        languages.isNotEmpty() -> languages.distinct().joinToString { languageName(it) }
+        groups.count > 0 -> "Others only"
+        else -> "No patch"
     }
 }
 

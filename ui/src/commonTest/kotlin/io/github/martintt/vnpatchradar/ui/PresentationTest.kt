@@ -51,9 +51,8 @@ class PresentationTest {
 
     @Test
     fun describesCounts() {
-        assertEquals("2 French", yourLanguagesCount(2, Settings(setOf("fr"))))
-        assertEquals("None in French", yourLanguagesCount(0, Settings(setOf("fr"))))
-        assertEquals("2 in your languages", yourLanguagesCount(2, Settings(setOf("fr", "en"))))
+        assertEquals("1 patch", patchCount(1))
+        assertEquals("2 patches", patchCount(2))
     }
 
     @Test

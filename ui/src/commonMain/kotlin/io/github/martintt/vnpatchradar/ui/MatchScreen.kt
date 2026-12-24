@@ -57,7 +57,7 @@ internal fun MatchScreen(
     val current = state.library.find { it.matchedByHand && it.game.key == game.key }?.visualNovel
 
     LazyColumn(
-        contentPadding = PaddingValues(24.dp),
+        contentPadding = PaddingValues(horizontal = margin, vertical = 20.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
         modifier = Modifier.fillMaxSize(),
     ) {
@@ -84,7 +84,7 @@ internal fun MatchScreen(
                     itemVerticalAlignment = Alignment.CenterVertically,
                 ) {
                     SearchField(text, { text = it }, "Title on VNDB", onSearch = { actions.search(text) })
-                    ActionButton("Search VNDB", { actions.search(text) }, color = Palette.accent)
+                    ActionButton("Search VNDB", { actions.search(text) }, main = true)
                 }
             }
         }
@@ -149,5 +149,5 @@ private fun ResultRow(
         result.originalTitle?.let { Text(it, style = Type.body, color = Palette.muted) }
         Text(result.year ?: "No release date", style = Type.label, color = Palette.muted)
     }
-    if (isCurrent) Label("Your match", Palette.accent)
+    if (isCurrent) Label("Your match", Palette.text)
 }

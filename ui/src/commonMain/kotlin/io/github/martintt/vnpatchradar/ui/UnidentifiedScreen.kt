@@ -148,7 +148,7 @@ internal fun UnidentifiedScreen(
     }
     LazyColumn(
         state = view.list,
-        contentPadding = PaddingValues(24.dp),
+        contentPadding = PaddingValues(horizontal = margin, vertical = 20.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
         modifier = Modifier.fillMaxSize(),
     ) {

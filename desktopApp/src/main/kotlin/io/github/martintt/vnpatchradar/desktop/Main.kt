@@ -4,6 +4,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.toComposeImageBitmap
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.platform.Font
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Window
@@ -33,6 +36,7 @@ import io.github.martintt.vnpatchradar.patching.LocalPatching
 import io.github.martintt.vnpatchradar.patching.ReleaseUpdater
 import io.github.martintt.vnpatchradar.ui.APP_NAME
 import io.github.martintt.vnpatchradar.ui.App
+import io.github.martintt.vnpatchradar.ui.AppFont
 import io.github.martintt.vnpatchradar.ui.AppModel
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.java.Java
@@ -75,6 +79,13 @@ fun main(arguments: Array<String>) {
     val isSteamDeck = System.getenv("SteamDeck") == "1"
 
     val icon = readIcon()
+    AppFont.family =
+        FontFamily(
+            readFont("medium", FontWeight.Normal),
+            readFont("semibold", FontWeight.SemiBold),
+            readFont("bold", FontWeight.Bold),
+            readFont("extrabold", FontWeight.ExtraBold),
+        )
     application {
         LaunchedEffect(Unit) {
             shouldClose.first { it }
@@ -93,10 +104,16 @@ fun main(arguments: Array<String>) {
     }
 }
 
-private fun readIcon(): Painter {
-    val bytes = checkNotNull(SteamGameDetector::class.java.getResourceAsStream("/icon.png")).use { it.readBytes() }
-    return BitmapPainter(Image.makeFromEncoded(bytes).toComposeImageBitmap())
-}
+private fun readIcon(): Painter =
+    BitmapPainter(Image.makeFromEncoded(readResource("/icon.png")).toComposeImageBitmap())
+
+private fun readFont(
+    name: String,
+    weight: FontWeight,
+) = Font("figtree-$name", readResource("/font/figtree_$name.ttf"), weight)
+
+private fun readResource(path: String) =
+    checkNotNull(SteamGameDetector::class.java.getResourceAsStream(path)).use { it.readBytes() }
 
 private fun createModel(
     folder: Path,

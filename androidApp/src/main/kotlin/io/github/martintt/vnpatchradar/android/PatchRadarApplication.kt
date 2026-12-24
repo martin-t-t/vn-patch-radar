@@ -1,6 +1,9 @@
 package io.github.martintt.vnpatchradar.android
 
 import android.app.Application
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import app.cash.sqldelight.driver.android.AndroidSqliteDriver
 import coil3.ImageLoader
 import coil3.SingletonImageLoader
@@ -22,6 +25,7 @@ import io.github.martintt.vnpatchradar.patcher.PatchInstaller
 import io.github.martintt.vnpatchradar.patching.GameNativeFolders
 import io.github.martintt.vnpatchradar.patching.LocalPatching
 import io.github.martintt.vnpatchradar.patching.ReleaseUpdater
+import io.github.martintt.vnpatchradar.ui.AppFont
 import io.github.martintt.vnpatchradar.ui.AppModel
 import io.github.martintt.vnpatchradar.ui.AppUpdater
 import io.github.martintt.vnpatchradar.ui.FileAccess
@@ -75,6 +79,13 @@ open class PatchRadarApplication : Application() {
     @OptIn(ExperimentalCoilApi::class)
     override fun onCreate() {
         super.onCreate()
+        AppFont.family =
+            FontFamily(
+                Font(R.font.figtree_medium, FontWeight.Normal),
+                Font(R.font.figtree_semibold, FontWeight.SemiBold),
+                Font(R.font.figtree_bold, FontWeight.Bold),
+                Font(R.font.figtree_extrabold, FontWeight.ExtraBold),
+            )
         model.patching?.start()
         model.updates?.check()
         SingletonImageLoader.setSafe { context ->

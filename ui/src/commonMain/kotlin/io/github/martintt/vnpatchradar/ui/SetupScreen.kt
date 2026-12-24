@@ -62,7 +62,7 @@ internal fun SetupScreen(
         Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(24.dp)
+            .padding(horizontal = margin, vertical = 20.dp)
             .widthIn(max = 860.dp),
 ) {
     Heading("Connect GameNative")
@@ -86,7 +86,7 @@ internal fun SetupScreen(
     Step(3, "Choose the same folder here", "This app only reads the list from it.")
     FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         setup.openGameNative?.let { ActionButton("Open GameNative", it) }
-        ActionButton("Choose the folder", setup.chooseFolder, color = Palette.accent)
+        ActionButton("Choose the folder", setup.chooseFolder, main = true)
         if (DetectionProblem.FolderNotChosen !in state.detectionProblems) {
             ActionButton(if (state.scanning) "Scanning" else "Scan again", onScan, enabled = !state.scanning)
         }
@@ -102,7 +102,7 @@ private fun Step(
     horizontalArrangement = Arrangement.spacedBy(14.dp),
     modifier = Modifier.fillMaxWidth().background(Palette.surface, CornerShape).padding(14.dp),
 ) {
-    Text("$number", style = Type.heading, color = Palette.accent)
+    Text("$number", style = Type.heading, color = Palette.text)
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(title, style = Type.strong, color = Palette.text)
         Text(text, style = Type.body, color = Palette.muted)

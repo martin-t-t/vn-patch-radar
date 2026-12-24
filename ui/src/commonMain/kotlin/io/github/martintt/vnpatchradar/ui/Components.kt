@@ -16,7 +16,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -29,6 +31,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
@@ -36,8 +39,10 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -54,7 +59,7 @@ internal fun CoverImage(
     cover: Cover?,
     showAdult: Boolean,
     modifier: Modifier = Modifier,
-) = Box(modifier.clip(CornerShape).background(Palette.raised), contentAlignment = Alignment.Center) {
+) = Box(modifier.clip(CoverShape).background(Palette.panel), contentAlignment = Alignment.Center) {
     Text(
         title,
         style = Type.label,
@@ -75,37 +80,78 @@ internal fun CoverImage(
     }
 }
 
-/** @param main for the one thing that most people want to do here. */
+/**
+ * @param main for the one thing that most people want to do here.
+ * @param overArt whether there may be bright artwork behind it.
+ */
 @Composable
 internal fun ActionButton(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    color: Color = Palette.text,
     enabled: Boolean = true,
     main: Boolean = false,
+    overArt: Boolean = false,
 ) = Box(
     contentAlignment = Alignment.Center,
     modifier =
         modifier
-            .heightIn(min = 44.dp)
-            .clip(CornerShape)
-            .then(
-                if (main) {
-                    Modifier.background(Palette.accent, CornerShape).focusRing(color = Palette.text)
-                } else {
-                    Modifier.border(1.dp, Palette.line, CornerShape).focusRing()
+            .heightIn(min = 48.dp)
+            .clip(PillShape)
+            .background(
+                when {
+                    main && enabled -> Palette.text
+                    overArt -> Palette.shade
+                    else -> Palette.raised
                 },
-            ).clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 10.dp),
+            ).focusRing(PillShape)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .padding(horizontal = 22.dp, vertical = 12.dp),
 ) {
     val shown =
         when {
+            !enabled -> Palette.muted
             main -> Palette.background
-            enabled -> color
-            else -> Palette.muted
+            else -> Palette.text
         }
     Text(text, style = Type.strong, color = shown, textAlign = TextAlign.Center)
+}
+
+/** A round button over the artwork. The [description] says what it does. */
+@Composable
+internal fun IconButton(
+    icon: ImageVector,
+    description: String,
+    onClick: () -> Unit,
+    enabled: Boolean = true,
+) = Box(
+    contentAlignment = Alignment.Center,
+    modifier =
+        Modifier
+            .size(48.dp)
+            .clip(PillShape)
+            .background(Palette.shade)
+            .focusRing(PillShape)
+            .semantics { contentDescription = description }
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
+) { Icon(icon, contentDescription = null, tint = if (enabled) Palette.text else Palette.muted) }
+
+/** Says that the game has a patch, or what else is known about it. */
+@Composable
+internal fun PatchStatus(
+    text: String,
+    isInstalled: Boolean,
+    color: Color,
+    style: TextStyle,
+) = Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+    if (isInstalled) Icon(Icons.check, contentDescription = null, tint = Palette.text, modifier = Modifier.size(18.dp))
+    Text(
+        text,
+        style = style,
+        color = if (isInstalled) Palette.text else color,
+        maxLines = 2,
+        overflow = TextOverflow.Ellipsis,
+    )
 }
 
 /** @param onSearch called for the Enter key and the search button of a touch keyboard. */
@@ -121,6 +167,12 @@ internal fun SearchField(
         value = text,
         onValueChange = onChange,
         singleLine = true,
+        shape = PillShape,
+        colors =
+            OutlinedTextFieldDefaults.colors(
+                focusedContainerColor = Palette.shade,
+                unfocusedContainerColor = Palette.shade,
+            ),
         textStyle = Type.body,
         placeholder = { Text(placeholder, style = Type.body, color = Palette.muted) },
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
@@ -128,7 +180,7 @@ internal fun SearchField(
         modifier =
             Modifier
                 .widthIn(max = 280.dp)
-                .focusRing()
+                .focusRing(PillShape)
                 // Otherwise the text field keeps these keys, and the focus with them.
                 .onPreviewKeyEvent { event ->
                     val direction = event.key.direction.takeIf { it == FocusDirection.Up || it == FocusDirection.Down }
@@ -166,7 +218,7 @@ internal fun Notice(text: String) =
         text,
         style = Type.body,
         color = Palette.text,
-        modifier = Modifier.fillMaxWidth().background(Palette.raised, CornerShape).padding(14.dp),
+        modifier = Modifier.fillMaxWidth().background(Palette.shade, CornerShape).padding(14.dp),
     )
 
 @Composable
@@ -207,7 +259,7 @@ internal fun QrCard(
     Column(
         verticalArrangement = Arrangement.spacedBy(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier.widthIn(max = 420.dp).background(Palette.surface, CornerShape).padding(24.dp),
+        modifier = Modifier.widthIn(max = 420.dp).background(Palette.panel, CornerShape).padding(24.dp),
     ) {
         Heading("Open on your phone")
         message?.let { Text(it, style = Type.body, color = Palette.text, textAlign = TextAlign.Center) }
@@ -226,7 +278,7 @@ internal fun HintBar(hints: List<Hint>) =
     Row(
         horizontalArrangement = Arrangement.spacedBy(26.dp),
         verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.fillMaxWidth().background(Palette.surface).padding(horizontal = 24.dp, vertical = 10.dp),
+        modifier = Modifier.fillMaxWidth().background(Palette.shade).padding(horizontal = margin, vertical = 8.dp),
     ) {
         hints.forEach { hint ->
             Row(horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.CenterVertically) {

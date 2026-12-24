@@ -4,45 +4,75 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 
+/** Most of these are seen over the artwork of a game, so they let it through. */
 internal object Palette {
-    val background = Color(0xFF13171A)
-    val surface = Color(0xFF1C2226)
-    val raised = Color(0xFF2A343A)
-    val line = Color(0xFF3B484F)
-    val text = Color(0xFFF1F4F2)
-    val muted = Color(0xFFAEBBC0)
-    val accent = Color(0xFFFF8F5E)
-    val language = Color(0xFF93D2F2)
-    val restoration = Color(0xFFF5AFC8)
-    val other = Color(0xFFCDD884)
+    val background = Color(0xFF080B12)
+
+    /** For what has to hide everything behind it. */
+    val panel = Color(0xFF141A26)
+
+    /** For what is read over bright artwork. */
+    val shade = Color(0xD90C111C)
+    val surface = Color(0x17FFFFFF)
+    val raised = Color(0x29FFFFFF)
+    val line = Color(0x33FFFFFF)
+    val text = Color(0xFFFFFFFF)
+    val muted = Color(0xFFC3CAD8)
+
+    /** For the focus of the controller, and for problems. */
+    val accent = Color(0xFFFF7A6B)
+}
+
+/** The font of the app. Set it before anything is shown. */
+object AppFont {
+    var family: FontFamily = FontFamily.Default
 }
 
 internal object Type {
-    val title = TextStyle(fontSize = 26.sp, lineHeight = 32.sp, fontWeight = FontWeight.ExtraBold)
-    val heading = TextStyle(fontSize = 19.sp, lineHeight = 25.sp, fontWeight = FontWeight.Bold)
-    val strong = TextStyle(fontSize = 17.sp, lineHeight = 23.sp, fontWeight = FontWeight.SemiBold)
-    val body = TextStyle(fontSize = 16.sp, lineHeight = 22.sp)
-    val label = TextStyle(fontSize = 15.sp, lineHeight = 19.sp, fontWeight = FontWeight.Medium)
+    val hero = style(68, 70, FontWeight.ExtraBold).copy(letterSpacing = (-0.02).em)
+    val smallHero = style(46, 48, FontWeight.ExtraBold).copy(letterSpacing = (-0.02).em)
+    val title = style(34, 38, FontWeight.ExtraBold).copy(letterSpacing = (-0.01).em)
+    val heading = style(19, 25, FontWeight.Bold)
+    val strong = style(17, 23, FontWeight.SemiBold)
+    val body = style(16, 22, FontWeight.Normal)
+    val label = style(15, 19, FontWeight.SemiBold)
+
+    private fun style(
+        size: Int,
+        line: Int,
+        weight: FontWeight,
+    ) = TextStyle(fontSize = size.sp, lineHeight = line.sp, fontWeight = weight, fontFamily = AppFont.family)
 }
 
-internal val CornerShape = RoundedCornerShape(8.dp)
+internal val CornerShape = RoundedCornerShape(12.dp)
+internal val CoverShape = RoundedCornerShape(10.dp)
+internal val PillShape = RoundedCornerShape(percent = 50)
+
+/** Whether the window is large, as on the Steam Deck, or small, as on the Ayn Thor. */
+internal val LocalRoomy = compositionLocalOf { false }
+
+/** The space between the content and the edge of the screen. */
+internal val margin @Composable get() = if (LocalRoomy.current) 48.dp else 28.dp
 
 @Composable
 internal fun AppTheme(content: @Composable () -> Unit) =
     MaterialTheme(
         colorScheme =
             darkColorScheme(
-                primary = Palette.accent,
+                primary = Palette.text,
                 onPrimary = Palette.background,
                 background = Palette.background,
                 onBackground = Palette.text,
-                surface = Palette.surface,
+                surface = Palette.panel,
                 onSurface = Palette.text,
                 onSurfaceVariant = Palette.muted,
                 outline = Palette.line,

@@ -184,7 +184,7 @@ jobs:
           api-level: 33
           arch: x86_64
           profile: pixel_c
-          script: ./gradlew :androidApp:connectedDebugAndroidTest; result=$?; adb logcat -d > logcat.txt; for image in second-display failure; do adb pull /data/local/tmp/$image.png . || true; done; exit $result
+          script: ./gradlew :androidApp:connectedDebugAndroidTest; result=$?; adb logcat -d > logcat.txt; for image in second-display second-display-lower failure; do adb pull /data/local/tmp/$image.png . || true; done; exit $result
       - if: always()
         uses: actions/upload-artifact@v7
         with:
