@@ -57,7 +57,6 @@ class SecondDisplayTest {
         // The text is known before it is drawn.
         Thread.sleep(1000)
         shell("screencap -p /data/local/tmp/second-display.png")
-        shell("screencap -d ${compose.activity.secondDisplay.displayId} -p /data/local/tmp/second-display-lower.png")
 
         compose.onNodeWithText("More").performClick()
         waitForText("QR code")
