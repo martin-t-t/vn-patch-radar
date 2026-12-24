@@ -1,4 +1,5 @@
 <!-- Source of windows/icon.ico, of icon.png in desktopApp, and of the Android launcher icon. -->
+<!-- A sticker whose corner peels off. The text is vertical like Japanese in one bubble, and translated in the other. -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="18 18 72 72" width="512" height="512">
   <defs>
     <linearGradient id="sky" gradientUnits="userSpaceOnUse" x1="54" y1="18" x2="54" y2="90">
@@ -7,7 +8,11 @@
     </linearGradient>
   </defs>
   <rect x="18" y="18" width="72" height="72" rx="16" fill="url(#sky)"/>
-  <!-- A sticker with the arrow that visual novels show after a text, and its corner that peels off. -->
-  <path d="M82.12,53.62 A28.12,28.12 0 1 0 53.62,82.12 A30.94,30.94 0 0 1 82.12,53.62ZM44.44,45.98L63.56,45.98A2.67,2.67 0 0 1 65.74,50.20L56.18,63.70A2.67,2.67 0 0 1 51.82,63.70L42.26,50.20A2.67,2.67 0 0 1 44.44,45.98Z" fill="#FF6B5C" fill-rule="evenodd"/>
-  <path d="M82.02,56.45 A28.12,28.12 0 0 0 56.45,82.02Z" fill="#FFFFFF"/>
+  <path d="M83.25,53.64A29.25,29.25 0 1 0 53.64,83.25A31.64,31.64 0 0 1 83.25,53.64Z" fill="#FF6B5C"/>
+  <path d="M40.50,35.16L69.75,32.34L68.62,50.91L62.16,52.03L64.41,59.34L54.56,53.16L39.38,54.84Z" fill="url(#sky)" stroke="url(#sky)" stroke-width="1.41" stroke-linejoin="round"/>
+  <path d="M62.72,36.90L65.11,36.62L64.69,45.06L62.30,45.34ZM57.66,37.36L60.05,37.08L59.62,45.51L57.23,45.80ZM52.59,37.81L54.98,37.53L54.56,43.44L52.17,43.72Z" fill="#FF6B5C" stroke="#FF6B5C" stroke-width="0.42" stroke-linejoin="round"/>
+  <path d="M32.62,51.47L57.94,49.22L56.81,63.28L45.28,64.69L38.81,72.00L39.09,65.53L33.47,66.09Z" fill="#FF6B5C" stroke="#FF6B5C" stroke-width="5.62" stroke-linejoin="round"/>
+  <path d="M32.62,51.47L57.94,49.22L56.81,63.28L45.28,64.69L38.81,72.00L39.09,65.53L33.47,66.09Z" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="1.41" stroke-linejoin="round"/>
+  <path d="M36.98,55.12L53.44,53.61L53.02,56.00L36.56,57.52ZM36.70,59.62L46.97,58.66L46.55,61.05L36.28,62.02Z" fill="url(#sky)" stroke="url(#sky)" stroke-width="0.42" stroke-linejoin="round"/>
+  <path d="M83.18,56.04A29.25,29.25 0 0 0 56.04,83.18Z" fill="#FFFFFF"/>
 </svg>
