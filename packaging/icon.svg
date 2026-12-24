@@ -1,17 +1,12 @@
-<!-- Source of windows/icon.ico, of icon.png in desktopApp, and of the Android launcher icon. -->
+<!-- Source of windows/icon.ico, of icon.png in desktopApp, and of the Android launcher icon. The letters are Figtree. -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="18 18 72 72" width="512" height="512">
   <defs>
-    <linearGradient id="sky" gradientUnits="userSpaceOnUse" x1="18" y1="18" x2="90" y2="90">
-      <stop offset="0" stop-color="#3D6BFF"/>
-      <stop offset="0.55" stop-color="#4B2FB8"/>
-      <stop offset="1" stop-color="#1A1247"/>
+    <linearGradient id="sky" gradientUnits="userSpaceOnUse" x1="54" y1="18" x2="54" y2="90">
+      <stop offset="0" stop-color="#7C4DFF"/>
+      <stop offset="0.5" stop-color="#6535DC"/>
+      <stop offset="1" stop-color="#2A1470"/>
     </linearGradient>
   </defs>
   <rect x="18" y="18" width="72" height="72" rx="16" fill="url(#sky)"/>
-  <path d="M38,31H70A10,10 0 0 1 80,41V60A10,10 0 0 1 70,70H56L43,81V70H38A10,10 0 0 1 28,60V41A10,10 0 0 1 38,31Z" fill="#FFFFFF"/>
-  <g transform="translate(54 50.5) rotate(-36) scale(0.82) translate(-54 -50.5)">
-    <path d="M36,42H72A8.5,8.5 0 0 1 72,59H36A8.5,8.5 0 0 1 36,42Z" fill="#FF6F61"/>
-    <path d="M46,42H62V59H46Z" fill="#FFC9B8"/>
-    <path d="M49.6,47.3h0.01M54,47.3h0.01M58.4,47.3h0.01M49.6,53.7h0.01M54,53.7h0.01M58.4,53.7h0.01" stroke="#D9473B" stroke-width="2.4" stroke-linecap="round" fill="none"/>
-  </g>
+  <path d="M40.93,64.77L32.50,43.23L37.82,43.23L43.60,58.83L49.32,43.23L54.68,43.23L46.28,64.77ZM55.91,64.77L55.91,43.23L61.11,43.23L70.55,56.37L70.55,43.23L75.50,43.23L75.50,64.77L70.55,64.77L60.86,51.26L60.86,64.77Z" fill="#FFFFFF"/>
 </svg>

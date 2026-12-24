@@ -2,9 +2,9 @@
 <!-- The colours of packaging/icon.svg. -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
     <gradient
-        android:angle="315"
-        android:centerColor="#4B2FB8"
-        android:endColor="#1A1247"
-        android:startColor="#3D6BFF"
+        android:angle="270"
+        android:centerColor="#6535DC"
+        android:endColor="#2A1470"
+        android:startColor="#7C4DFF"
         android:type="linear" />
 </shape>
