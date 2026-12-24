@@ -2,12 +2,14 @@ package io.github.martintt.vnpatchradar.android
 
 import android.os.ParcelFileDescriptor
 import androidx.test.platform.app.InstrumentationRegistry
+import io.github.martintt.vnpatchradar.core.InstalledGame
 import io.github.martintt.vnpatchradar.core.Store
 import io.github.martintt.vnpatchradar.core.download.DownloadClient
 import io.github.martintt.vnpatchradar.core.download.DownloadableFile
 import io.github.martintt.vnpatchradar.core.gamenative.ExportFile
 import io.github.martintt.vnpatchradar.core.gamenative.ExportFolderContent
 import io.github.martintt.vnpatchradar.core.gamenative.GameNativeDetector
+import io.github.martintt.vnpatchradar.patcher.GuestPatches
 import io.github.martintt.vnpatchradar.patcher.PatchInstaller
 import io.github.martintt.vnpatchradar.patching.GameNativeFolders
 import io.github.martintt.vnpatchradar.patching.LocalPatching
@@ -29,6 +31,7 @@ import java.util.zip.ZipOutputStream
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 /** Patches a game on a simulated SD card, whose files belong to another app as those of GameNative do. */
 class PatchingTest {
@@ -63,7 +66,7 @@ class PatchingTest {
     fun removeCard() {
         shell("sm set-virtual-disk false")
         installs.deleteRecursively()
-        saved.forEach { it.delete() }
+        saved.forEach { it.deleteRecursively() }
     }
 
     /** One test, because Android stops the app, and so the tests, when the access is taken away again. */
@@ -76,6 +79,7 @@ class PatchingTest {
 
             shell("appops set ${context.packageName} MANAGE_EXTERNAL_STORAGE allow")
             assertEquals(FileAccess.ALLOWED, storage.access())
+            prepareForGameNative()
             check("zip", zip())
             check("7z", sevenZ())
         }
@@ -96,6 +100,33 @@ class PatchingTest {
         assertEquals("Alpha_ The Novel - test.zip", file.name)
         assertContains(shell("ls -l /sdcard/Download"), " ${archive.size} ")
         assertContains(shell("ls /sdcard/Download"), file.name)
+    }
+
+    /** For a game on the internal storage, which only GameNative can change: the patch waits in the downloads. */
+    private suspend fun prepareForGameNative() {
+        val archive = zip()
+        val guests = storage.downloads().resolve(LocalPatching.GUESTS)
+        val patching =
+            LocalPatching(
+                PatchInstaller(installs.toPath()),
+                DownloadClient(MockEngine { respond(archive) }),
+                storage::downloads,
+                storage::volumes,
+                guests = GuestPatches { guests },
+                guestsAllowed = { storage.access() == FileAccess.ALLOWED },
+            )
+        assertTrue(patching.canPrepare)
+        val link = DownloadableFile("vn-patch-radar-guest.zip", "https://example.com/patch", archive.size.toLong())
+        val file = patching.download(link) { _, _ -> }
+        saved += File(file.path)
+        val game = InstalledGame(Store.STEAM, "10", "Alpha")
+
+        val patch = patching.prepare(file.path, game, "r1", "French") {}
+        val folder = guests.resolve(patch.place.last()).toFile()
+        saved += folder
+        assertEquals(listOf(LocalPatching.GUESTS, "1-Alpha"), patch.place)
+        assertEquals("french", folder.resolve("patch/French/game/script.rpy").readText())
+        assertContains(shell("ls /sdcard/Download/${LocalPatching.GUESTS}/1-Alpha"), "install.bat")
     }
 
     /** Downloads, installs and undoes the patch. */
