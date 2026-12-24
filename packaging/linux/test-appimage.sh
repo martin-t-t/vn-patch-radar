@@ -33,6 +33,7 @@ wait_for_window() {
     done
     echo "No window after 40 seconds:"
     cat app.log
+    ps -ef || true
     return 1
 }
 
