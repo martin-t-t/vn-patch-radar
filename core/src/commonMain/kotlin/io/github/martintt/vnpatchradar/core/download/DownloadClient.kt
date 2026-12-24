@@ -136,7 +136,12 @@ class DownloadClient(
                     DownloadableFile(name ?: id, url, response.contentLength())
                 } else {
                     val html = response.bodyAsText()
-                    val name = DRIVE_NAME.find(html)?.groupValues?.get(1)?.let(::decodeHtml)
+                    val name =
+                        DRIVE_NAME
+                            .find(html)
+                            ?.groupValues
+                            ?.get(1)
+                            ?.let(::decodeHtml)
                     when {
                         name != null -> DownloadableFile(name, url)
                         "quota" in html.lowercase() -> throw DownloadException.Throttled()
