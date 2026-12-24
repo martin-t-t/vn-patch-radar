@@ -216,31 +216,41 @@ private fun LibraryControls(
 private fun EmptyLibrary(state: AppState) =
     when {
         state.scanning && state.library.isEmpty() -> {
-            EmptyMessage("Looking for your visual novels", "This takes a few seconds the first time.")
+            LibraryMessage("Looking for your visual novels", "This takes a few seconds the first time.")
         }
 
         state.library.isNotEmpty() -> {
-            EmptyMessage("No match", "No visual novel fits your search and filter.")
+            LibraryMessage("No match", "No visual novel fits your search and filter.")
         }
 
         state.notChecked.isNotEmpty() -> {
-            EmptyMessage(
+            LibraryMessage(
                 "Your games are not checked yet",
                 "${state.notChecked.size} installed games were found, but VNDB could not tell which are visual novels.",
             )
         }
 
         state.unidentified.isNotEmpty() -> {
-            EmptyMessage(
+            LibraryMessage(
                 "No visual novels found",
                 "VNDB knows none of your ${state.unidentified.size} installed games. They are under Unidentified.",
             )
         }
 
         else -> {
-            EmptyMessage("No games found", "Install a visual novel, then scan again.")
+            LibraryMessage("No games found", "Install a visual novel, then scan again.")
         }
     }
+
+/** Where the title of a game is otherwise. */
+@Composable
+private fun LibraryMessage(
+    title: String,
+    text: String,
+) = Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.widthIn(max = 720.dp)) {
+    Text(title, style = Type.title, color = Palette.text, modifier = Modifier.semantics { heading() })
+    Text(text, style = Type.body, color = Palette.muted)
+}
 
 @Composable
 private fun GameTile(
