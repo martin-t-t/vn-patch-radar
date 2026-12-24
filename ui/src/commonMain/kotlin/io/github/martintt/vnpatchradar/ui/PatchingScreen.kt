@@ -145,6 +145,8 @@ internal fun Progress(value: Float?) =
             progress = { value },
             color = Palette.text,
             trackColor = Palette.raised,
+            gapSize = 0.dp,
+            drawStopIndicator = {},
             modifier = Modifier.fillMaxWidth(),
         )
     }

@@ -67,7 +67,8 @@ class AppTest {
 
                 onNodeWithText("Back to library").performClick()
                 tile("Beta").performClick()
-                onNodeWithText("All 4 patches").performClick()
+                // The one for adults is hidden.
+                onNodeWithText("All 3 patches").performClick()
                 onNodeWithText("French translation").assertIsDisplayed()
             }
         }
@@ -318,7 +319,8 @@ class AppTest {
         world.detected = DetectionResult(emptyList(), listOf(DetectionProblem.FolderNotChosen))
         app(SMALL, gameNative = setup) {
             onNodeWithText("Connect GameNative").assertIsDisplayed()
-            pressUntilFocused(Key.DirectionDown, "Choose the folder")
+            pressUntilFocused(Key.DirectionDown, "Open GameNative")
+            press(Key.DirectionRight)
             press(Key.Enter)
             press(Key.DirectionLeft)
             press(Key.Enter)

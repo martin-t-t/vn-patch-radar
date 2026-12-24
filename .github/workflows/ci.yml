@@ -22,7 +22,7 @@ jobs:
       matrix:
         include:
           - name: Lint
-            tasks: ktlintCheck
+            tasks: ktlintCheck --continue
           - name: Unit tests
             tasks: :core:jvmTest :patcher:test :patching:test :ui:jvmTest :desktopApp:test :androidApp:testDebugUnitTest
           - name: Android debug build

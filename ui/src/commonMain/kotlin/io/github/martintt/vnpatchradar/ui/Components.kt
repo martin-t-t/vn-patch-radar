@@ -49,6 +49,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import coil3.compose.AsyncImage
+import coil3.compose.LocalPlatformContext
+import coil3.request.ImageRequest
+import coil3.size.Size
 import io.github.alexzhirkevich.qrose.rememberQrCodePainter
 import io.github.martintt.vnpatchradar.core.Cover
 
@@ -71,10 +74,16 @@ internal fun CoverImage(
     )
     if (cover != null && (cover.safe || showAdult)) {
         AsyncImage(
-            model = cover.url,
+            // Scaled down while it is read, a cover would look grainy.
+            model =
+                ImageRequest
+                    .Builder(LocalPlatformContext.current)
+                    .data(cover.url)
+                    .size(Size.ORIGINAL)
+                    .build(),
             contentDescription = null,
             contentScale = ContentScale.Crop,
-            filterQuality = FilterQuality.High,
+            filterQuality = FilterQuality.Medium,
             modifier = Modifier.fillMaxSize(),
         )
     }
