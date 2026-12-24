@@ -124,7 +124,8 @@ class DreamTradArchiveTest {
             game.put("ze1.exe", "english")
             val archive = zip(temp.resolve("DreamTrad_patch.zip"), *program, "patch/ze1.exe.xdelta" to "delta")
             assertEquals(5, PatchArchive.open(archive).use { it.files.size })
-            assertFailsWith<PatchException.NeedsProgram> { installer.suggest(archive, game) }
+            val error = assertFailsWith<PatchException.NeedsProgram> { installer.suggest(archive, game) }
+            assertEquals(listOf("DT_patcheur-Windows.exe", "DT_patcheur-Linux"), error.programs)
         }
 
     /** Other patches with a folder `patch` are left alone. */
