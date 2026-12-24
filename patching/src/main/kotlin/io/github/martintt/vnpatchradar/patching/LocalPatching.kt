@@ -139,10 +139,24 @@ class LocalPatching(
         val archives = others.filter { it.extension.lowercase() in EXTENSIONS }.sortedByDescending { it.lastModified() }
         return FolderListing(
             folder.fileName?.toString() ?: folder.toString(),
-            folder.parent?.toString() ?: PLACES,
+            upFrom(folder),
             archives.map(::toEntry) +
-                folders.sortedBy { it.name.lowercase() }.map { FileEntry(it.name, it.path, isFolder = true) },
+                folders
+                    // Android keeps some from every app, such as Android/data, also with access to all files.
+                    .filter { it.listFiles() != null }
+                    .sortedBy { it.name.lowercase() }
+                    .map { FileEntry(it.name, it.path, isFolder = true) },
         )
+    }
+
+    /** Android lets no app open the folder above a drive, such as /storage/emulated, so a drive leads to the places. */
+    private fun upFrom(folder: Path): String {
+        val parent = folder.parent
+        return when {
+            parent == null || folder in places() -> PLACES
+            parent.toFile().listFiles() == null -> PLACES
+            else -> parent.toString()
+        }
     }
 
     private fun toEntry(file: File) = FileEntry(file.name, file.path, isFolder = false, file.length(), dateOf(file))

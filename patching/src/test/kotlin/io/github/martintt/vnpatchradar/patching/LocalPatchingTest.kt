@@ -13,6 +13,7 @@ import io.github.martintt.vnpatchradar.ui.PreparedStatus
 import io.github.martintt.vnpatchradar.ui.UndoAnswer
 import io.ktor.client.engine.java.Java
 import kotlinx.coroutines.runBlocking
+import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.rules.TemporaryFolder
 import java.nio.file.Path
@@ -45,7 +46,7 @@ class LocalPatchingTest {
             PatchInstaller(root / "installs"),
             DownloadClient(Java.create()),
             { downloads },
-            { listOf(root, downloads, root / "gone") },
+            { listOf(root, root / "gone") },
             guests = GuestPatches { downloads / LocalPatching.GUESTS },
             guestsAllowed = { mayPrepare },
         )
@@ -144,6 +145,29 @@ class LocalPatchingTest {
             repeat(50) { listing = patching.browse(listing.parent ?: return@repeat) }
             assertEquals("This device", listing.name)
             assertEquals(listOf("$downloads", "$root"), listing.entries.map { it.path })
+        }
+
+    /** Like the internal storage of Android, whose folder above cannot be opened. */
+    @Test
+    fun goesUpFromADriveToTheListOfPlaces() =
+        runBlocking {
+            val drive = patching.browse("$root")
+            assertEquals("This device", patching.browse(checkNotNull(drive.parent)).name)
+        }
+
+    /** Like Android/data, which Android keeps from other apps. */
+    @Test
+    fun leavesOutFoldersThatCannotBeOpened() =
+        runBlocking {
+            (downloads / "open").createDirectories()
+            val closed = (downloads / "closed").createDirectories().toFile()
+            // Windows and the root user can open it anyway.
+            assumeTrue(closed.setReadable(false) && closed.listFiles() == null)
+            try {
+                assertEquals(listOf("open"), patching.browse(null).entries.map { it.name })
+            } finally {
+                closed.setReadable(true)
+            }
         }
 
     private fun problemOf(work: suspend () -> Unit) =
