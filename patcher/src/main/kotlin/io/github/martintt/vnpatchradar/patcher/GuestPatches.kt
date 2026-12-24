@@ -199,7 +199,8 @@ class GuestPatches internal constructor(
         folder: Path,
         size: Long,
     ) {
-        val missing = size + SPARE - Files.getFileStore(folder).usableSpace
+        // Android refuses Files.getFileStore to every app.
+        val missing = size + SPARE - folder.toFile().usableSpace
         if (missing > 0) throw PatchException.NotEnoughSpace(missing)
     }
 
