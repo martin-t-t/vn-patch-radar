@@ -242,8 +242,9 @@ class DownloadClient(
         val size = response.contentLength() ?: file.size
         onStart(size)
         val received = receive(response.bodyAsChannel(), onBlock)
-        if (received == 0L) throw DownloadException.Refused("The file is empty")
+        // This comes first, as a connection can break before anything arrives.
         if (size != null && received != size) throw DownloadException.Interrupted()
+        if (received == 0L) throw DownloadException.Refused("The file is empty")
     }
 
     private fun isFromDrive(response: HttpResponse) =

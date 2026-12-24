@@ -171,6 +171,7 @@ class DownloadClientTest {
             assertFailsWith<DownloadException.Refused> { client { respond("", HttpStatusCode.NotFound) }.load() }
             assertFailsWith<DownloadException.Refused> { client { respond("") }.load() }
             assertFailsWith<DownloadException.Interrupted> { client { respond("abc") }.load(FILE.copy(size = 5)) }
+            assertFailsWith<DownloadException.Interrupted> { client { respond("") }.load(FILE.copy(size = 5)) }
             assertFailsWith<DownloadException.Interrupted> { client { throw IOException("") }.load() }
         }
 
