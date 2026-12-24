@@ -38,6 +38,13 @@ class DownloadClientTest {
             "https://github.com/me/patch/releases/tag/v1.0" to project.copy(tag = "v1.0"),
             "https://github.com/me/patch/releases/download/v1/a.zip" to
                 DownloadSource.DirectFile("https://github.com/me/patch/releases/download/v1/a.zip", "a.zip"),
+            "https://drive.google.com/uc?export=download&id=$DRIVE_ID" to DownloadSource.GoogleDriveFile(DRIVE_ID),
+            "https://drive.google.com/file/d/$DRIVE_ID/view?usp=sharing" to DownloadSource.GoogleDriveFile(DRIVE_ID),
+            "https://drive.google.com/open?id=$DRIVE_ID" to DownloadSource.GoogleDriveFile(DRIVE_ID),
+            "https://drive.usercontent.google.com/download?id=$DRIVE_ID" to DownloadSource.GoogleDriveFile(DRIVE_ID),
+            "https://dreamtrad.fr/jeux/999/patchfr/telechargement" to DREAMTRAD,
+            "https://dreamtrad.fr/jeux/999/patchfr" to DREAMTRAD,
+            "https://www.dreamtrad.fr/jeux/999/patchfr/installation" to DREAMTRAD,
         ).forEach { (link, source) -> assertEquals(source, downloadSourceOf(link), link) }
         listOf(
             "http://example.org/patch.zip",
@@ -47,6 +54,10 @@ class DownloadClientTest {
             "https://example.org",
             "https://github.com/me",
             "https://notgithub.com/me/patch",
+            "https://drive.google.com/drive/folders/$DRIVE_ID",
+            "https://drive.google.com/uc?export=download&id=a&b",
+            "https://dreamtrad.fr/jeux/999",
+            "https://dreamtrad.fr/equipe",
             "patch.zip",
             "",
         ).forEach { assertNull(downloadSourceOf(it), it) }
@@ -189,6 +200,101 @@ class DownloadClientTest {
             assertEquals("full", error.message)
         }
 
+    @Test
+    fun findsTheFileForPcOnAPageOfDreamTrad() =
+        runTest {
+            val client =
+                client { request ->
+                    when (request.url.host) {
+                        "dreamtrad.fr" -> respond(DREAMTRAD_PAGE, headers = HTML)
+                        DRIVE_HOST -> respond(driveWarning("DreamTrad_patch_999.zip"), headers = HTML)
+                        else -> respond("", HttpStatusCode.NotFound)
+                    }
+                }
+            val files = withContext(Dispatchers.Default) { client.findFiles(DREAMTRAD) }
+            assertEquals(listOf(DownloadableFile("DreamTrad_patch_999.zip", driveUrl(DRIVE_ID))), files)
+            // Not the one for the PS Vita.
+            assertEquals(listOf(DREAMTRAD.url, driveUrl(DRIVE_ID)), requests)
+        }
+
+    @Test
+    fun findsSmallFilesOnGoogleDrive() =
+        runTest {
+            val disposition = headersOf(HttpHeaders.ContentDisposition, "attachment; filename=\"patch fr.7z\"")
+            val files =
+                withContext(Dispatchers.Default) {
+                    client { respond("7z", headers = disposition) }.findFiles(DownloadSource.GoogleDriveFile(DRIVE_ID))
+                }
+            assertEquals("patch fr.7z", files.single().name)
+            val other = headersOf(HttpHeaders.ContentDisposition, "attachment; filename=\"notes.pdf\"")
+            assertEquals(
+                emptyList(),
+                withContext(Dispatchers.Default) {
+                    client { respond("", headers = other) }.findFiles(DownloadSource.GoogleDriveFile(DRIVE_ID))
+                },
+            )
+        }
+
+    @Test
+    fun explainsAnswersOfGoogleDrive() =
+        runTest {
+            val drive = DownloadSource.GoogleDriveFile(DRIVE_ID)
+            val quota = "<html><title>Google Drive - Quota exceeded</title></html>"
+            assertFailsWith<DownloadException.Throttled> {
+                withContext(Dispatchers.Default) { client { respond(quota, headers = HTML) }.findFiles(drive) }
+            }
+            assertFailsWith<DownloadException.Refused> {
+                val empty = client { respond("<html></html>", headers = HTML) }
+                withContext(Dispatchers.Default) { empty.findFiles(drive) }
+            }
+        }
+
+    @Test
+    fun confirmsTheDownloadOfALargeFileOnGoogleDrive() =
+        runTest {
+            val client =
+                client { request ->
+                    if (request.url.parameters["confirm"] == "t") {
+                        respond("patch", headers = headersOf(HttpHeaders.ContentLength, "5"))
+                    } else {
+                        respond(driveWarning("a.zip"), headers = HTML)
+                    }
+                }
+            var received = ""
+            withContext(Dispatchers.Default) {
+                client.download(DownloadableFile("a.zip", driveUrl(DRIVE_ID)), {}) { bytes, count ->
+                    received += bytes.decodeToString(0, count)
+                }
+            }
+            assertEquals("patch", received)
+            assertEquals("${driveUrl(DRIVE_ID)}&confirm=t&uuid=u-1", requests.last())
+        }
+
+    @Test
+    fun confirmsOnlyForGoogleDrive() =
+        runTest {
+            val elsewhere = driveWarning("a.zip").replace(DRIVE_HOST, "example.org")
+            assertFailsWith<DownloadException.Refused> {
+                client { respond(driveWarning("a.zip"), headers = HTML) }.load()
+            }
+            assertFailsWith<DownloadException.Refused> {
+                client { respond(elsewhere, headers = HTML) }.load(DownloadableFile("a.zip", driveUrl(DRIVE_ID)))
+            }
+            assertEquals(0, requests.count { "example.org" in it && "download" in it })
+        }
+
+    private fun driveWarning(name: String) =
+        """
+        <html><head><title>Google Drive - Virus scan warning</title></head><body>
+        <p class="uc-warning-subcaption">Google Drive can't scan this file for viruses.
+        <span class="uc-name-size"><a href="/open?id=$DRIVE_ID">$name</a> (134M)</span> is too large.</p>
+        <form id="download-form" action="https://$DRIVE_HOST/download" method="get">
+        <input type="submit" id="uc-download-link" value="Download anyway"/>
+        <input type="hidden" name="id" value="$DRIVE_ID"><input type="hidden" name="export" value="download">
+        <input type="hidden" name="confirm" value="t"><input type="hidden" name="uuid" value="u-1"></form>
+        </body></html>
+        """.trimIndent()
+
     /** In real time, because the simulated time would run out while the engine works on another thread. */
     private suspend fun DownloadClient.load(file: DownloadableFile = FILE) =
         withContext(Dispatchers.Default) { download(file, {}) { _, _ -> } }
@@ -203,5 +309,24 @@ class DownloadClientTest {
 
     private companion object {
         val FILE = DownloadableFile("a.zip", "https://example.org/a.zip")
+        val HTML = headersOf(HttpHeaders.ContentType, "text/html; charset=utf-8")
+        const val DRIVE_ID = "1-dnhG1XTwpFdyIRuBz0Sog6rFv-8eYA5"
+        const val DRIVE_HOST = "drive.usercontent.google.com"
+        val DREAMTRAD = DownloadSource.DreamTradPage("https://dreamtrad.fr/jeux/999/patchfr/telechargement")
+
+        fun driveUrl(id: String) = "https://$DRIVE_HOST/download?id=$id&export=download"
+
+        /** As the site writes its buttons. */
+        val DREAMTRAD_PAGE =
+            button("1HG9cuYO6NNgeNHoFeYnS4vjPWq_oxdOR", "PS Vita") +
+                button(DRIVE_ID, "PC (Windows, Steam Deck, Linux)") +
+                // The same links are in the data of the page, but not as buttons.
+                """<script>push({"href":"https://drive.google.com/uc?id=$DRIVE_ID"})</script>"""
+
+        fun button(
+            id: String,
+            platform: String,
+        ) = """<a href="https://drive.google.com/uc?export=download&amp;id=$id" target="_blank" class="bg-accent">""" +
+            """<svg viewBox="0 0 24 24"><path d="M12 3v12"></path></svg><span class="text-lg">$platform</span></a>"""
     }
 }

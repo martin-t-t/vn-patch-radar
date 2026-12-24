@@ -10,10 +10,16 @@ import io.ktor.client.request.get
 import io.ktor.client.request.prepareGet
 import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsChannel
+import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
+import io.ktor.http.URLBuilder
+import io.ktor.http.URLProtocol
+import io.ktor.http.Url
 import io.ktor.http.contentLength
 import io.ktor.http.contentType
+import io.ktor.http.decodeURLPart
 import io.ktor.http.isSuccess
 import io.ktor.serialization.ContentConvertException
 import io.ktor.serialization.kotlinx.json.json
@@ -89,7 +95,57 @@ class DownloadClient(
         when (source) {
             is DownloadSource.DirectFile -> listOf(DownloadableFile(source.name, source.url))
             is DownloadSource.GitHubProject -> findRelease(source)?.let(::filesOf).orEmpty()
+            is DownloadSource.GoogleDriveFile -> listOf(findDriveFile(source.id)).filter(::canInstall)
+            is DownloadSource.DreamTradPage -> findDreamTradFiles(source.url)
         }
+
+    private fun canInstall(file: DownloadableFile) = extensions.any { file.name.endsWith(it, ignoreCase = true) }
+
+    /** Only the buttons for PC: the others are for consoles. */
+    private suspend fun findDreamTradFiles(page: String): List<DownloadableFile> {
+        val html = readPage(page)
+        return DREAMTRAD_BUTTON
+            .findAll(html)
+            .filter { button -> FOR_PC.containsMatchIn(textOf(button.groupValues[2])) }
+            .mapNotNull { downloadSourceOf(decodeHtml(it.groupValues[1])) as? DownloadSource.GoogleDriveFile }
+            .distinct()
+            .toList()
+            .map { findDriveFile(it.id) }
+            .filter(::canInstall)
+    }
+
+    private suspend fun readPage(url: String): String {
+        val response = connecting { http.get(url) }
+        val status = response.status
+        if (status == HttpStatusCode.TooManyRequests) throw DownloadException.Throttled()
+        if (!status.isSuccess()) throw DownloadException.Refused("The site answered with status ${status.value}")
+        return connecting { response.bodyAsText() }
+    }
+
+    /**
+     * Google Drive sends the file, or a page about it: for a large file, that it cannot check it for viruses, with a
+     * button to download it anyway. That page names the file too.
+     */
+    private suspend fun findDriveFile(id: String): DownloadableFile {
+        val url = driveUrl(id)
+        return connecting {
+            http.prepareGet(url).execute { response ->
+                if (response.contentType()?.match(ContentType.Text.Html) != true) {
+                    checkFile(response)
+                    val name = response.headers[HttpHeaders.ContentDisposition]?.let(::fileNameOf)
+                    DownloadableFile(name ?: id, url, response.contentLength())
+                } else {
+                    val html = response.bodyAsText()
+                    val name = DRIVE_NAME.find(html)?.groupValues?.get(1)?.let(::decodeHtml)
+                    when {
+                        name != null -> DownloadableFile(name, url)
+                        "quota" in html.lowercase() -> throw DownloadException.Throttled()
+                        else -> throw DownloadException.Refused(NO_DRIVE_FILE)
+                    }
+                }
+            }
+        }
+    }
 
     /**
      * Returns the newest published release of a project on GitHub, or null when there is none.
@@ -156,14 +212,51 @@ class DownloadClient(
         onStart: (Long?) -> Unit,
         onBlock: suspend (ByteArray, Int) -> Unit,
     ) = connecting {
-        http.prepareGet(file.url).execute { response ->
-            checkFile(response)
-            val size = response.contentLength() ?: file.size
-            onStart(size)
-            val received = receive(response.bodyAsChannel(), onBlock)
-            if (received == 0L) throw DownloadException.Refused("The file is empty")
-            if (size != null && received != size) throw DownloadException.Interrupted()
+        // Google Drive may first ask to confirm a large file, once.
+        val confirmed =
+            http.prepareGet(file.url).execute { response ->
+                if (isFromDrive(response)) {
+                    confirmedDriveUrl(response.bodyAsText()) ?: throw DownloadException.Refused(NO_DRIVE_FILE)
+                } else {
+                    receiveFile(response, file, onStart, onBlock)
+                    null
+                }
+            }
+        if (confirmed != null) {
+            http.prepareGet(confirmed).execute { receiveFile(it, file, onStart, onBlock) }
         }
+    }
+
+    private suspend fun receiveFile(
+        response: HttpResponse,
+        file: DownloadableFile,
+        onStart: (Long?) -> Unit,
+        onBlock: suspend (ByteArray, Int) -> Unit,
+    ) {
+        checkFile(response)
+        val size = response.contentLength() ?: file.size
+        onStart(size)
+        val received = receive(response.bodyAsChannel(), onBlock)
+        if (received == 0L) throw DownloadException.Refused("The file is empty")
+        if (size != null && received != size) throw DownloadException.Interrupted()
+    }
+
+    private fun isFromDrive(response: HttpResponse) =
+        response.call.request.url.host == DRIVE_HOST &&
+            response.status.isSuccess() &&
+            response.contentType()?.match(ContentType.Text.Html) == true
+
+    /** The link of the button to download anyway. It only goes back to Google Drive. */
+    private fun confirmedDriveUrl(html: String): String? {
+        val form = DRIVE_FORM.find(html) ?: return null
+        val action = Url(decodeHtml(form.groupValues[1]))
+        if (action.protocol != URLProtocol.HTTPS || action.host != DRIVE_HOST) return null
+        return URLBuilder(action)
+            .apply {
+                HIDDEN_INPUT.findAll(form.groupValues[2]).forEach {
+                    parameters.append(it.groupValues[1], decodeHtml(it.groupValues[2]))
+                }
+            }.buildString()
     }
 
     private fun checkFile(response: HttpResponse) {
@@ -223,6 +316,41 @@ class DownloadClient(
 
         /** Windows games cannot use these. */
         val OTHER_SYSTEMS = Regex("android|macos|darwin|(^|[^a-z])ios([^a-z]|$)", RegexOption.IGNORE_CASE)
+
+        const val DRIVE_HOST = "drive.usercontent.google.com"
+        const val NO_DRIVE_FILE = "Google Drive did not give the file"
+
+        fun driveUrl(id: String) = "https://$DRIVE_HOST/download?id=$id&export=download"
+
+        /** In the page that asks to confirm, as `<span class="uc-name-size"><a href="…">name</a> (134M)</span>`. */
+        val DRIVE_NAME = Regex("""class="uc-name-size"><a [^>]*>([^<]+)</a>""")
+        val DRIVE_FORM = Regex("""<form [^>]*id="download-form"[^>]*action="([^"]+)"[^>]*>([\s\S]*?)</form>""")
+        val HIDDEN_INPUT = Regex("""<input type="hidden" name="([A-Za-z_]+)" value="([^"]*)">""")
+
+        /** A button of DreamTrad: a link to Google Drive, with the platform as its text. */
+        val DREAMTRAD_BUTTON = Regex("""<a href="(https://drive\.google\.com/[^"]+)"[^>]*>([\s\S]*?)</a>""")
+
+        /** "PC (Windows, Steam Deck, Linux)", and not "PS Vita" or "Xbox, Gamepass, Microsoft Store". */
+        val FOR_PC = Regex("""\bPC\b|Windows|Steam""", RegexOption.IGNORE_CASE)
+
+        private val TAG = Regex("<[^>]*>")
+        private val FILE_NAME = Regex("""filename\*?=(?:UTF-8'')?"?([^";]+)"?""", RegexOption.IGNORE_CASE)
+
+        fun textOf(html: String) = decodeHtml(TAG.replace(html, " ")).trim()
+
+        fun fileNameOf(disposition: String): String? {
+            val name = FILE_NAME.find(disposition)?.groupValues?.get(1) ?: return null
+            // A name with a % that is not an escape stays as it is.
+            return runCatching { name.decodeURLPart() }.getOrDefault(name).substringAfterLast('/')
+        }
+
+        fun decodeHtml(text: String) =
+            text
+                .replace("&quot;", "\"")
+                .replace("&#39;", "'")
+                .replace("&lt;", "<")
+                .replace("&gt;", ">")
+                .replace("&amp;", "&")
     }
 }
 
