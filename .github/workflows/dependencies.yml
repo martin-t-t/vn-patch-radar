@@ -1,0 +1,38 @@
+name: Libraries
+
+# GitHub cannot read the libraries of a Gradle project itself. It needs this list to warn about vulnerable ones.
+on:
+  push:
+    branches: [main, ci/library-list]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: libraries-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  submit:
+    name: Send the list of libraries
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      # Needed to send the list.
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      # Fixed to one commit, because this job may write to the repository.
+      - uses: gradle/actions/dependency-submission@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          additional-arguments: --no-configuration-cache
+          # Only what the app is shipped with, not the tools that build and test it.
+          dependency-graph-include-configurations: '(.*R|r)untimeClasspath'
+          dependency-graph-exclude-configurations: '.*[tT]est.*'
