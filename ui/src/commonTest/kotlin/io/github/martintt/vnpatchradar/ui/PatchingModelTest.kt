@@ -56,10 +56,12 @@ class PatchingModelTest {
         test { model, patching ->
             val dangerous = patch("r1", link = "https://github.com/me/patch", notes = "It has a virus.")
             val fromPage = patch("r2", notes = "It has a virus.")
+            val withoutLink = fromPage.copy(links = emptyList())
             val starts =
                 listOf<() -> Unit>(
                     { patching.get(game(model), dangerous) },
                     { patching.get(game(model), fromPage) },
+                    { patching.get(game(model), withoutLink) },
                     { patching.chooseFile(game(model), dangerous) },
                 )
             starts.forEach { start ->

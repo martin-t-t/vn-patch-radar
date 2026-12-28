@@ -97,7 +97,12 @@ class PatchingModel internal constructor(
     fun chooseFile(
         game: LibraryGame,
         patch: Patch?,
-    ) = unlessWarned(game, patch) {
+    ) = unlessWarned(game, patch) { startChoosing(game, patch) }
+
+    private fun startChoosing(
+        game: LibraryGame,
+        patch: Patch?,
+    ) {
         patchId = patch?.id.orEmpty()
         val title = patch?.title ?: "Another patch"
         state.update { it.copy(patching = Patching(game, title, PatchingStep.ChoosingFile(), patch)) }
@@ -136,8 +141,9 @@ class PatchingModel internal constructor(
     /** Only to be called when the user read the warning and wants to go on. */
     fun ignoreWarning() {
         if (step !is PatchingStep.Warning) return
-        afterWarning?.invoke()
+        val next = afterWarning
         afterWarning = null
+        next?.invoke()
     }
 
     /** Starts installing the [patch] in the way that asks the least of the user. */
@@ -149,7 +155,7 @@ class PatchingModel internal constructor(
         when {
             patch.downloadLink != null -> download(game, patch)
             isOutOfReach(game) -> useGameNative(game, patch)
-            page == null -> chooseFile(game, patch)
+            page == null -> startChoosing(game, patch)
             else -> begin(game, patch, PatchingStep.GettingFile(page))
         }
     }
