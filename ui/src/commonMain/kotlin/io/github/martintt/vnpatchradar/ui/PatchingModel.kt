@@ -24,6 +24,9 @@ private val RESULT_PAUSE = 2.seconds
 /** Leaves enough of the name of the file. */
 private const val MAX_TITLE = 40
 
+/** So many more bytes of a download are worth showing. */
+private const val NEWS = 256 * 1024L
+
 private fun finished(result: ProgramResult?) =
     if (result == null) {
         PatchingStep.Finished(
@@ -278,7 +281,11 @@ class PatchingModel internal constructor(
         show(PatchingStep.Downloading(named.name, size = file.size))
         val saved =
             service.download(named) { received, size ->
-                updateStep { if (it is PatchingStep.Downloading) it.copy(received = received, size = size) else it }
+                updateStep {
+                    // There are thousands of these, and each one draws the screen again.
+                    val isNews = it is PatchingStep.Downloading && (received - it.received >= NEWS || received == size)
+                    if (isNews) it.copy(received = received, size = size) else it
+                }
             }
         if (byHand) return PatchingStep.UsingGameNative(saved.name)
         show(PatchingStep.Checking)

@@ -30,6 +30,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
@@ -42,6 +43,7 @@ import io.github.martintt.vnpatchradar.core.DetectionResult
 import io.github.martintt.vnpatchradar.core.InstalledGame
 import io.github.martintt.vnpatchradar.core.Store
 import io.github.martintt.vnpatchradar.core.download.DownloadableFile
+import io.github.martintt.vnpatchradar.core.settings.Settings
 import io.github.martintt.vnpatchradar.core.vndb.VndbException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -115,6 +117,78 @@ class AppTest {
             press(Key.DirectionDown)
             tile("Gamma").assertIsFocused()
         }
+
+    @Test
+    fun arrowsForTheMouseGoFromGameToGame() =
+        listOf(WIDE, SMALL).forEach { size ->
+            app(size) {
+                onNodeWithContentDescription("Previous game").assertDoesNotExist()
+                onNodeWithContentDescription("Next game").performClick()
+                onNodeWithText("Not available in French yet.").assertIsDisplayed()
+                onNodeWithContentDescription("Next game").performClick()
+                onNodeWithText("No patch is known.").assertIsDisplayed()
+                onNodeWithContentDescription("Next game").assertDoesNotExist()
+                onNodeWithContentDescription("Previous game").performClick()
+                onNodeWithText("Not available in French yet.").assertIsDisplayed()
+
+                press(Key.DirectionDown)
+                onNodeWithContentDescription("Previous game").assertDoesNotExist()
+            }
+        }
+
+    @Test
+    fun arrowsAndWheelReachGamesOutOfSight() {
+        manyGames()
+        app(SMALL) {
+            tile("Game 49").assertDoesNotExist()
+            repeat(39) { onNodeWithContentDescription("Next game").performClick() }
+            tile("Game 49").assertIsDisplayed()
+        }
+        app(SMALL) {
+            tile("Game 10").performMouseInput {
+                moveTo(center)
+                scroll(100f)
+            }
+            waitForIdle()
+            tile("Game 49").assertIsDisplayed()
+        }
+    }
+
+    @Test
+    fun showsAllGamesAtOnce() =
+        listOf(WIDE, SMALL).forEach { size ->
+            world.saved = null
+            app(size) {
+                onNodeWithContentDescription("Show all games").performClick()
+                assertEquals(true, world.saved?.libraryGrid)
+                onNodeWithText("3 visual novels").assertIsDisplayed()
+                tile("Alpha").performClick()
+                onNodeWithText("Show 1 patch in other languages").assertIsDisplayed()
+                onNodeWithText("Back to library").performClick()
+                onNodeWithText("3 visual novels").assertIsDisplayed()
+                onNodeWithContentDescription("Show one row").performClick()
+                onNodeWithText("Not available in French yet.").assertIsDisplayed()
+            }
+        }
+
+    @Test
+    fun keysReachEveryGameWhenAllAreShown() {
+        manyGames()
+        world.saved = Settings(setOf("fr"), libraryGrid = true)
+        listOf(WIDE, SMALL).forEach { size ->
+            app(size) {
+                press(Key.DirectionDown)
+                tile("Game 10").assertIsFocused()
+                press(Key.DirectionRight)
+                tile("Game 11").assertIsFocused()
+                pressUntilFocused(Key.DirectionDown, "Game 49", "Game 48", "Game 47", "Game 46", "Game 45", "Game 44")
+                press(Key.Enter)
+                onNodeWithText("Back to library").assertIsFocused()
+                press(Key.Escape)
+                onNode(isFocused()).assert(hasTestTag(GAME_TAG))
+            }
+        }
+    }
 
     @Test
     fun remembersPatchesThatWereInstalledByHand() =
@@ -1083,6 +1157,10 @@ class AppTest {
     private fun ComposeUiTest.fromAFile() {
         onAllNodesWithText("More")[0].performClick()
         onNodeWithText("Install from a file").performScrollTo().performClick()
+    }
+
+    private fun manyGames() {
+        world.detected = DetectionResult((10..49).map { InstalledGame(Store.STEAM, "$it", "Game $it") })
     }
 
     private fun setupWith(access: FileAccess) =

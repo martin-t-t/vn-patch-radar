@@ -9,10 +9,15 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
-import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
@@ -24,6 +29,7 @@ import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import kotlinx.coroutines.delay
 
 /** How much of the artwork is covered, so that what is over it can be read. */
 internal enum class Shade {
@@ -64,14 +70,30 @@ internal fun Backdrop(
     shade: Shade,
     progress: Float? = null,
 ) = Box(Modifier.fillMaxSize().background(Palette.background)) {
-    Crossfade(game?.let { pictureOf(it, state) }, animationSpec = tween(FADE_MS)) { picture ->
+    Crossfade(settled(game?.let { pictureOf(it, state) }), animationSpec = tween(FADE_MS)) { picture ->
         when {
             picture == null -> Unit
             progress == null -> Artwork(picture)
             else -> UnveiledArtwork(picture, progress)
         }
     }
-    Box(Modifier.fillMaxSize().drawBehind { shadesOf(shade).forEach { drawRect(it) } })
+    Box(
+        Modifier.fillMaxSize().drawWithCache {
+            val shades = shadesOf(shade)
+            onDrawBehind { shades.forEach { drawRect(it) } }
+        },
+    )
+}
+
+/** Waits until the user stops at a game, as reading the large pictures of all games in between would be slow. */
+@Composable
+private fun settled(picture: Picture?): Picture? {
+    var settled by remember { mutableStateOf(picture) }
+    LaunchedEffect(picture) {
+        if (settled != null) delay(SETTLE_MS)
+        settled = picture
+    }
+    return settled
 }
 
 @Composable
@@ -115,6 +137,7 @@ internal fun BesideArtwork(content: @Composable () -> Unit) =
     }
 
 private const val FADE_MS = 350
+private const val SETTLE_MS = 150L
 
 private val GREY =
     ColorFilter.colorMatrix(

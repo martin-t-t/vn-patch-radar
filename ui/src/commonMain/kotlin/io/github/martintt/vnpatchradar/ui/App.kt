@@ -82,7 +82,10 @@ fun App(
     val links = rememberLinks()
     val hasSecondScreen = secondScreen == SecondScreenState.SHOWN
 
-    val items = libraryItems(state, view.search, view.onlyYourLanguages, view.sort)
+    val items =
+        remember(state.library, state.settings, view.search, view.onlyYourLanguages, view.sort) {
+            libraryItems(state, view.search, view.onlyYourLanguages, view.sort)
+        }
 
     // Keys only arrive while something has the focus.
     LaunchedEffect(hasFocus, links.qr) { if (!hasFocus && links.qr == null) root.requestFocus() }
@@ -182,7 +185,7 @@ fun App(
                 when {
                     patching != null -> if (patching.step.showsProgress) Shade.BOTTOM else Shade.LEFT
                     opened != null -> Shade.LEFT
-                    inLibrary && selected != null -> Shade.BOTTOM
+                    inLibrary && selected != null && !state.settings.libraryGrid -> Shade.BOTTOM
                     else -> Shade.ALL
                 },
                 patching?.step?.progress,
@@ -195,6 +198,15 @@ fun App(
                 if (patching == null && opened == null) {
                     TopBar(state, model::show) {
                         if (inLibrary) {
+                            val isGrid = state.settings.libraryGrid
+                            IconButton(
+                                if (isGrid) Icons.row else Icons.grid,
+                                if (isGrid) "Show one row" else "Show all games",
+                                {
+                                    view.focusSelected = mode.showsFocus
+                                    model.changeSettings { it.copy(libraryGrid = !isGrid) }
+                                },
+                            )
                             IconButton(Icons.search, "Search and sort", { view.showsControls = !view.showsControls })
                             IconButton(
                                 Icons.scan,
@@ -314,15 +326,18 @@ fun App(
                                 view,
                                 items,
                                 selected?.game?.id,
+                                hasSecondScreen,
                                 LibraryActions(
                                     onOpen = ::open,
                                     onSelect = { gameId ->
                                         // By touch, the other screen already shows the patches. The controller only
                                         // works on this screen, so it needs them here.
-                                        val isShown = gameId == selected?.game?.id && !hasSecondScreen
+                                        val isLarge = state.settings.libraryGrid || gameId == selected?.game?.id
+                                        val isShown = isLarge && !hasSecondScreen
                                         if (mode.showsFocus || isShown) open(gameId) else model.select(gameId)
                                     },
                                     onFocus = { if (mode.showsFocus) model.select(it) },
+                                    onMove = model::select,
                                     install =
                                         get?.let { install ->
                                             { item ->

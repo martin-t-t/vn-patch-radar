@@ -132,11 +132,12 @@ internal fun IconButton(
     icon: ImageVector,
     description: String,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
     enabled: Boolean = true,
 ) = Box(
     contentAlignment = Alignment.Center,
     modifier =
-        Modifier
+        modifier
             .size(48.dp)
             .clip(PillShape)
             .background(Palette.shade)

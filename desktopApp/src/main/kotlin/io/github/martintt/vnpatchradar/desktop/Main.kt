@@ -1,6 +1,10 @@
 package io.github.martintt.vnpatchradar.desktop
 
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.toComposeImageBitmap
@@ -87,14 +91,19 @@ fun main(arguments: Array<String>) {
             readFont("extrabold", FontWeight.ExtraBold),
         )
     application {
+        var isVisible by remember { mutableStateOf(true) }
         LaunchedEffect(Unit) {
             shouldClose.first { it }
+            // Stopping takes a moment, and a window that stays looks as if it ignored the click. While files are being
+            // changed it does stay, because the app cannot stop yet.
+            if (!model.state.value.isChangingFiles) isVisible = false
             model.patching?.finish()
             exitApplication()
         }
         Window(
             onCloseRequest = { shouldClose.value = true },
             state = rememberWindowState(size = STEAM_DECK_SIZE),
+            visible = isVisible,
             title = APP_NAME,
             icon = icon,
         ) {
