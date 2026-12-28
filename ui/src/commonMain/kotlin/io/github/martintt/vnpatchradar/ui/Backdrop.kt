@@ -2,6 +2,8 @@ package io.github.martintt.vnpatchradar.ui
 
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.updateTransition
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -26,10 +28,15 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
-import coil3.compose.AsyncImage
-import kotlinx.coroutines.delay
+import coil3.SingletonImageLoader
+import coil3.compose.LocalPlatformContext
+import coil3.compose.asPainter
+import coil3.request.ImageRequest
+import coil3.size.Scale
 
 /** How much of the artwork is covered, so that what is over it can be read. */
 internal enum class Shade {
@@ -61,6 +68,7 @@ private fun pictureOf(
 /**
  * Fills the screen with the artwork of the [game].
  *
+ * @param near the games that the user may go to next. Their pictures are read ahead.
  * @param progress from 0 to 1 while something is being done to the game. The artwork gets its colours back with it.
  */
 @Composable
@@ -69,8 +77,11 @@ internal fun Backdrop(
     state: AppState,
     shade: Shade,
     progress: Float? = null,
-) = Box(Modifier.fillMaxSize().background(Palette.background)) {
-    Crossfade(settled(game?.let { pictureOf(it, state) }), animationSpec = tween(FADE_MS)) { picture ->
+    near: List<LibraryGame> = emptyList(),
+) = BoxWithConstraints(Modifier.fillMaxSize().background(Palette.background)) {
+    val loaded =
+        loaded(game?.let { pictureOf(it, state) }, near.mapNotNull { pictureOf(it, state) }, constraints)
+    updateTransition(loaded).Crossfade(animationSpec = tween(FADE_MS), contentKey = { it?.picture }) { picture ->
         when {
             picture == null -> Unit
             progress == null -> Artwork(picture)
@@ -85,20 +96,44 @@ internal fun Backdrop(
     )
 }
 
-/** Waits until the user stops at a game, as reading the large pictures of all games in between would be slow. */
+private class LoadedPicture(
+    val picture: Picture,
+    val painter: Painter,
+)
+
+/** Keeps the last picture until the new one can be shown, so that the screen does not turn dark in between. */
 @Composable
-private fun settled(picture: Picture?): Picture? {
-    var settled by remember { mutableStateOf(picture) }
-    LaunchedEffect(picture) {
-        if (settled != null) delay(SETTLE_MS)
-        settled = picture
+private fun loaded(
+    picture: Picture?,
+    near: List<Picture>,
+    space: Constraints,
+): LoadedPicture? {
+    var loaded by remember { mutableStateOf<LoadedPicture?>(null) }
+    val context = LocalPlatformContext.current
+    LaunchedEffect(picture, near, space) {
+        val loader = SingletonImageLoader.get(context)
+
+        fun request(picture: Picture) =
+            ImageRequest
+                .Builder(context)
+                .data(picture.url)
+                .size(space.maxWidth, space.maxHeight)
+                .scale(Scale.FILL)
+                .build()
+        loaded =
+            picture?.let { wanted ->
+                loader.execute(request(wanted)).image?.let {
+                    LoadedPicture(wanted, it.asPainter(context, FilterQuality.High))
+                }
+            }
+        near.forEach { loader.execute(request(it)) }
     }
-    return settled
+    return loaded
 }
 
 @Composable
 private fun UnveiledArtwork(
-    picture: Picture,
+    picture: LoadedPicture,
     progress: Float,
 ) = Box(Modifier.fillMaxSize()) {
     Artwork(picture, colorFilter = GREY)
@@ -114,18 +149,17 @@ private fun UnveiledArtwork(
 
 @Composable
 private fun Artwork(
-    picture: Picture,
+    loaded: LoadedPicture,
     modifier: Modifier = Modifier,
     colorFilter: ColorFilter? = null,
-) = AsyncImage(
-    model = picture.url,
+) = Image(
+    painter = loaded.painter,
     contentDescription = null,
     contentScale = ContentScale.Crop,
     // The text is on the left, so what is in the middle of the picture moves a little to the right.
     alignment = BiasAlignment(horizontalBias = -0.3f, verticalBias = -0.4f),
     colorFilter = colorFilter,
-    filterQuality = FilterQuality.High,
-    modifier = modifier.fillMaxSize().then(if (picture.isCover) Modifier.blur(28.dp) else Modifier),
+    modifier = modifier.fillMaxSize().then(if (loaded.picture.isCover) Modifier.blur(28.dp) else Modifier),
 )
 
 /** Leaves the right side to the artwork where there is room for that. */
@@ -136,8 +170,7 @@ internal fun BesideArtwork(content: @Composable () -> Unit) =
         Box(Modifier.width(width).fillMaxHeight()) { content() }
     }
 
-private const val FADE_MS = 350
-private const val SETTLE_MS = 150L
+private const val FADE_MS = 120
 
 private val GREY =
     ColorFilter.colorMatrix(

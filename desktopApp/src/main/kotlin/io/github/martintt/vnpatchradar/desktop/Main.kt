@@ -21,6 +21,7 @@ import coil3.ImageLoader
 import coil3.SingletonImageLoader
 import coil3.annotation.ExperimentalCoilApi
 import coil3.disk.DiskCache
+import coil3.memory.MemoryCache
 import coil3.network.ktor3.KtorNetworkFetcherFactory
 import io.github.martintt.vnpatchradar.core.artwork.ArtworkFinder
 import io.github.martintt.vnpatchradar.core.artwork.SteamArtwork
@@ -165,6 +166,8 @@ private fun setUpCovers(folder: Path) =
         ImageLoader
             .Builder(context)
             .components { add(KtorNetworkFetcherFactory(HttpClient(Java))) }
+            // Enough for the large pictures of about 15 games. They are not on the heap of Java.
+            .memoryCache { MemoryCache.Builder().maxSizeBytes(200L * 1024 * 1024).build() }
             .diskCache {
                 DiskCache
                     .Builder()

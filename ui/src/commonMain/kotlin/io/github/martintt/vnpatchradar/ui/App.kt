@@ -158,6 +158,11 @@ fun App(
     val inLibrary = state.section == Section.LIBRARY && matching == null && patching == null && !isSetup
     val opened = state.library.find { it.id == state.selectedId }.takeIf { inLibrary && state.detailsOpen }
     val selected = items.find { it.game.id == state.selectedId } ?: items.firstOrNull()
+    val near =
+        remember(items, selected) {
+            val index = items.indexOf(selected)
+            listOfNotNull(items.getOrNull(index + 1), items.getOrNull(index - 1)).map { it.game }
+        }
     // The other screen shows the selected game, so it has to be one of those that are shown here.
     LaunchedEffect(selected?.game?.id, view.isFiltered) {
         if (view.isFiltered && opened == null) selected?.let { model.select(it.game.id) }
@@ -189,6 +194,7 @@ fun App(
                     else -> Shade.ALL
                 },
                 patching?.step?.progress,
+                near = if (inLibrary && opened == null) near else emptyList(),
             )
             Column(Modifier.fillMaxSize().safeDrawingPadding()) {
                 val update = state.update

@@ -1,9 +1,11 @@
 package io.github.martintt.vnpatchradar.ui
 
-import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.animateScrollBy
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -37,6 +39,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -59,6 +62,11 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.martintt.vnpatchradar.core.Cover
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
+import kotlin.math.abs
+import kotlin.math.exp
 
 /** How the library is searched and sorted. Kept while other screens are shown. */
 @Stable
@@ -215,17 +223,11 @@ private fun GameRow(
             state = view.row,
             contentPadding = PaddingValues(horizontal = margin, vertical = 14.dp),
             horizontalArrangement = Arrangement.spacedBy(if (roomy) 18.dp else 14.dp),
-            verticalAlignment = Alignment.Bottom,
+            verticalAlignment = Alignment.Top,
             modifier = Modifier.fillMaxWidth().scrolledByWheel(view.row),
         ) {
             items(items, key = { it.game.id }) { item ->
                 val isSelected = item === selected
-                val width by animateDpAsState(
-                    when {
-                        roomy -> if (isSelected) 136.dp else 116.dp
-                        else -> if (isSelected) 106.dp else 92.dp
-                    },
-                )
                 Tile(
                     item,
                     state,
@@ -234,7 +236,7 @@ private fun GameRow(
                     isMarked = isSelected,
                     actions,
                     showsTitle = false,
-                    Modifier.width(width),
+                    Modifier.width(if (roomy) 124.dp else 98.dp),
                 )
             }
         }
@@ -267,28 +269,53 @@ private fun BoxScope.Arrow(
 private suspend fun LazyListState.reveal(index: Int) {
     val item = layoutInfo.visibleItemsInfo.find { it.index == index } ?: return animateScrollToItem(index)
     val end = layoutInfo.viewportEndOffset - layoutInfo.afterContentPadding
-    // The selected cover is still growing.
-    val missing = item.offset + item.size * 5 / 4 - end
+    val missing = item.offset + item.size - end
     when {
-        item.offset < 0 -> animateScrollBy(item.offset.toFloat())
-        missing > 0 -> animateScrollBy(missing.toFloat())
+        item.offset < 0 -> animateScrollBy(item.offset.toFloat(), tween(REVEAL_MS))
+        missing > 0 -> animateScrollBy(missing.toFloat(), tween(REVEAL_MS))
     }
 }
 
 /** Without this, a mouse wheel only scrolls a row while Shift is held. */
 private fun Modifier.scrolledByWheel(row: LazyListState) =
     pointerInput(row) {
-        awaitPointerEventScope {
-            while (true) {
-                val event = awaitPointerEvent()
-                if (event.type != PointerEventType.Scroll) continue
-                val change = event.changes.first()
-                if (change.isConsumed || change.scrollDelta.y == 0f) continue
-                row.dispatchRawDelta(change.scrollDelta.y * WHEEL_STEP.toPx())
-                change.consume()
+        coroutineScope {
+            val steps = Channel<Float>(Channel.UNLIMITED)
+            launch { row.glide(steps) }
+            awaitPointerEventScope {
+                while (true) {
+                    val event = awaitPointerEvent()
+                    if (event.type != PointerEventType.Scroll) continue
+                    val change = event.changes.first()
+                    if (change.isConsumed || change.scrollDelta.y == 0f) continue
+                    steps.trySend(change.scrollDelta.y * WHEEL_STEP.toPx())
+                    change.consume()
+                }
             }
         }
     }
+
+/** Spreads the [steps] of a mouse wheel over a few frames, as they would look like jumps. */
+private suspend fun LazyListState.glide(steps: Channel<Float>) {
+    for (step in steps) {
+        var left = step
+        scroll {
+            var last = withFrameNanos { it }
+            while (abs(left) > 0.5f) {
+                val now = withFrameNanos { it }
+                while (true) left += steps.tryReceive().getOrNull() ?: break
+                val part = left * (1 - exp((last - now) / GLIDE_NANOS))
+                last = now
+                left -= part
+                // At the end of the row, the rest leads nowhere.
+                if (part != 0f && scrollBy(part) == 0f) left = 0f
+            }
+        }
+    }
+}
+
+private const val REVEAL_MS = 120
+private const val GLIDE_NANOS = 35_000_000f
 
 private val WHEEL_STEP = 64.dp
 
@@ -463,10 +490,13 @@ private fun GameTile(
         }
     }
     var focused by remember { mutableStateOf(false) }
+    val interactions = remember { MutableInteractionSource() }
+    val isHovered by interactions.collectIsHoveredAsState()
     val ring =
         when {
             focused && LocalInputMode.current.showsFocus -> Palette.accent
             isMarked -> Palette.text
+            isHovered -> Palette.muted
             else -> Color.Transparent
         }
     Column(
@@ -480,7 +510,7 @@ private fun GameTile(
                 }.focusRequester(focus)
                 .semantics { selected = isMarked }
                 // The cover shows the focus.
-                .clickable(interactionSource = null, indication = null, onClick = onSelect),
+                .clickable(interactions, indication = null, onClick = onSelect),
     ) {
         CoverImage(
             title,
