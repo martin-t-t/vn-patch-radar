@@ -3,7 +3,7 @@ name: Libraries
 # GitHub cannot read the libraries of a Gradle project itself. It needs this list to warn about vulnerable ones.
 on:
   push:
-    branches: [main, ci/library-list]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
