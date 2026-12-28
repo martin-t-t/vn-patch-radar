@@ -156,6 +156,24 @@ class GuestPatchesTest {
         assertFalse(patches.find(1)!!.mayBeInstalled)
     }
 
+    @Test
+    fun doesNotRunCommandsInNames() {
+        val name = "a&mkdir stolen&b.dat"
+        game.put(name, "japanese")
+        val patch = prepareDifferences(name)
+        assertEquals(GuestStatus.INSTALLED, run(patch, "install.bat"))
+        assertEquals("french", (game / name).readText().trim())
+        assertEquals(
+            emptyList(),
+            root
+                .toFile()
+                .walk()
+                .filter { it.name == "stolen" }
+                .toList(),
+        )
+        assertFalse(java.io.File("stolen").exists())
+    }
+
     /** Uses a script instead of the tool, because there is no real one to test with. */
     private fun prepareDifferences(vararg names: String): GuestPatch {
         val files = names.map { "patch/$it.xdelta" to "french" }.toTypedArray()

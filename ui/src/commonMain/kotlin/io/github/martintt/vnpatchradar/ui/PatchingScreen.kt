@@ -52,6 +52,10 @@ internal fun PatchingScreen(
     play: (() -> Unit)?,
     focusOnShow: Boolean,
 ) = when (val step = patching.step) {
+    is PatchingStep.Warning -> {
+        AskAboutWarning(patching, step, model, onBack, focusOnShow)
+    }
+
     is PatchingStep.GettingFile -> {
         GetFile(patching, step, model, onBack, openLink, focusOnShow)
     }
@@ -578,6 +582,27 @@ private fun RunScript(
             style = Type.body,
             color = Palette.muted,
         )
+    }
+}
+
+@Composable
+private fun AskAboutWarning(
+    patching: Patching,
+    step: PatchingStep.Warning,
+    model: PatchingModel,
+    onBack: () -> Unit,
+    focusOnShow: Boolean,
+) = Page(
+    "This patch may be dangerous",
+    patching,
+    focusOnShow,
+    listOf(PageButton("Install anyway", model::ignoreWarning), PageButton("Back", onBack)),
+    // As for programs.
+    focused = 1,
+) {
+    item(key = "warning") { Notice("${patching.patch?.source ?: "The notes"}: “${step.text}”") }
+    item(key = "text") {
+        Sentence("This app cannot check files for viruses. Only go on if you are sure that this patch is safe.")
     }
 }
 

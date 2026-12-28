@@ -39,6 +39,7 @@ internal fun patch(
     released: String? = "2020-01-02",
     title: String = "Patch $id",
     link: String = "https://example.org/$id",
+    notes: String = "Notes of $id",
 ) = Patch(
     id = id,
     title = title,
@@ -52,7 +53,7 @@ internal fun patch(
     official = false,
     adult = adult,
     platforms = setOf("win"),
-    notes = "Notes of $id",
+    notes = notes,
     links = listOf(PatchLink("Official website", link), PatchLink("VNDB", "https://vndb.org/$id")),
     source = "VNDB",
 )

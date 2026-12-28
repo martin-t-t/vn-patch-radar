@@ -50,6 +50,20 @@ class PresentationTest {
     }
 
     @Test
+    fun findsWarningsInNotes() {
+        fun warningIn(notes: String) = patch("a", notes = notes).warning
+
+        assertEquals(
+            "The patch reportedly has a hidden RAT virus inside it.",
+            warningIn("Works with 1.0.\nThe patch reportedly has a hidden RAT virus inside it. Made by fans."),
+        )
+        assertEquals("Contains MALWARE", warningIn("Contains MALWARE"))
+        assertEquals(null, warningIn("Adds the pirate route. The rat is translated too."))
+        assertEquals(null, warningIn("Turn off your antivirus if it does not start."))
+        assertEquals(300, warningIn("virus ".repeat(100))?.length)
+    }
+
+    @Test
     fun describesCounts() {
         assertEquals("1 patch", patchCount(1))
         assertEquals("2 patches", patchCount(2))

@@ -199,9 +199,7 @@ class GuestPatches internal constructor(
         folder: Path,
         size: Long,
     ) {
-        // Android refuses Files.getFileStore to every app.
-        val missing = size + SPARE - folder.toFile().usableSpace
-        if (missing > 0) throw PatchException.NotEnoughSpace(missing)
+        requireSpace(folder, size)
     }
 
     @OptIn(kotlin.io.path.ExperimentalPathApi::class)
@@ -211,7 +209,6 @@ class GuestPatches internal constructor(
         const val ABOUT = "about.properties"
         const val PROGRAM = "setup.exe"
         const val MAX_NAME = 24
-        const val SPARE = 50_000_000L
     }
 }
 

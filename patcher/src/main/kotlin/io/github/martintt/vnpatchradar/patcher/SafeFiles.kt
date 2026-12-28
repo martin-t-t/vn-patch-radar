@@ -93,3 +93,15 @@ internal suspend fun hashOf(file: Path): String? {
     Files.newInputStream(file).use { input -> input.forEachBlock(hash::add) }
     return hash.result()
 }
+
+/** Kept free, so that the device still works afterwards. */
+private const val SPARE = 50_000_000L
+
+internal fun requireSpace(
+    folder: Path,
+    size: Long,
+) {
+    // Android refuses Files.getFileStore to every app.
+    val missing = size + SPARE - folder.toFile().usableSpace
+    if (missing > 0) throw PatchException.NotEnoughSpace(missing)
+}

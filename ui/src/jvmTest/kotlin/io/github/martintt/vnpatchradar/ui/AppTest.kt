@@ -655,6 +655,24 @@ class AppTest {
         }
 
     @Test
+    fun warnsAboutMalwareBeforeInstalling() =
+        listOf(WIDE, SMALL).forEach { size ->
+            world.patches = mapOf("Beta" to listOf(patch("r10", notes = "Reported to contain a virus.")))
+            patchingApp(size) {
+                focusTile("Beta")
+                press(Key.Enter)
+                onNodeWithText("Warning on VNDB: “Reported to contain a virus.”").assertExists()
+                pressUntilFocused(Key.DirectionDown, "Install")
+                press(Key.Enter)
+                onNodeWithText("This patch may be dangerous").assertIsDisplayed()
+                onNodeWithText("Back").assertIsFocused()
+                press(Key.DirectionLeft)
+                press(Key.Enter)
+                onNodeWithText("Get the file").assertIsDisplayed()
+            }
+        }
+
+    @Test
     fun goesOnWhenTheDownloadArrives() =
         listOf(WIDE, SMALL).forEach { size ->
             world.opened.clear()

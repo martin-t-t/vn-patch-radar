@@ -117,6 +117,37 @@ class DreamTradArchiveTest {
             assertEquals(before, temporaryFiles())
         }
 
+    @Test
+    fun refusesAFileThatOnlyPretendsToBeAZip() {
+        val fake = temp.resolve("fake.bin").also { Files.write(it, ByteArray(5_000_000)) }
+        val archive = zipWith(temp.resolve("patch.zip"), "patch/patch_data.zip" to fake)
+        val before = temporaryFiles()
+        assertFailsWith<PatchException.DamagedArchive> { PatchArchive.open(archive) }
+        assertEquals(before, temporaryFiles())
+    }
+
+    /** The size in the list of files is wrong, as when somebody wants to fill the disk. */
+    @Test
+    fun writesNoMoreThanTheArchivePromises() {
+        val inner = zip(temp.resolve("inner.zip"), "a.txt" to "a".repeat(1000))
+        val archive = zipWith(temp.resolve("patch.zip"), "patch/patch_data.zip" to inner)
+        val bytes = Files.readAllBytes(archive)
+        val name = "patch/patch_data.zip".encodeToByteArray()
+        // The last one is in the list at the end, where the size is 22 bytes before the name.
+        val place = (bytes.size - name.size downTo 0).first { at -> name.indices.all { bytes[at + it] == name[it] } }
+        byteArrayOf(50, 0, 0, 0).copyInto(bytes, place - 22)
+        Files.write(archive, bytes)
+        assertFailsWith<PatchException.DamagedArchive> { PatchArchive.open(archive) }
+    }
+
+    @Test
+    fun opensOnlyOneArchiveInsideAnother() {
+        var inner = zip(temp.resolve("inner.zip"), "a.txt" to "a")
+        repeat(3) { inner = zipWith(temp.resolve("level$it.zip"), "patch/patch_data.zip" to inner) }
+        val names = PatchArchive.open(inner).use { it.files.map(ArchiveFile::name) }
+        assertTrue("patch/patch_data.zip" in names, "$names")
+    }
+
     /** As for the Nonary Games: only the program applies the differences. */
     @Test
     fun leavesDifferencesToItsProgram() =

@@ -52,6 +52,46 @@ class PatchingModelTest {
         }
 
     @Test
+    fun asksBeforeInstallingWhatMayBeMalware() =
+        test { model, patching ->
+            val dangerous = patch("r1", link = "https://github.com/me/patch", notes = "It has a virus.")
+            val fromPage = patch("r2", notes = "It has a virus.")
+            val starts =
+                listOf<() -> Unit>(
+                    { patching.get(game(model), dangerous) },
+                    { patching.get(game(model), fromPage) },
+                    { patching.chooseFile(game(model), dangerous) },
+                )
+            starts.forEach { start ->
+                start()
+                testScheduler.advanceUntilIdle()
+                assertEquals(PatchingStep.Warning("It has a virus."), model.step)
+                assertTrue(model.back())
+                assertNull(model.state.value.patching)
+                // It counts for one time only.
+                patching.ignoreWarning()
+                assertNull(model.state.value.patching)
+
+                start()
+                patching.ignoreWarning()
+                testScheduler.advanceUntilIdle()
+                assertTrue(model.step !is PatchingStep.Warning)
+                assertTrue(model.back())
+            }
+
+            // A file that arrives after the page was opened from the list.
+            patching.expectDownload(game(model), fromPage)
+            testScheduler.runCurrent()
+            service.downloads.tryEmit(FileEntry("french.zip", "/home/Downloads/french.zip", false, 1))
+            testScheduler.runCurrent()
+            patching.checkDownload()
+            assertIs<PatchingStep.Warning>(model.step)
+            patching.ignoreWarning()
+            testScheduler.runCurrent()
+            assertIs<PatchingStep.Previewing>(model.step)
+        }
+
+    @Test
     fun noticesThatThePatchIsThereAlready() =
         test { model, patching ->
             service.whileInstalling = { throw PatchingException(PatchingProblem.ALREADY_THERE) }

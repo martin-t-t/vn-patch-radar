@@ -258,7 +258,8 @@ internal class GuestScripts(
     private fun Lines.changing(tool: String) {
         line(":change")
         line("if defined BAD exit /b 1")
-        line("echo   %~2")
+        // Without quotes, an & in the name would start a command.
+        line("""echo   "%~2"""")
         line("""call :build "%HERE%backup\%~2" "%~1"""")
         // GameNative may have changed the program. The patch was made for the original.
         line("""if defined BAD if exist "%HERE%backup\%~2.original.exe" goto original""")

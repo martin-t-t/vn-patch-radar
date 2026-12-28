@@ -444,6 +444,7 @@ private fun PatchCard(
         page?.let { ActionButton(pageName(it), { actions.openPatchLink(patch, it.url) }, main = true) }
         ActionButton(if (showsMore) "Less" else "More", { showsMore = !showsMore })
     }
+    patch.warning?.let { Notice("Warning on ${patch.source}: “$it”") }
     if (isExpected) {
         Text("Waiting for your download.", style = Type.body, color = Palette.accent)
     }

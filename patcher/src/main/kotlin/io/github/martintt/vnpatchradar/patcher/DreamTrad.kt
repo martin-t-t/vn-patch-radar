@@ -1,7 +1,9 @@
 package io.github.martintt.vnpatchradar.patcher
 
 import kotlinx.coroutines.runBlocking
+import java.io.ByteArrayInputStream
 import java.io.InputStream
+import java.io.SequenceInputStream
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.io.path.deleteIfExists
@@ -40,6 +42,8 @@ internal object DreamTrad {
         }
     }
 }
+
+private val ZIP_START = byteArrayOf('P'.code.toByte(), 'K'.code.toByte(), 3, 4)
 
 /**
  * The files that the program of DreamTrad would put into the game, by their path in it.
@@ -83,12 +87,18 @@ private class DreamTradArchive(
     ): Unpacked {
         val temporary = Files.createTempFile("dreamtrad-", ".zip")
         try {
+            requireSpace(temporary.parent, zip.size)
             runBlocking {
                 outer.read { file, input ->
-                    if (file === zip) Files.newOutputStream(temporary).use { input.copyTo(it) }
+                    if (file === zip) {
+                        Files.newOutputStream(temporary).use { output ->
+                            unpackTo(output, zip, startingLikeAZip(input)) { _, _ -> }
+                        }
+                    }
                 }
             }
-            val archive = PatchArchive.open(temporary)
+            // Never one of DreamTrad again: archives in archives in archives would not end.
+            val archive = PatchArchive.openAsItIs(temporary)
             val prefix = if (place.isEmpty()) "" else "$place/"
             val files = archive.files.associateWith { ArchiveFile(prefix + it.name, it.size, it.crc) }
             return Unpacked(temporary, archive, files)
@@ -96,6 +106,24 @@ private class DreamTradArchive(
             temporary.deleteIfExists()
             throw e
         }
+    }
+
+    /** Otherwise a small file that unpacks to a huge one would be written first, and refused then. */
+    private fun startingLikeAZip(input: InputStream): InputStream {
+        val start = ArchiveInput(input).readNBytesOrLess(ZIP_START.size)
+        if (!start.contentEquals(ZIP_START)) throw PatchException.DamagedArchive()
+        return SequenceInputStream(ByteArrayInputStream(start), input)
+    }
+
+    private fun InputStream.readNBytesOrLess(count: Int): ByteArray {
+        val bytes = ByteArray(count)
+        var done = 0
+        while (done < count) {
+            val read = read(bytes, done, count - done)
+            if (read < 0) break
+            done += read
+        }
+        return bytes.copyOf(done)
     }
 
     private fun pathInGame(name: String) = name.replace('\\', '/').removePrefix("patch/")

@@ -436,6 +436,11 @@ data class Patching(
 )
 
 sealed interface PatchingStep {
+    /** The source of the patch says something about malware. The user decides whether to go on. */
+    data class Warning(
+        val text: String,
+    ) : PatchingStep
+
     /**
      * The user has to download the file in the browser.
      *

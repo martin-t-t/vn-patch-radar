@@ -64,6 +64,7 @@ class PatchingModel internal constructor(
     private var work: Job? = null
     private var watch: Job? = null
     private var programDone: CompletableDeferred<Unit>? = null
+    private var afterWarning: (() -> Unit)? = null
 
     /** The patch that [Patching] is about, or empty for one that is not in the list. */
     internal var patchId = ""
@@ -96,7 +97,7 @@ class PatchingModel internal constructor(
     fun chooseFile(
         game: LibraryGame,
         patch: Patch?,
-    ) {
+    ) = unlessWarned(game, patch) {
         patchId = patch?.id.orEmpty()
         val title = patch?.title ?: "Another patch"
         state.update { it.copy(patching = Patching(game, title, PatchingStep.ChoosingFile(), patch)) }
@@ -121,11 +122,29 @@ class PatchingModel internal constructor(
         }
     }
 
+    /** Every way to install a patch from the list goes through this. */
+    private fun unlessWarned(
+        game: LibraryGame,
+        patch: Patch?,
+        next: () -> Unit,
+    ) {
+        val warning = patch?.warning ?: return next()
+        afterWarning = next
+        begin(game, patch, PatchingStep.Warning(warning))
+    }
+
+    /** Only to be called when the user read the warning and wants to go on. */
+    fun ignoreWarning() {
+        if (step !is PatchingStep.Warning) return
+        afterWarning?.invoke()
+        afterWarning = null
+    }
+
     /** Starts installing the [patch] in the way that asks the least of the user. */
     fun get(
         game: LibraryGame,
         patch: Patch,
-    ) {
+    ) = unlessWarned(game, patch) {
         val page = patch.links.firstOrNull()?.url
         when {
             patch.downloadLink != null -> download(game, patch)
@@ -192,8 +211,14 @@ class PatchingModel internal constructor(
         val download = state.value.download ?: return
         val file = download.file ?: return
         if (isOutOfReach(download.game)) return
-        begin(download.game, download.patch, PatchingStep.Checking)
-        run(onProblem = { PatchingStep.ChoosingFile(problem = it) }) { checkOrBrowse(file, download.game.game.folder) }
+        val check = {
+            begin(download.game, download.patch, PatchingStep.Checking)
+            run(onProblem = { PatchingStep.ChoosingFile(problem = it) }) {
+                checkOrBrowse(file, download.game.game.folder)
+            }
+        }
+        // Who waits for the file has seen the warning.
+        if (step is PatchingStep.GettingFile) check() else unlessWarned(download.game, download.patch, check)
     }
 
     /**
