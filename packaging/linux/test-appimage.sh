@@ -45,6 +45,19 @@ stop_app
 while xwininfo -root -tree | grep -q '"VNPatcher"'; do sleep 1; done
 sleep 2
 
+# Java starts without the archive when it does not fit, and then the app opens slowly.
+JAVA_TOOL_OPTIONS="-Xshare:auto -Xlog:cds -Xlog:class+path=info -Xlog:class+load:file=classes.log" "$1" >cds.log 2>&1 &
+wait_for_window
+stop_app
+while xwininfo -root -tree | grep -q '"VNPatcher"'; do sleep 1; done
+sleep 2
+if ! grep -q 'vnpatchradar.*shared objects file (top)' classes.log; then
+    grep -iE 'cds|mismatch|changed' cds.log | head -20
+    echo "The archive for a fast start is not used."
+    exit 1
+fi
+echo "The archive for a fast start is used."
+
 # One more byte makes it another file that still works.
 folder=$(mktemp -d)
 cp "$1" "$folder/My radar.AppImage"

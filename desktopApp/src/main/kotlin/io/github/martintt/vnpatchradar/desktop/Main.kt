@@ -23,6 +23,7 @@ import coil3.annotation.ExperimentalCoilApi
 import coil3.disk.DiskCache
 import coil3.memory.MemoryCache
 import coil3.network.ktor3.KtorNetworkFetcherFactory
+import io.github.martintt.vnpatchradar.core.GameDetector
 import io.github.martintt.vnpatchradar.core.artwork.ArtworkFinder
 import io.github.martintt.vnpatchradar.core.artwork.SteamArtwork
 import io.github.martintt.vnpatchradar.core.db.PatchRadarDatabase
@@ -43,6 +44,7 @@ import io.github.martintt.vnpatchradar.ui.APP_NAME
 import io.github.martintt.vnpatchradar.ui.App
 import io.github.martintt.vnpatchradar.ui.AppFont
 import io.github.martintt.vnpatchradar.ui.AppModel
+import io.github.martintt.vnpatchradar.ui.Opening
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.java.Java
 import kotlinx.coroutines.CoroutineScope
@@ -57,6 +59,7 @@ import java.nio.file.Path
 import java.util.Locale
 import java.util.Properties
 import kotlin.io.path.createDirectories
+import kotlin.io.path.createTempDirectory
 
 /** Native resolution of the Steam Deck screen. */
 internal val STEAM_DECK_SIZE = DpSize(1280.dp, 800.dp)
@@ -67,7 +70,8 @@ private val MINIMUM_SIZE = Dimension(1024, 640)
 private const val INSTALL_UPDATE = "--install-update"
 
 fun main(arguments: Array<String>) {
-    val folder = dataFolder().createDirectories()
+    val isRehearsal = arguments.firstOrNull() == REHEARSE
+    val folder = if (isRehearsal) createTempDirectory("vnpatcher") else dataFolder().createDirectories()
     val installation = installation(folder)
     if (arguments.firstOrNull() == INSTALL_UPDATE) {
         installUpdate(Path.of(arguments[1]), checkNotNull(installation) { "Only the packaged app can update itself" })
@@ -75,11 +79,14 @@ fun main(arguments: Array<String>) {
     }
 
     val shouldClose = MutableStateFlow(false)
-    val model = createModel(folder, installation) { shouldClose.value = true }
+    val model =
+        createModel(folder, installation, if (isRehearsal) rehearsalGames else SteamGameDetector()) {
+            shouldClose.value = true
+        }
     setUpCovers(folder)
     model.patching?.start()
     model.scan()
-    model.updates?.check()
+    if (!isRehearsal) model.updates?.check()
     // Steam sets this on the Deck, where it maps the controller to keys.
     val isSteamDeck = System.getenv("SteamDeck") == "1"
 
@@ -101,6 +108,12 @@ fun main(arguments: Array<String>) {
             model.patching?.finish()
             exitApplication()
         }
+        if (isRehearsal) {
+            LaunchedEffect(Unit) {
+                rehearse(model)
+                shouldClose.value = true
+            }
+        }
         Window(
             onCloseRequest = { shouldClose.value = true },
             state = rememberWindowState(size = STEAM_DECK_SIZE),
@@ -109,7 +122,7 @@ fun main(arguments: Array<String>) {
             icon = icon,
         ) {
             window.minimumSize = MINIMUM_SIZE
-            App(model, keysAreController = isSteamDeck, canPlay = true)
+            Opening(model) { App(model, keysAreController = isSteamDeck, canPlay = true) }
         }
     }
 }
@@ -130,6 +143,7 @@ private fun readResource(path: String) =
 private fun createModel(
     folder: Path,
     installation: Installation?,
+    detector: GameDetector,
     close: () -> Unit,
 ): AppModel {
     val driver = JdbcSqliteDriver("jdbc:sqlite:${folder.resolve("data.db")}", Properties(), PatchRadarDatabase.Schema)
@@ -137,7 +151,7 @@ private fun createModel(
     val vndb = VndbClient(Java.create())
     val locale = Locale.getDefault()
     return AppModel(
-        detector = SteamGameDetector(),
+        detector = detector,
         identify = VisualNovelIdentifier(vndb, database, dispatcher = Dispatchers.IO)::identify,
         searchVisualNovels = vndb::searchVisualNovels,
         matchStore = DatabaseMatchStore(database),

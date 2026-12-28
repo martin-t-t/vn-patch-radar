@@ -51,6 +51,17 @@ if ($entries.Count -ne 1) { throw "Expected one installed version, found $($entr
 if ($entries[0].DisplayVersion -eq $oldVersion) { throw 'The version did not change' }
 Test-Start
 
+# Java starts without the archive when it does not fit, and then the app opens slowly.
+$classes = Join-Path $env:RUNNER_TEMP 'classes.log'
+$env:JAVA_TOOL_OPTIONS = "-Xlog:class+load:file=`"$($classes -replace '\\', '/' -replace '^\w:', '')`""
+Test-Start
+$env:JAVA_TOOL_OPTIONS = $null
+if (-not (Select-String 'vnpatchradar.*shared objects file \(top\)' $classes -Quiet)) {
+    Get-Content $classes -TotalCount 5
+    throw 'The archive for a fast start is not used'
+}
+'The archive for a fast start is used.'
+
 Invoke-Installer '/x' $New
 if (Test-Path $exe) { throw 'The app is still there after uninstalling' }
 if (@(Get-Entry).Count -ne 0) { throw 'The entry is still there after uninstalling' }

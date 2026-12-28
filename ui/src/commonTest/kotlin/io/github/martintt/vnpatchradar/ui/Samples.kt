@@ -69,7 +69,7 @@ internal class FakeWorld {
         }
     var detected = DetectionResult(games)
     val matches = mutableMapOf<String, ManualMatch>()
-    var identify: (List<InstalledGame>) -> IdentificationResult = { found ->
+    var identify: suspend (List<InstalledGame>) -> IdentificationResult = { found ->
         IdentificationResult(found.map(::identifyByName), problem = null)
     }
     val searches = mutableListOf<String>()

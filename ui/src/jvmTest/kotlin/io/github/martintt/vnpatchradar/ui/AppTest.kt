@@ -191,6 +191,32 @@ class AppTest {
     }
 
     @Test
+    fun coversTheAppUntilItIsDrawn() =
+        runSkikoComposeUiTest(WIDE) {
+            mainClock.autoAdvance = false
+            val model = world.model(CoroutineScope(Dispatchers.Unconfined))
+            model.scan()
+            setContent { Opening(model) { Box(Modifier) } }
+            onNodeWithText(APP_NAME).assertIsDisplayed()
+            mainClock.advanceTimeBy(500)
+            onNodeWithText(APP_NAME).assertDoesNotExist()
+        }
+
+    @Test
+    fun aLongScanDoesNotKeepTheAppCovered() =
+        runSkikoComposeUiTest(WIDE) {
+            mainClock.autoAdvance = false
+            world.identify = { awaitCancellation() }
+            val model = world.model(CoroutineScope(Dispatchers.Unconfined))
+            model.scan()
+            setContent { Opening(model) { Box(Modifier) } }
+            mainClock.advanceTimeBy(1000)
+            onNodeWithText(APP_NAME).assertIsDisplayed()
+            mainClock.advanceTimeBy(1000)
+            onNodeWithText(APP_NAME).assertDoesNotExist()
+        }
+
+    @Test
     fun remembersPatchesThatWereInstalledByHand() =
         app(WIDE) {
             open("Beta")

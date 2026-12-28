@@ -2,6 +2,8 @@ package io.github.martintt.vnpatchradar.core.artwork
 
 import io.github.martintt.vnpatchradar.core.vndb.VndbClient
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /** A game to find a picture for. The [steamId] is null when it is not from Steam. */
 data class ArtworkTarget(
@@ -20,15 +22,17 @@ class ArtworkFinder(
     private val steam: SteamArtwork,
     private val vndb: VndbClient,
 ) : ArtworkSource {
-    override suspend fun find(targets: List<ArtworkTarget>): Map<ArtworkTarget, String> {
-        val heroes = lookUp(targets.mapNotNull { it.steamId }, SteamArtwork.MAX_IDS_PER_REQUEST, steam::findHeroes)
-        val without = targets.filter { it.steamId !in heroes }.map { it.vndbId }
-        val screenshots = lookUp(without, VndbClient.MAX_IDS_PER_REQUEST, vndb::findScreenshots)
-        return targets
-            .mapNotNull { target ->
-                (target.steamId?.let(heroes::get) ?: screenshots[target.vndbId])?.let { target to it }
-            }.toMap()
-    }
+    /** Reading the answers takes long enough to freeze the screen, so it happens elsewhere. */
+    override suspend fun find(targets: List<ArtworkTarget>): Map<ArtworkTarget, String> =
+        withContext(Dispatchers.Default) {
+            val heroes = lookUp(targets.mapNotNull { it.steamId }, SteamArtwork.MAX_IDS_PER_REQUEST, steam::findHeroes)
+            val without = targets.filter { it.steamId !in heroes }.map { it.vndbId }
+            val screenshots = lookUp(without, VndbClient.MAX_IDS_PER_REQUEST, vndb::findScreenshots)
+            targets
+                .mapNotNull { target ->
+                    (target.steamId?.let(heroes::get) ?: screenshots[target.vndbId])?.let { target to it }
+                }.toMap()
+        }
 
     private suspend fun lookUp(
         ids: List<String>,
