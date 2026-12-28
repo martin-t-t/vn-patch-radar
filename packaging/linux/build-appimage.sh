@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
-# Builds the app and wraps it as an AppImage in build/packages. Runs on Linux x86-64 only, and needs a screen, which can
-# be a virtual one, as the app is opened once.
+# Builds the app and wraps it as an AppImage in build/packages. Runs on Linux x86-64 only.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 
@@ -21,9 +20,8 @@ app=$work/AppDir
 rm -rf "$work"
 mkdir -p "$app/usr" build/packages
 
-./gradlew :desktopApp:rehearseStart
-# With the times of the files, as Java checks them.
-cp -a desktopApp/build/compose/binaries/main/app/vnpatcher/. "$app/usr/"
+./gradlew :desktopApp:createDistributable
+cp -r desktopApp/build/compose/binaries/main/app/vnpatcher/. "$app/usr/"
 cp packaging/linux/vnpatcher.desktop "$app/"
 cp desktopApp/src/main/resources/icon.png "$app/vnpatcher.png"
 ln -s usr/bin/vnpatcher "$app/AppRun"
